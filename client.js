@@ -2052,7 +2052,7 @@ const CSS_PANEL = [
 '.dshcv-railgroup{display:flex;align-items:center;gap:4px;min-width:0}',
 '.dshcv-railgroup>.dshcv-mpath{min-width:0;overflow:hidden;text-overflow:ellipsis}',
 '.dshcv-markrow-on{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,transparent);border-radius:6px}',
-'.dshcv-template-menu{position:absolute;z-index:20;top:26px;left:0;width:260px;max-height:220px;overflow:auto;overscroll-behavior:contain;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.24);padding:4px;display:flex;flex-direction:column;gap:4px}',
+'.dshcv-template-menu{position:absolute;z-index:30;width:264px;max-height:220px;overflow:auto;overscroll-behavior:contain;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.24);padding:4px;display:flex;flex-direction:column;gap:4px}',
 '.dshcv-template-list{display:flex;flex-direction:column;gap:2px}',
 '.dshcv-template-save{justify-content:flex-start;text-align:left;height:32px;padding:0 10px;border:1px dashed color-mix(in srgb,var(--dsw-alias-brand-primary) 55%,transparent);border-radius:7px;color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 8%,transparent);font-size:12px;line-height:1.4}',
 '.dshcv-template-rule{height:1px;background:var(--dsw-alias-border-l1);margin:2px 0}',
@@ -3645,11 +3645,34 @@ localStorage.setItem('dsh.canvas.templates', JSON.stringify(list));
 notify();
 };
 store.templates = loadTemplates();
+const TEMPLATE_MENU_WIDTH = 264;
+const TEMPLATE_MENU_MAX = 220;
+const TEMPLATE_MENU_MIN = 96;
+const placeTemplateMenu = (geometry) => {
+const { trigger, wrapper, rail } = geometry || {};
+const margin = 8;
+if (!trigger) return { top: 6, left: 0, maxHeight: TEMPLATE_MENU_MAX };
+const originTop = wrapper ? wrapper.top : 0;
+const originLeft = wrapper ? wrapper.left : 0;
+const bounds = rail || null;
+const spaceBelow = bounds ? bounds.bottom - trigger.bottom - margin : TEMPLATE_MENU_MAX + margin;
+const spaceAbove = bounds ? trigger.top - bounds.top - margin : TEMPLATE_MENU_MAX + margin;
+const below = spaceBelow >= TEMPLATE_MENU_MAX || spaceBelow >= spaceAbove;
+const room = Math.max(TEMPLATE_MENU_MIN, below ? spaceBelow : spaceAbove);
+const maxHeight = Math.min(TEMPLATE_MENU_MAX, room);
+const railTop = bounds ? bounds.top - originTop : 0;
+const wanted = below ? trigger.bottom - originTop + 6 : trigger.top - originTop - 6 - maxHeight;
+const top = Math.max(railTop, wanted);
+const right = bounds ? bounds.right - originLeft - margin : trigger.left - originLeft + TEMPLATE_MENU_WIDTH;
+const left = Math.max(0, Math.min(trigger.left - originLeft, right - TEMPLATE_MENU_WIDTH));
+return { top, left, maxHeight };
+};
 function MarksRail(props) {
 useVersion();
 useHoverVersion();
 const [query, setQuery] = React.useState('');
 const [menuFor, setMenuFor] = React.useState(null);
+const [menuAt, setMenuAt] = React.useState(null);
 React.useEffect(() => {
 if (!menuFor) return undefined;
 const onKey = (event) => {
@@ -3766,14 +3789,34 @@ className: 'dshcv-btn',
 'data-kind': 'quiet',
 title: '插入常用意见',
 'data-menu-trigger': mark.id,
-onClick: () => setMenuFor(menuFor === mark.id ? null : mark.id),
+onClick: (event) => {
+if (menuFor === mark.id) {
+setMenuFor(null);
+return;
+}
+const trigger = event && event.currentTarget ? event.currentTarget : null;
+const rectOf = (node) =>
+node && typeof node.getBoundingClientRect === 'function' ? node.getBoundingClientRect() : null;
+const rail = trigger && typeof trigger.closest === 'function' ? trigger.closest('.dshcv-marks') : null;
+setMenuAt(
+placeTemplateMenu({
+trigger: rectOf(trigger),
+wrapper: rectOf(trigger && trigger.parentElement),
+rail: rectOf(rail),
+}),
+);
+setMenuFor(mark.id);
+},
 },
 '常用意见',
 ),
 menuFor === mark.id
 ? h(
 'div',
-{ className: 'dshcv-template-menu' },
+{
+className: 'dshcv-template-menu',
+style: menuAt ? { top: menuAt.top, left: menuAt.left, maxHeight: menuAt.maxHeight } : undefined,
+},
 (mark.note || '').trim()
 ? h(
 'button',
