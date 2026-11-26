@@ -20,14 +20,32 @@ const h = (type, props, ...children) => ({ type, props: props || {}, children })
 const React = { cloneElement: (el, patch) => ({ ...el, props: { ...el.props, ...patch } }) };
 const inlineMd = (text) => [String(text)];
 
+// The parser also reaches display-math helpers; they come from the same bundle.
+const mathStart = src.indexOf('const readMathBlock = (source, index) => {');
+const mathEnd = src.indexOf('const MathTex = (props) => {');
+const readMathBlock =
+  mathStart >= 0 && mathEnd > mathStart
+    ? new Function(src.slice(mathStart, mathEnd) + '\nreturn readMathBlock;')()
+    : () => null;
+const MathTex = (props) => ({ type: 'math', props: props || {}, children: [] });
+
 const factory = new Function(
   'h',
   'React',
   'inlineMd',
   'supportsCssHighlights',
+  'readMathBlock',
+  'MathTex',
   body + '\nreturn { parseMarkdown, applyMarkdownHover };',
 );
-const { parseMarkdown, applyMarkdownHover } = factory(h, React, inlineMd, supportsCssHighlights);
+const { parseMarkdown, applyMarkdownHover } = factory(
+  h,
+  React,
+  inlineMd,
+  supportsCssHighlights,
+  readMathBlock,
+  MathTex,
+);
 
 let failures = 0;
 const kids = (el) => (el && el.children && el.children.length === 1 && Array.isArray(el.children[0]) ? el.children[0] : (el.children || []));

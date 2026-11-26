@@ -49,7 +49,14 @@ check(/@import/.test(body), '移除 @import 样式');
 const svgStart = src.indexOf('function SvgDoc(props) {');
 const svgEnd = src.indexOf('// Long parses yield to the event loop', svgStart);
 const svgDoc = src.slice(svgStart, svgEnd > svgStart ? svgEnd : svgStart + 12000);
-check(!/dangerouslySetInnerHTML/.test(src), '全文件不再内联注入 HTML');
+// 文档内容一律走沙箱 iframe；页内唯一的 HTML 注入是 KaTeX 从 TeX 生成的排版结果
+// （trust:false，不接受 \href/\htmlClass）。出现第二处注入就必须重新审一遍。
+const inlineUses = (src.match(/dangerouslySetInnerHTML/g) || []).length;
+check(
+  inlineUses === 1 && /dangerouslySetInnerHTML: \{ __html: html \}/.test(src),
+  '页内只注入 KaTeX 的渲染结果（文档内容仍走沙箱）',
+  String(inlineUses) + ' 处',
+);
 check(/sandbox: 'allow-scripts'/.test(svgDoc), 'SVG 预览运行在沙箱 iframe 中');
 check(!/allow-same-origin/.test(svgDoc), '沙箱不放行 same-origin，拿不到本页 localStorage');
 check(svgDoc.includes('.source !== frame.contentWindow'), '只接受自己 iframe 的消息');

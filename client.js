@@ -1836,6 +1836,10 @@ const CSS_BASE = [
 '.dshcv-dif-del{background:color-mix(in srgb,#d1242f 18%,transparent)}',
 '.dshcv-dif-gap{color:var(--dsw-alias-label-secondary);opacity:.7}',
 '.dshcv-md del{opacity:.65}',
+'.dshcv-math-display{display:block;margin:10px 0;text-align:center;overflow-x:auto;overflow-y:hidden}',
+'.dshcv-math-source{display:inline-block;padding:1px 6px;border-radius:5px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap}',
+'.dshcv-math .katex{font-size:1.05em}',
+'.dshcv-math-display .katex-display{margin:0}',
 '.dshcv-badge{flex:0 0 auto;min-width:18px;height:18px;border-radius:9px;background:var(--dsw-alias-brand-primary);color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0 5px;font-variant-numeric:tabular-nums}',
 '.dshcv-note{width:100%;box-sizing:border-box;font:inherit;font-size:12px;line-height:1.5;padding:5px 8px;border-radius:7px;border:1px solid transparent;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);resize:vertical;transition:border-color .12s ease}',
 '.dshcv-note:hover{border-color:var(--dsw-alias-border-l1)}',
@@ -2378,7 +2382,7 @@ return Boolean(active && root.contains(active));
 };
 const inlineMd = (text) => {
 const nodes = [];
-const pattern = /(`[^`]+`)|(\*\*[^*]+\*\*)|(~~[^~\n]+~~)|(\*[^*\n]+\*)|(!\[[^\]]*\]\([^)\s]+\))|(\[[^\]]+\]\((?:https?:|mailto:|#)[^\s)]+\))/g;
+const pattern = /(`[^`]+`)|(\*\*[^*]+\*\*)|(~~[^~\n]+~~)|(\*[^*\n]+\*)|(!\[[^\]]*\]\([^)\s]+\))|(\[[^\]]+\]\((?:https?:|mailto:|#)[^\s)]+\))|(\\\([^)\n]*\\\))|(\\\[[^\]\n]*\\\])|(\$[^$\n]+\$)/g;
 let last = 0;
 let match;
 while ((match = pattern.exec(text)) !== null) {
@@ -2398,7 +2402,13 @@ h(
 ),
 );
 } else if (token.startsWith('*')) nodes.push(h('em', { key }, token.slice(1, -1)));
-else {
+else if (token.startsWith('\\(') || token.startsWith('\\[')) {
+nodes.push(h(MathTex, { key, tex: token.slice(2, -2), display: token.startsWith('\\[') }));
+} else if (token.startsWith('$')) {
+const tex = token.slice(1, -1);
+if (isInlineMath(tex)) nodes.push(h(MathTex, { key, tex }));
+else nodes.push(token);
+} else {
 const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
 nodes.push(h('a', { key, href: link[2], target: '_blank', rel: 'noreferrer' }, link[1]));
 }
@@ -2452,7 +2462,11 @@ const line = source[index];
 const lineNo = index + 1;
 if (fence) {
 if (/^```/.test(line)) {
+if (/^(math|latex|tex)$/i.test(fence.lang)) {
+push(h(MathTex, { key: 'm' + blocks.length, tex: fence.lines.join('\n'), display: true }), fence.line);
+} else {
 push(h('pre', { key: 'c' + blocks.length }, h('code', null, fence.lines.join('\n'))), fence.line);
+}
 fence = null;
 } else {
 fence.lines.push(line);
@@ -2462,11 +2476,18 @@ continue;
 const fenceStart = /^```(\w*)/.exec(line);
 if (fenceStart) {
 flushAll();
-fence = { lines: [], line: lineNo };
+fence = { lang: fenceStart[1] || '', lines: [], line: lineNo };
 continue;
 }
 if (!line.trim()) {
 flushAll();
+continue;
+}
+const mathBlock = readMathBlock(source, index);
+if (mathBlock) {
+flushAll();
+push(h(MathTex, { key: 'm' + blocks.length, tex: mathBlock.tex, display: true }), mathBlock.line);
+index = mathBlock.end;
 continue;
 }
 const heading = /^(#{1,6})\s+(.*)$/.exec(line);
@@ -2550,7 +2571,13 @@ flushList();
 if (!paragraph.length) paragraphLine = lineNo;
 paragraph.push(line.trim());
 }
-if (fence) push(h('pre', { key: 'c' + blocks.length }, h('code', null, fence.lines.join('\n'))), fence.line || source.length);
+if (fence) {
+if (/^(math|latex|tex)$/i.test(fence.lang)) {
+push(h(MathTex, { key: 'm' + blocks.length, tex: fence.lines.join('\n'), display: true }), fence.line || source.length);
+} else {
+push(h('pre', { key: 'c' + blocks.length }, h('code', null, fence.lines.join('\n'))), fence.line || source.length);
+}
+}
 flushAll();
 return blocks;
 };
@@ -3164,7 +3191,13 @@ if (!host || !host.contains(range.commonAncestorContainer)) return;
 const startElement = clampNode(range.startContainer);
 const endElement = clampNode(range.endContainer);
 if (!startElement || !endElement) return;
-const quote = String(selection.toString());
+const mathSource = (node) => {
+let element = node && node.nodeType === 3 ? node.parentElement : node;
+while (element && !(element.dataset && element.dataset.tex)) element = element.parentElement;
+return element && element.dataset ? String(element.dataset.tex || '') : '';
+};
+const quote =
+mathSource(range.startContainer) || mathSource(range.endContainer) || String(selection.toString());
 if (!quote.trim()) {
 setPicked(null);
 return;
@@ -4988,6 +5021,106 @@ cumulative.push(running);
 }
 if (!(running > 0)) return null;
 return { cumulative, total: running, chars };
+};
+const KATEX_PREFIX = '/dsh-canvas/vendor/katex/';
+const KATEX_EXACT = '/dsh-canvas/vendor?f=';
+let katexShape = 'prefix';
+let katexModule = null;
+let katexPromise = null;
+let katexCssFrom = '';
+const katexUrl = (name, shape) =>
+shape === 'exact' ? KATEX_EXACT + encodeURIComponent('katex/' + name) : KATEX_PREFIX + name;
+const ensureKatexCss = (shape) => {
+if (katexCssFrom === shape) return;
+try {
+if (typeof document === 'undefined' || !document.head) return;
+let link = document.querySelector('link[data-dshcv-katex]');
+if (!link) {
+link = document.createElement('link');
+link.rel = 'stylesheet';
+link.setAttribute('data-dshcv-katex', '1');
+document.head.appendChild(link);
+}
+link.href = katexUrl('katex.min.css', shape);
+katexCssFrom = shape;
+} catch {
+}
+};
+const loadKatex = () => {
+if (katexPromise) return katexPromise;
+const attempt = (shape) =>
+import(katexUrl('katex.mjs', shape)).then((mod) => {
+katexShape = shape;
+katexModule = mod && mod.default && mod.default.renderToString ? mod.default : mod;
+ensureKatexCss(shape);
+return katexModule;
+});
+katexPromise = attempt('prefix').catch(() => attempt('exact'));
+return katexPromise;
+};
+const renderTex = (tex, display) => {
+if (!katexModule || typeof katexModule.renderToString !== 'function') return '';
+try {
+return katexModule.renderToString(String(tex || ''), {
+displayMode: Boolean(display),
+throwOnError: false,
+trust: false,
+strict: 'warn',
+output: 'htmlAndMathml',
+errorColor: 'var(--dsw-alias-label-secondary)',
+});
+} catch {
+return '';
+}
+};
+const isInlineMath = (tex) => {
+const value = String(tex == null ? '' : tex);
+if (!value.trim() || value.length > 200) return false;
+if (/^\s|\s$/.test(value)) return false;
+if (/^[\d.,]+$/.test(value.trim())) return false;
+if (/^(元|块|美元|rmb|usd|cny)$/i.test(value.trim())) return false;
+return true;
+};
+const readMathBlock = (source, index) => {
+const line = String(source[index] == null ? '' : source[index]);
+const single = /^\s*(\$\$|\\\[)([\s\S]+?)(\$\$|\\\])\s*$/.exec(line);
+if (single) return { tex: single[2], line: index + 1, end: index };
+const openOnly = /^\s*(\$\$|\\\[)\s*$/.exec(line);
+if (!openOnly) return null;
+const closer = openOnly[1] === '$$' ? /^\s*\$\$\s*$/ : /^\s*\\\]\s*$/;
+const body = [];
+for (let cursor = index + 1; cursor < source.length; cursor += 1) {
+if (closer.test(source[cursor])) return { tex: body.join('\n'), line: index + 1, end: cursor };
+body.push(source[cursor]);
+}
+return null;
+};
+const MathTex = (props) => {
+const tex = String(props.tex == null ? '' : props.tex);
+const display = Boolean(props.display);
+const [html, setHtml] = React.useState('');
+React.useEffect(() => {
+let alive = true;
+loadKatex()
+.then(() => {
+if (!alive) return;
+setHtml(renderTex(tex, display));
+})
+.catch(() => {
+});
+return () => {
+alive = false;
+};
+}, [tex, display]);
+const className = 'dshcv-math' + (display ? ' dshcv-math-display' : '');
+if (!html) {
+return h('code', { className: className + ' dshcv-math-source', 'data-tex': tex, title: tex }, tex);
+}
+return h('span', {
+className,
+'data-tex': tex,
+dangerouslySetInnerHTML: { __html: html },
+});
 };
 function PdfPage(props) {
 const {

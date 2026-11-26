@@ -24,8 +24,12 @@ check(size('pdf.min.mjs') < 2, '主模块体积可控', size('pdf.min.mjs').toFi
 
 // —— 宿主路由 ——
 const route = fs.readFileSync(path.join(__dirname, '..', 'vendor-route.js'), 'utf8');
-check(route.includes('for (const relative of listVendorFiles()) add(PREFIX + relative, relative)'), '逐文件注册精确路由');
-check(route.includes('path.relative(VENDOR_ROOT, absolute)'), '限制在插件目录内');
+check(
+  route.includes('listVendorFiles(entry.name)') && route.includes('add(prefixOf(entry.name) + relative, entry.name, relative)'),
+  '逐文件注册精确路由',
+);
+check(route.includes("path.join(here, 'vendor', 'katex')"), 'KaTeX 也是 vendor 根目录之一');
+check(route.includes('path.relative(entry.root, absolute)'), '限制在插件目录内');
 check(route.includes("relative.startsWith('..')"), '拒绝目录穿越');
 check(route.includes('immutable'), '允许强缓存');
 check(route.includes("'.mjs': 'text/javascript"), '模块 MIME 正确');

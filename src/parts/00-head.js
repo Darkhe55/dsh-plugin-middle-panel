@@ -2148,6 +2148,10 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       '.dshcv-dif-del{background:color-mix(in srgb,#d1242f 18%,transparent)}',
       '.dshcv-dif-gap{color:var(--dsw-alias-label-secondary);opacity:.7}',
       '.dshcv-md del{opacity:.65}',
+      '.dshcv-math-display{display:block;margin:10px 0;text-align:center;overflow-x:auto;overflow-y:hidden}',
+      '.dshcv-math-source{display:inline-block;padding:1px 6px;border-radius:5px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap}',
+      '.dshcv-math .katex{font-size:1.05em}',
+      '.dshcv-math-display .katex-display{margin:0}',
       '.dshcv-badge{flex:0 0 auto;min-width:18px;height:18px;border-radius:9px;background:var(--dsw-alias-brand-primary);color:#fff;font-size:11px;line-height:18px;text-align:center;padding:0 5px;font-variant-numeric:tabular-nums}',
       '.dshcv-note{width:100%;box-sizing:border-box;font:inherit;font-size:12px;line-height:1.5;padding:5px 8px;border-radius:7px;border:1px solid transparent;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);resize:vertical;transition:border-color .12s ease}',
       '.dshcv-note:hover{border-color:var(--dsw-alias-border-l1)}',
@@ -2769,7 +2773,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
     // injecting HTML, so a document can never execute markup.
     const inlineMd = (text) => {
       const nodes = [];
-      const pattern = /(`[^`]+`)|(\*\*[^*]+\*\*)|(~~[^~\n]+~~)|(\*[^*\n]+\*)|(!\[[^\]]*\]\([^)\s]+\))|(\[[^\]]+\]\((?:https?:|mailto:|#)[^\s)]+\))/g;
+      const pattern = /(`[^`]+`)|(\*\*[^*]+\*\*)|(~~[^~\n]+~~)|(\*[^*\n]+\*)|(!\[[^\]]*\]\([^)\s]+\))|(\[[^\]]+\]\((?:https?:|mailto:|#)[^\s)]+\))|(\\\([^)\n]*\\\))|(\\\[[^\]\n]*\\\])|(\$[^$\n]+\$)/g;
       let last = 0;
       let match;
       while ((match = pattern.exec(text)) !== null) {
@@ -2791,7 +2795,14 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
             ),
           );
         } else if (token.startsWith('*')) nodes.push(h('em', { key }, token.slice(1, -1)));
-        else {
+        else if (token.startsWith('\\(') || token.startsWith('\\[')) {
+          nodes.push(h(MathTex, { key, tex: token.slice(2, -2), display: token.startsWith('\\[') }));
+        } else if (token.startsWith('$')) {
+          const tex = token.slice(1, -1);
+          // Money and bare numbers stay text; only a plausible formula is rendered.
+          if (isInlineMath(tex)) nodes.push(h(MathTex, { key, tex }));
+          else nodes.push(token);
+        } else {
           const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
           nodes.push(h('a', { key, href: link[2], target: '_blank', rel: 'noreferrer' }, link[1]));
         }
@@ -2849,7 +2860,12 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
         const lineNo = index + 1;
         if (fence) {
           if (/^```/.test(line)) {
-            push(h('pre', { key: 'c' + blocks.length }, h('code', null, fence.lines.join('\n'))), fence.line);
+            // ```math / ```latex / ```tex carry a formula, not code to read.
+            if (/^(math|latex|tex)$/i.test(fence.lang)) {
+              push(h(MathTex, { key: 'm' + blocks.length, tex: fence.lines.join('\n'), display: true }), fence.line);
+            } else {
+              push(h('pre', { key: 'c' + blocks.length }, h('code', null, fence.lines.join('\n'))), fence.line);
+            }
             fence = null;
           } else {
             fence.lines.push(line);
@@ -2859,11 +2875,19 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
         const fenceStart = /^```(\w*)/.exec(line);
         if (fenceStart) {
           flushAll();
-          fence = { lines: [], line: lineNo };
+          fence = { lang: fenceStart[1] || '', lines: [], line: lineNo };
           continue;
         }
         if (!line.trim()) {
           flushAll();
+          continue;
+        }
+        // Display math comes before headings: an opener starts a block like `#` does.
+        const mathBlock = readMathBlock(source, index);
+        if (mathBlock) {
+          flushAll();
+          push(h(MathTex, { key: 'm' + blocks.length, tex: mathBlock.tex, display: true }), mathBlock.line);
+          index = mathBlock.end;
           continue;
         }
         const heading = /^(#{1,6})\s+(.*)$/.exec(line);
@@ -2950,7 +2974,13 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
         paragraph.push(line.trim());
       }
       // The last block has no terminating blank line, so flush what is pending.
-      if (fence) push(h('pre', { key: 'c' + blocks.length }, h('code', null, fence.lines.join('\n'))), fence.line || source.length);
+      if (fence) {
+        if (/^(math|latex|tex)$/i.test(fence.lang)) {
+          push(h(MathTex, { key: 'm' + blocks.length, tex: fence.lines.join('\n'), display: true }), fence.line || source.length);
+        } else {
+          push(h('pre', { key: 'c' + blocks.length }, h('code', null, fence.lines.join('\n'))), fence.line || source.length);
+        }
+      }
       flushAll();
       return blocks;
     };
@@ -3671,7 +3701,15 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
         const startElement = clampNode(range.startContainer);
         const endElement = clampNode(range.endContainer);
         if (!startElement || !endElement) return;
-        const quote = String(selection.toString());
+        // A formula is quoted as its TeX source: that is what the model can act on, and
+        // the rendered glyphs are not the text that lives in the file.
+        const mathSource = (node) => {
+          let element = node && node.nodeType === 3 ? node.parentElement : node;
+          while (element && !(element.dataset && element.dataset.tex)) element = element.parentElement;
+          return element && element.dataset ? String(element.dataset.tex || '') : '';
+        };
+        const quote =
+          mathSource(range.startContainer) || mathSource(range.endContainer) || String(selection.toString());
         if (!quote.trim()) {
           setPicked(null);
           return;
