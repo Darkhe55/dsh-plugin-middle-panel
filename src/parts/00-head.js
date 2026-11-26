@@ -2220,7 +2220,11 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
     ].join('\n');
 
     const CSS_PANEL = [
-      '.dshcv-root{display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary)}',
+            // The panel is one self-contained layer. Without its own stacking context, a code
+      // block inside the hosted conversation (DSH gives some of them z-index/transform)
+      // competes directly with the app's chrome — the composer seat sits at z-index 9 —
+      // and can paint over the composer. z-index:0 keeps the whole panel below that.
+      '.dshcv-root{position:relative;z-index:0;isolation:isolate;display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary)}',
       '.dshcv-head{display:flex;align-items:center;gap:6px;padding:0 8px 0 12px;min-height:40px;position:relative;border-bottom:1px solid var(--dsw-alias-border-l1)}',
       '.dshcv-headmenu{position:absolute;top:calc(100% - 4px);right:8px;z-index:40;min-width:190px;padding:5px;border-radius:10px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 90%,transparent);background:var(--dsw-alias-bg-layer-2);box-shadow:0 10px 30px rgba(15,17,21,.14);display:flex;flex-direction:column;gap:1px}',
       '.dshcv-menuitem{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border:0;border-radius:7px;background:none;color:var(--dsw-alias-label-primary);font-size:12px;text-align:left;cursor:pointer}',
@@ -2337,7 +2341,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       // The conversation must see a definite, clipped box: an auto-height flex
       // parent let it grow past the pane, so its transcript kept believing it
       // had more room and the last messages ended up under the composer.
-      '.dshcv-conv{position:relative;flex:1 1 0;min-width:0;min-height:0;overflow:hidden}',
+      '.dshcv-conv{position:relative;z-index:0;isolation:isolate;flex:1 1 0;min-width:0;min-height:0;overflow:hidden}',
       '.dshcv-convfill{position:absolute;inset:0;overflow:hidden}',
       '.dshcv-convfill>*{height:100%;min-height:0}',
       '.dshcv-split{flex:0 0 9px;cursor:col-resize;position:relative;background:transparent}',

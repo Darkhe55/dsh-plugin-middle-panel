@@ -28,6 +28,11 @@
   3. 会话切换的同一帧里，工具卡若先跑 effect，会把新会话的文件写进旧会话的 store（随后被清空，文件"自己消失"）。现在桥在**渲染期**就标记目标会话，`openDoc` 在这段时间入队并盖上会话戳；恢复完成后只排空属于新会话的项，其它会话的项留着（队列上限 20）。
 - `test/session-state.test.cjs`（24 条）：`mutate` 的持久化边界、队列按会话分区、切换顺序（冲刷 → 换身份 → 恢复 → 排空）、渲染期标记与入队契约。
 
+### 层级
+
+- **展开画布后，对话里的代码块盖到输入框上、挡住输入与点击**：面板根节点原来没有自己的层叠上下文（只是 `display:flex` + `overflow:hidden`），而宿主对话里的代码块自带 `position` / `z-index`，被搬进画布后就与宿主的输入框直接抢层级——宿主 composer 是 `position:sticky; z-index:9`（见安装包 `dsh-client-ui-conversation/lib/client.js` 里的 `.an3WzG_composerSeat`），代码块一旦 `z-index ≥ 9` 就压在上面。现在面板整体是一个独立层（`position:relative; z-index:0; isolation:isolate`），内部任何 `z-index` 都出不了面板；对话容器再单独隔离成一层（`z-index:0`），插件自己的帮助（60）/提示（50）/常用意见菜单（30）仍然在对话之上。未展开时的表现不变。
+- `test/layering.test.cjs`（12 条）：面板与对话的层叠上下文、内部浮层层级、构建产物同步。
+
 ## 0.6.0
 
 ### 开关成为插件配置
