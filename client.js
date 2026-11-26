@@ -160,6 +160,7 @@ splitFocus: 'a',
 marks: [],
 seq: 0,
 restored: false,
+pendingSession: undefined,
 reportedBridge: false,
 reportedBlock: false,
 storageIssue: '',
@@ -309,9 +310,11 @@ listeners.add(listener);
 return () => listeners.delete(listener);
 };
 const useVersion = () => React.useSyncExternalStore(subscribe, () => version);
+const PERSISTED_FIELDS = new Set(['docs', 'activeId', 'marks', 'seq', 'split', 'splitFocus']);
 const mutate = (patch) => {
 Object.assign(store, patch);
 notify();
+if (Object.keys(patch || {}).some((key) => PERSISTED_FIELDS.has(key))) persist();
 };
 const storageKey = () => STORAGE_PREFIX + (store.sessionId || 'none');
 const fileVersions = new Map();
@@ -1166,11 +1169,14 @@ const openDoc = (input) => {
 const path = normalizePath(input && input.path);
 if (!path) return;
 const view = resolveView(input && input.view, path);
-if (!store.sessionId) {
+if (store.pendingSession === store.sessionId) store.pendingSession = undefined;
+if (store.sessionId && !store.restored && !store.pendingSession) restore();
+if (!store.sessionId || store.pendingSession) {
 const queue = Array.isArray(store.pendingList) ? store.pendingList : [];
-queue.push({ path, view: input && input.view, note: input && input.note, line: input && input.line });
-store.pendingList = queue;
-devlog('doc-pending', ['path=' + path]);
+const belongsTo = store.pendingSession || store.sessionId || '';
+queue.push({ path, view: input && input.view, note: input && input.note, line: input && input.line, session: belongsTo });
+store.pendingList = queue.slice(-20);
+devlog('doc-pending', ['path=' + path, 'session=' + String(belongsTo)]);
 return;
 }
 const existing = store.docs.find((doc) => sameFile(doc.path, path));
@@ -1203,6 +1209,33 @@ activeId = id;
 }
 mutate({ docs, activeId });
 persist();
+};
+const sessionQueueFilter = (queue, session) => {
+const items = Array.isArray(queue) ? queue : [];
+const mine = items.filter((item) => !item || !item.session || item.session === session);
+const rest = items.filter((item) => mine.indexOf(item) === -1);
+return { mine, rest };
+};
+const applySessionSwitch = (target) => {
+if (!target || store.sessionId === target) return false;
+flushPersist();
+persistDigest = '';
+store.sessionId = target;
+store.pendingSession = undefined;
+store.docs = [];
+store.activeId = undefined;
+store.marks = [];
+store.seq = 0;
+store.restored = false;
+meshCacheClear('session-switch');
+restore();
+const { mine, rest } = sessionQueueFilter(store.pendingList, target);
+store.pendingList = rest.length ? rest : undefined;
+if (mine.length) {
+devlog('doc-queue', ['session=' + target, 'n=' + mine.length]);
+openDocs(mine);
+}
+return true;
 };
 const atLeastTwoDocs = () => store.docs.length > 1;
 const splitState = () => store.split || { on: false, secondId: null, ratio: 0.5, dir: 'row' };
@@ -2097,26 +2130,13 @@ h('style', { 'data-dshcv': props && props.panel ? 'panel' : 'base' }, props && p
 function Bridge(props) {
 const sessionId = props.sessionId;
 const actions = props.inputActions;
+if (sessionId && store.sessionId !== sessionId) store.pendingSession = sessionId;
 React.useEffect(() => {
 const sessionChanged = store.sessionId !== sessionId;
 const actionsChanged = store.actions !== actions;
 if (!sessionChanged && !actionsChanged) return;
-store.sessionId = sessionId;
 store.actions = actions;
-if (sessionChanged) {
-store.docs = [];
-store.activeId = undefined;
-store.marks = [];
-store.seq = 0;
-store.restored = false;
-meshCacheClear('session-switch');
-restore();
-if (Array.isArray(store.pendingList) && store.pendingList.length) {
-const queue = store.pendingList;
-store.pendingList = undefined;
-openDocs(queue);
-}
-}
+if (sessionChanged) applySessionSwitch(sessionId);
 if (!store.reportedBridge) {
 store.reportedBridge = true;
 devlog('bridge', [

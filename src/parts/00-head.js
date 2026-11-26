@@ -214,6 +214,9 @@ window.__ModuleLoader__.load({
       marks: [],
       seq: 0,
       restored: false,
+      // Set while a session switch is being adopted, so opens queue instead of leaking
+      // into the outgoing session.
+      pendingSession: undefined,
       reportedBridge: false,
       reportedBlock: false,
       // Set when storage could not be trusted (too large, over a limit, quota error).
@@ -382,9 +385,14 @@ window.__ModuleLoader__.load({
       return () => listeners.delete(listener);
     };
     const useVersion = () => React.useSyncExternalStore(subscribe, () => version);
+    // Fields that persistSnapshot() stores. Mutating one of them schedules a write, so a
+    // call site cannot forget: "switch the active tab" was an in-memory change only, and the
+    // next restore brought the previous tab back.
+    const PERSISTED_FIELDS = new Set(['docs', 'activeId', 'marks', 'seq', 'split', 'splitFocus']);
     const mutate = (patch) => {
       Object.assign(store, patch);
       notify();
+      if (Object.keys(patch || {}).some((key) => PERSISTED_FIELDS.has(key))) persist();
     };
 
     const storageKey = () => STORAGE_PREFIX + (store.sessionId || 'none');
@@ -1384,13 +1392,22 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       const path = normalizePath(input && input.path);
       if (!path) return;
       const view = resolveView(input && input.view, path);
-      // The session may not be known yet; queue every target instead of only the
-      // last one, otherwise a multi-file call would silently drop the earlier tabs.
-      if (!store.sessionId) {
+      // A pending flag that already equals the current session is stale: clear it instead of
+      // queueing forever behind a switch that never completed.
+      if (store.pendingSession === store.sessionId) store.pendingSession = undefined;
+      // A known session that has not been restored yet is restored here: the conversation
+      // bridge is the usual entry point, but the panel must not depend on it being mounted.
+      if (store.sessionId && !store.restored && !store.pendingSession) restore();
+      // The session may not be known yet, or a switch may be in flight; queue every target
+      // instead of only the last one, and stamp it with the session it belongs to so a
+      // pending tab can never leak into the next session.
+      if (!store.sessionId || store.pendingSession) {
         const queue = Array.isArray(store.pendingList) ? store.pendingList : [];
-        queue.push({ path, view: input && input.view, note: input && input.note, line: input && input.line });
-        store.pendingList = queue;
-        devlog('doc-pending', ['path=' + path]);
+        const belongsTo = store.pendingSession || store.sessionId || '';
+        queue.push({ path, view: input && input.view, note: input && input.note, line: input && input.line, session: belongsTo });
+        // Bounded: a switch that never resolves must not grow this forever.
+        store.pendingList = queue.slice(-20);
+        devlog('doc-pending', ['path=' + path, 'session=' + String(belongsTo)]);
         return;
       }
       const existing = store.docs.find((doc) => sameFile(doc.path, path));
@@ -1426,6 +1443,44 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       }
       mutate({ docs, activeId });
       persist();
+    };
+
+    // Queue items belong to the session they were captured in; only the incoming
+    // session's items are drained, the rest stay for when that session comes back.
+    const sessionQueueFilter = (queue, session) => {
+      const items = Array.isArray(queue) ? queue : [];
+      const mine = items.filter((item) => !item || !item.session || item.session === session);
+      const rest = items.filter((item) => mine.indexOf(item) === -1);
+      return { mine, rest };
+    };
+
+    // Switch the store to another session. The order matters: the outgoing session is
+    // flushed first (a debounced write must not be lost, and must not be written under the
+    // new key), then the new session replaces it, then its snapshot is restored, and only
+    // then are queued opens applied.
+    const applySessionSwitch = (target) => {
+      if (!target || store.sessionId === target) return false;
+      flushPersist();
+      // The digest is per session: a fresh session must not skip its first write because
+      // it happens to serialize like the previous one.
+      persistDigest = '';
+      store.sessionId = target;
+      store.pendingSession = undefined;
+      store.docs = [];
+      store.activeId = undefined;
+      store.marks = [];
+      store.seq = 0;
+      store.restored = false;
+      // Meshes are keyed by session, so a switch makes every entry dead weight.
+      meshCacheClear('session-switch');
+      restore();
+      const { mine, rest } = sessionQueueFilter(store.pendingList, target);
+      store.pendingList = rest.length ? rest : undefined;
+      if (mine.length) {
+        devlog('doc-queue', ['session=' + target, 'n=' + mine.length]);
+        openDocs(mine);
+      }
+      return true;
     };
 
     const atLeastTwoDocs = () => store.docs.length > 1;
@@ -2440,27 +2495,15 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
     function Bridge(props) {
       const sessionId = props.sessionId;
       const actions = props.inputActions;
+      // Announced during render: a tool card rendered in the same commit sees the pending
+      // target and queues its open instead of writing it into the outgoing session.
+      if (sessionId && store.sessionId !== sessionId) store.pendingSession = sessionId;
       React.useEffect(() => {
         const sessionChanged = store.sessionId !== sessionId;
         const actionsChanged = store.actions !== actions;
         if (!sessionChanged && !actionsChanged) return;
-        store.sessionId = sessionId;
         store.actions = actions;
-        if (sessionChanged) {
-          store.docs = [];
-          store.activeId = undefined;
-          store.marks = [];
-          store.seq = 0;
-          store.restored = false;
-          // Meshes are keyed by session, so a switch makes every entry dead weight.
-          meshCacheClear('session-switch');
-          restore();
-          if (Array.isArray(store.pendingList) && store.pendingList.length) {
-            const queue = store.pendingList;
-            store.pendingList = undefined;
-            openDocs(queue);
-          }
-        }
+        if (sessionChanged) applySessionSwitch(sessionId);
         if (!store.reportedBridge) {
           store.reportedBridge = true;
           devlog('bridge', [
