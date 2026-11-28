@@ -2,6 +2,16 @@
 
 本项目的版本按 `主.次.修订` 递增；`npm` 上已发布的版本不可撤回，修正一律走新版本。
 
+## 0.7.0（未发布）
+
+### 视频播放（流式）
+
+- 视频不再整文件读进内存：新增宿主路由 `/dsh-canvas/media`，支持 `Range` 请求（206、`Content-Range`、`Accept-Ranges: bytes`，越界 416），`<video>` 直接指向它、只按需拉取窗口。**32 MiB 的整文件读取上限不再挡住预览**，内存占用与文件大小无关，拖动时间轴不必等整段下载。
+- 客户端改用该地址并只设 `preload="metadata"`；容器帧率探测仅在 ≤ 8 MiB 的文件上执行，更大的文件由 `requestVideoFrameCallback` 在播放时测量。
+- 兼容性：MKV / AVI / FLV / WMV / MPEG-TS 等容器浏览器无法解复用，仍走「不支持」说明并给出 `ffmpeg -c copy -movflags +faststart` 重封装命令；解码失败（HEVC、AC-3 等）以前是黑屏，现在按 `MediaError` 的原因给出说明和同样的处置建议。
+- 两种失败界面都提供「用系统播放器打开」：新增宿主路由 `/dsh-canvas/open-external`（仅 POST、仅媒体扩展名、限定会话工作区），把文件交给系统默认播放器（如 PotPlayer）。
+- `test/media-route.test.mjs`（35 条）：区间解析 + 真实 HTTP 覆盖整文件 / 区间 / 后缀区间 / HEAD / 416 / 会话边界；`test/video-stream.test.cjs`（24 条）：客户端契约与兜底文案。
+
 ## 0.6.1（2026-11-26）
 
 ### Markdown 公式（TeX）

@@ -3849,6 +3849,8 @@ function SplitDivider(props) {
 
     // ---------------- video viewer (clip marks and frame regions) ----------------
     const VIDEO_NATIVE = ['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov'];
+    // Above this the frame-rate probe is skipped: the whole file cannot be read for it.
+    const FRAME_PROBE_BYTES = 8 * 1024 * 1024;
     const videoExtOf = (path) => (/.([a-z0-9]+)$/i.exec(String(path || '')) || [, ''])[1].toLowerCase();
     const videoMimeOf = (path) => {
       const ext = videoExtOf(path);
@@ -3927,27 +3929,34 @@ function SplitDivider(props) {
       React.useEffect(() => {
         if (!native) return undefined;
         let cancelled = false;
-        let objectUrl = '';
-        setState({ status: 'loading', url: '', error: '' });
-        readBytesFile(sessionId, doc.path, undefined)
-          .then((bytes) => {
-            if (cancelled || !bytes) return;
-            // The container knows the frame rate even though the element does not.
-            const detected = probeMp4FrameRate(bytes);
-            if (detected) setInfo((current) => Object.assign({}, current, { fps: detected }));
-            objectUrl = createObjectUrl(new Blob([bytes], { type: videoMimeOf(doc.path) }));
-            setState({ status: 'ready', url: objectUrl, error: '' });
+        setState({ status: 'loading', url: '', error: '', hint: '', note: '' });
+        if (!sessionId) {
+          setState({ status: 'failed', url: '', error: '没有会话上下文，无法读取文件', hint: '', note: '' });
+          return undefined;
+        }
+        // The element streams this URL with byte ranges: no Blob, no size limit, and a seek
+        // works as soon as the index has been read. Memory stays flat regardless of size.
+        const source = mediaUrl() + '?' + new URLSearchParams({ sessionId, path: doc.path }).toString();
+        setState({ status: 'ready', url: source, error: '', hint: '', note: '' });
+        // The container knows the frame rate, but probing it needs the whole file. Only a
+        // small file can be read for that; otherwise requestVideoFrameCallback measures it.
+        readFileInfo(sessionId, doc.path, undefined)
+          .then((info) => {
+            if (cancelled || !info || info.size > FRAME_PROBE_BYTES) return undefined;
+            return readBytesFile(sessionId, doc.path, undefined).then((bytes) => {
+              if (cancelled || !bytes) return;
+              const detected = probeMp4FrameRate(bytes);
+              if (detected) setInfo((current) => Object.assign({}, current, { fps: detected }));
+            });
           })
-          .catch((error) => {
-            if (cancelled) return;
-            setState({ status: 'failed', url: '', error: errText(error) });
+          .catch(() => {
+            /* the frame-rate probe is optional */
           });
         return () => {
           cancelled = true;
-          if (objectUrl) revokeObjectUrl(objectUrl);
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-      }, [doc.path, native]);
+      }, [doc.path, native, sessionId]);
 
       // Leaving the video releases the media pipeline as well as the URL: without this the
       // element keeps its decoder and buffered ranges alive until GC gets to it.
@@ -4394,16 +4403,47 @@ function SplitDivider(props) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
       }, [info.current, info.duration, info.playing, menuAt, inPoint, outPoint, span, viewStart]);
 
+      // One escape hatch for both "browser cannot demux this" and "decoder refused it":
+      // hand the file to the operating system's player, which has every codec.
+      const externalButton = h(
+        'button',
+        {
+          type: 'button',
+          className: 'dshcv-btn',
+          style: { marginTop: '10px' },
+          onClick: () => {
+            setState((current) => Object.assign({}, current, { note: '正在用系统播放器打开…' }));
+            openExternally(sessionId, doc.path).then((ok) => {
+              setState((current) => Object.assign({}, current, { note: ok ? '已交给系统播放器' : '无法调用系统播放器' }));
+            });
+          },
+        },
+        '用系统播放器打开',
+      );
+      const detail = (message) =>
+        message ? h('div', { style: { marginTop: '6px', fontSize: '12px', opacity: '.8', maxWidth: '520px' } }, message) : null;
+
       if (state.status === 'unsupported') {
         return h(
           'div',
           { className: 'dshcv-empty' },
           h('div', null, '浏览器无法直接播放 .' + videoExtOf(doc.path)),
-          h('div', null, '可播放 mp4 / webm / mov / m4v / ogv；其他格式请先转码。'),
+          h('div', null, '可播放 mp4 / webm / mov / m4v / ogv；MKV / AVI / FLV 等容器需要先重封装。'),
+          detail('ffmpeg -i 输入.mkv -c copy -movflags +faststart 输出.mp4'),
+          state.note ? detail(state.note) : null,
+          externalButton,
         );
       }
       if (state.status === 'failed') {
-        return h('div', { className: 'dshcv-empty' }, h('div', null, '无法读取该视频'), h('div', null, state.error));
+        return h(
+          'div',
+          { className: 'dshcv-empty' },
+          h('div', null, '无法播放该视频'),
+          detail(state.error || '未知原因'),
+          detail(state.hint || ''),
+          state.note ? detail(state.note) : null,
+          externalButton,
+        );
       }
       if (state.status !== 'ready') {
         return h('div', { className: 'dshcv-empty' }, h('div', null, '加载中…'));
@@ -4442,9 +4482,27 @@ function SplitDivider(props) {
             ref: videoRef,
             src: state.url,
             playsInline: true,
-            // Without preload the element may stay at HAVE_NOTHING while paused, and
-            // then every seek is silently ignored.
-            preload: 'auto',
+            // Metadata is enough to know the duration; the frames are pulled as ranges when
+            // the element plays or seeks, which is what keeps a huge file instant.
+            preload: 'metadata',
+            onError: (event) => {
+              const mediaError = event.currentTarget && event.currentTarget.error;
+              const code = mediaError && mediaError.code;
+              const reason =
+                code === 4
+                  ? '浏览器不支持这个文件的容器或编码'
+                  : code === 3
+                    ? '解码失败：这个编码可能缺少系统或硬件解码器'
+                    : code === 2
+                      ? '读取中断：流被关闭或出现网络错误'
+                      : '播放器无法加载这个文件';
+              setState({
+                status: 'failed',
+                url: '',
+                error: reason,
+                hint: 'MKV / AVI / FLV 等容器，或 HEVC、AC-3 等编码，浏览器未必能解码；可以用系统播放器打开，或先用 ffmpeg 重封装成 H.264 + AAC 的 mp4。',
+              });
+            },
             onLoadedMetadata: (event) => {
               const node = event.currentTarget;
               setInfo((current) => Object.assign({}, current, { duration: Number(node.duration) || 0 }));

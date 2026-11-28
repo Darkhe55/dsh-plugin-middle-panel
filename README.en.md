@@ -62,6 +62,10 @@ You can also open the panel from the **画布** button at the right of the sessi
 | CAD | `.dxf` | drawing entities |
 | Other | `.doc` `.xls` `.ppt` `.step` `.dwg` `.fbx`, … | explains the conversion needed instead of showing bytes |
 
+Video is **streamed**: the element asks the host for byte ranges, so opening reads only the metadata and the window it needs —
+memory stays flat however large the file is, and seeking does not wait for a download. The browser can demux mp4 / m4v / mov / webm / ogv;
+for MKV, AVI or FLV the panel explains why, prints the remux command, and offers 打开 with the system player (PotPlayer and friends).
+
 Formulas in Markdown are typeset: display math with `$$…$$` or `\[…\]` (a ` ```math ` fence works too),
 inline math with `$…$` or `\(…\)`. The renderer is KaTeX vendored with the plugin and is fetched only when a
 document actually contains math, with no external network access; while it loads, or if it fails, the TeX source

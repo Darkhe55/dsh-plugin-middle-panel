@@ -568,8 +568,12 @@ const run = async () => {
       item.name + '：Object URL 创建与释放数量一致',
       urlStats.created + ' / ' + urlStats.revoked,
     );
-    if (item.name === 'image' || item.name === 'video' || item.name === 'html') {
+    if (item.name === 'image' || item.name === 'html') {
       check(urlStats.created >= 1, item.name + '：确实创建过 Object URL（断言非空转）', String(urlStats.created));
+    }
+    if (item.name === 'video') {
+      // 视频走字节区间流，播放器直接从 URL 拉取，不经过 Blob。
+      check(urlStats.created === 0, 'video：流式播放，不创建 Object URL', String(urlStats.created));
     }
     if (item.name === 'pdf') {
       check(observersBefore >= 1, 'pdf：确实创建过页面观察者（断言非空转）', String(observersBefore));

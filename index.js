@@ -8,6 +8,7 @@
 export const inject = ['tools', 'systemPrompt', 'webServer', 'fs', 'workingDirectory', 'sessions']
 
 import { registerVendorRoute } from './vendor-route.js'
+import { isOpenableMedia, mediaResponse, mediaTypeOf, openWithSystemPlayer, serveMedia } from './media-route.js'
 import {
   BodyTooLarge,
   OutsideWorkspace,
@@ -708,6 +709,160 @@ export function apply(ctx, config) {
         // reader for anything that can name a session; content always goes through
         // the in-process workspace channel instead.
         return reply(200, { ok: true, size: stats.size, mtimeMs: stats.mtimeMs })
+      },
+    }),
+  )
+
+  // Playback side: a byte-range source for <video>. Reading media through the workspace
+  // channel caps one full read at maxFileBytes and materialises the file in memory, which is
+  // why a large video could not be previewed at all. A media element pointed here streams and
+  // seeks with the browser's own demuxer, so only the ranges it asks for are read.
+  ctx.effect(() =>
+    ctx.webServer.register({
+      path: '/dsh-canvas/media',
+      handler: async (request, response) => {
+        const nodeStyle = Boolean(response && typeof response.writeHead === 'function' && typeof response.end === 'function')
+        const headerOf = (name) => {
+          try {
+            if (request && request.headers && typeof request.headers.get === 'function') return request.headers.get(name) || ''
+            if (request && request.headers) return String(request.headers[String(name).toLowerCase()] || '')
+          } catch {
+            /* fall through */
+          }
+          return ''
+        }
+        const method = String((request && request.method) || '').toUpperCase()
+        const cors = corsFor({ headers: { get: (name) => headerOf(name) } }, headerOf('host'))
+        const fail = (status, message) => {
+          const payload = JSON.stringify({ error: message })
+          const headers = Object.assign({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }, cors || {})
+          if (nodeStyle) {
+            response.writeHead(status, headers)
+            response.end(payload)
+            return undefined
+          }
+          return new Response(payload, { status, headers })
+        }
+        if (method === 'OPTIONS') {
+          if (!cors) return fail(403, 'origin not allowed')
+          if (nodeStyle) {
+            response.writeHead(204, cors)
+            response.end()
+            return undefined
+          }
+          return new Response(null, { status: 204, headers: cors })
+        }
+        if (method !== 'GET' && method !== 'HEAD') return fail(405, 'GET or HEAD only')
+        if (!cors) return fail(403, 'origin not allowed')
+
+        let query
+        try {
+          query = new URL(String((request && request.url) || '/'), 'http://127.0.0.1').searchParams
+        } catch {
+          return fail(400, 'unreadable url')
+        }
+        const sessionId = String(query.get('sessionId') || '')
+        const requested = normalize(String(query.get('path') || ''))
+        if (!requested) return fail(400, 'path is required')
+        const root = sessionRootFromStore(ctx, sessionId) || recallSessionRoot(sessionId)
+        if (!root) return fail(403, 'unknown session workspace: ' + (sessionId || '(missing sessionId)'))
+        const absolute = /^[a-z]:\//i.test(requested) || requested.startsWith('/') ? requested : normalize(root + '/' + requested)
+        if (!isInside(root, absolute)) return fail(403, 'refusing to read outside the session workspace')
+
+        let fs
+        try {
+          fs = await import('node:fs/promises')
+        } catch (error) {
+          return fail(500, 'filesystem unavailable: ' + (error && error.message ? error.message : String(error)))
+        }
+        let stats
+        try {
+          stats = await fs.stat(absolute)
+        } catch (error) {
+          return fail(404, 'cannot stat: ' + (error && error.message ? error.message : String(error)))
+        }
+        if (!stats.isFile()) return fail(400, 'not a file')
+
+        const result = serveMedia({
+          absolutePath: absolute,
+          size: stats.size,
+          type: mediaTypeOf(absolute),
+          rangeHeader: headerOf('range'),
+          head: method === 'HEAD',
+          response,
+          nodeStyle,
+          cors,
+        })
+        if (nodeStyle) return undefined
+        return mediaResponse(result)
+      },
+    }),
+  )
+
+  // Explicit, click-only escape hatch for containers or codecs the browser cannot decode:
+  // hand the file to the operating system's default player (PotPlayer and friends). Media
+  // extensions only — this must never become a general launcher for whatever path a page names.
+  ctx.effect(() =>
+    ctx.webServer.register({
+      path: '/dsh-canvas/open-external',
+      handler: async (request, response) => {
+        const nodeStyle = Boolean(response && typeof response.writeHead === 'function' && typeof response.end === 'function')
+        const headerOf = (name) => {
+          try {
+            if (request && request.headers && typeof request.headers.get === 'function') return request.headers.get(name) || ''
+            if (request && request.headers) return String(request.headers[String(name).toLowerCase()] || '')
+          } catch {
+            /* fall through */
+          }
+          return ''
+        }
+        const cors = corsFor({ headers: { get: (name) => headerOf(name) } }, headerOf('host'))
+        const reply = (status, body) => {
+          const payload = JSON.stringify(body)
+          const headers = Object.assign({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }, cors || {})
+          if (nodeStyle) {
+            response.writeHead(status, headers)
+            response.end(payload)
+            return undefined
+          }
+          return new Response(payload, { status, headers })
+        }
+        const method = String((request && request.method) || 'GET').toUpperCase()
+        if (method === 'OPTIONS') return reply(204, {})
+        if (!cors) return reply(403, { error: 'origin not allowed' })
+        if (method !== 'POST') return reply(405, { error: 'POST only' })
+        let body = null
+        try {
+          body = JSON.parse(String((await readCappedBody(request, nodeStyle)) || '{}'))
+        } catch {
+          return reply(400, { error: 'invalid json' })
+        }
+        const sessionId = String((body && body.sessionId) || '')
+        const requested = normalize(String((body && body.path) || ''))
+        if (!requested) return reply(400, { error: 'path is required' })
+        const root = sessionRootFromStore(ctx, sessionId) || recallSessionRoot(sessionId)
+        if (!root) return reply(403, { error: 'unknown session workspace: ' + (sessionId || '(missing sessionId)') })
+        const absolute = /^[a-z]:\//i.test(requested) || requested.startsWith('/') ? requested : normalize(root + '/' + requested)
+        if (!isInside(root, absolute)) return reply(403, { error: 'refusing to open outside the session workspace' })
+        if (!isOpenableMedia(absolute)) return reply(400, { error: 'only media files can be opened externally' })
+        let fs
+        try {
+          fs = await import('node:fs/promises')
+        } catch (error) {
+          return reply(500, { error: 'filesystem unavailable: ' + (error && error.message ? error.message : String(error)) })
+        }
+        try {
+          const stats = await fs.stat(absolute)
+          if (!stats.isFile()) return reply(400, { error: 'not a file' })
+        } catch (error) {
+          return reply(404, { error: 'cannot stat: ' + (error && error.message ? error.message : String(error)) })
+        }
+        try {
+          await openWithSystemPlayer(absolute)
+        } catch (error) {
+          return reply(500, { error: 'cannot open the player: ' + (error && error.message ? error.message : String(error)) })
+        }
+        return reply(200, { ok: true })
       },
     }),
   )

@@ -3070,6 +3070,24 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
     const SAVE_PATH = '/dsh-canvas/save';
     const saveUrl = () => SAVE_PATH;
     const fileUrl = () => '/dsh-canvas/file';
+    // Media is streamed, not read: the element asks for byte ranges and the host answers
+    // them, so playback and seeking do not depend on the file fitting in memory.
+    const mediaUrl = () => '/dsh-canvas/media';
+    const openExternalUrl = () => '/dsh-canvas/open-external';
+
+    const openExternally = async (sessionId, path) => {
+      if (!sessionId || !path) return false;
+      try {
+        const response = await fetch(openExternalUrl(), {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ sessionId, path }),
+        });
+        return Boolean(response && response.ok);
+      } catch (error) {
+        return false;
+      }
+    };
 
     // Preview budgets. A viewer that survives a 500 MB file is worth less than
     // one that says so clearly, so every heavy reader asks for the size first.

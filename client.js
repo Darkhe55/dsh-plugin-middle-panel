@@ -2628,6 +2628,21 @@ return h('div', { className: 'dshcv-md' }, shown);
 const SAVE_PATH = '/dsh-canvas/save';
 const saveUrl = () => SAVE_PATH;
 const fileUrl = () => '/dsh-canvas/file';
+const mediaUrl = () => '/dsh-canvas/media';
+const openExternalUrl = () => '/dsh-canvas/open-external';
+const openExternally = async (sessionId, path) => {
+if (!sessionId || !path) return false;
+try {
+const response = await fetch(openExternalUrl(), {
+method: 'POST',
+headers: { 'content-type': 'application/json' },
+body: JSON.stringify({ sessionId, path }),
+});
+return Boolean(response && response.ok);
+} catch (error) {
+return false;
+}
+};
 const LIMITS = { model: 64, design: 64, office: 32, pdf: 256, html: 16, sheet: 32, text: 16, video: 256, image: 64 };
 const EDIT_LIMIT = { text: 4 };
 const MB = 1024 * 1024;
@@ -9787,6 +9802,7 @@ return null;
 return null;
 };
 const VIDEO_NATIVE = ['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov'];
+const FRAME_PROBE_BYTES = 8 * 1024 * 1024;
 const videoExtOf = (path) => (/.([a-z0-9]+)$/i.exec(String(path || '')) || [, ''])[1].toLowerCase();
 const videoMimeOf = (path) => {
 const ext = videoExtOf(path);
@@ -9851,25 +9867,28 @@ hovered && hovered.kind === 'video' && Array.isArray(hovered.rect) && hovered.re
 React.useEffect(() => {
 if (!native) return undefined;
 let cancelled = false;
-let objectUrl = '';
-setState({ status: 'loading', url: '', error: '' });
-readBytesFile(sessionId, doc.path, undefined)
-.then((bytes) => {
+setState({ status: 'loading', url: '', error: '', hint: '', note: '' });
+if (!sessionId) {
+setState({ status: 'failed', url: '', error: '没有会话上下文，无法读取文件', hint: '', note: '' });
+return undefined;
+}
+const source = mediaUrl() + '?' + new URLSearchParams({ sessionId, path: doc.path }).toString();
+setState({ status: 'ready', url: source, error: '', hint: '', note: '' });
+readFileInfo(sessionId, doc.path, undefined)
+.then((info) => {
+if (cancelled || !info || info.size > FRAME_PROBE_BYTES) return undefined;
+return readBytesFile(sessionId, doc.path, undefined).then((bytes) => {
 if (cancelled || !bytes) return;
 const detected = probeMp4FrameRate(bytes);
 if (detected) setInfo((current) => Object.assign({}, current, { fps: detected }));
-objectUrl = createObjectUrl(new Blob([bytes], { type: videoMimeOf(doc.path) }));
-setState({ status: 'ready', url: objectUrl, error: '' });
+});
 })
-.catch((error) => {
-if (cancelled) return;
-setState({ status: 'failed', url: '', error: errText(error) });
+.catch(() => {
 });
 return () => {
 cancelled = true;
-if (objectUrl) revokeObjectUrl(objectUrl);
 };
-}, [doc.path, native]);
+}, [doc.path, native, sessionId]);
 React.useEffect(() => {
 if (!state.url) return undefined;
 return () => {
@@ -10247,16 +10266,44 @@ if (event.key === 'Escape' && menuAt) setMenuAt(null);
 window.addEventListener('keydown', onKey, true);
 return () => window.removeEventListener('keydown', onKey, true);
 }, [info.current, info.duration, info.playing, menuAt, inPoint, outPoint, span, viewStart]);
+const externalButton = h(
+'button',
+{
+type: 'button',
+className: 'dshcv-btn',
+style: { marginTop: '10px' },
+onClick: () => {
+setState((current) => Object.assign({}, current, { note: '正在用系统播放器打开…' }));
+openExternally(sessionId, doc.path).then((ok) => {
+setState((current) => Object.assign({}, current, { note: ok ? '已交给系统播放器' : '无法调用系统播放器' }));
+});
+},
+},
+'用系统播放器打开',
+);
+const detail = (message) =>
+message ? h('div', { style: { marginTop: '6px', fontSize: '12px', opacity: '.8', maxWidth: '520px' } }, message) : null;
 if (state.status === 'unsupported') {
 return h(
 'div',
 { className: 'dshcv-empty' },
 h('div', null, '浏览器无法直接播放 .' + videoExtOf(doc.path)),
-h('div', null, '可播放 mp4 / webm / mov / m4v / ogv；其他格式请先转码。'),
+h('div', null, '可播放 mp4 / webm / mov / m4v / ogv；MKV / AVI / FLV 等容器需要先重封装。'),
+detail('ffmpeg -i 输入.mkv -c copy -movflags +faststart 输出.mp4'),
+state.note ? detail(state.note) : null,
+externalButton,
 );
 }
 if (state.status === 'failed') {
-return h('div', { className: 'dshcv-empty' }, h('div', null, '无法读取该视频'), h('div', null, state.error));
+return h(
+'div',
+{ className: 'dshcv-empty' },
+h('div', null, '无法播放该视频'),
+detail(state.error || '未知原因'),
+detail(state.hint || ''),
+state.note ? detail(state.note) : null,
+externalButton,
+);
 }
 if (state.status !== 'ready') {
 return h('div', { className: 'dshcv-empty' }, h('div', null, '加载中…'));
@@ -10291,7 +10338,25 @@ h('video', {
 ref: videoRef,
 src: state.url,
 playsInline: true,
-preload: 'auto',
+preload: 'metadata',
+onError: (event) => {
+const mediaError = event.currentTarget && event.currentTarget.error;
+const code = mediaError && mediaError.code;
+const reason =
+code === 4
+? '浏览器不支持这个文件的容器或编码'
+: code === 3
+? '解码失败：这个编码可能缺少系统或硬件解码器'
+: code === 2
+? '读取中断：流被关闭或出现网络错误'
+: '播放器无法加载这个文件';
+setState({
+status: 'failed',
+url: '',
+error: reason,
+hint: 'MKV / AVI / FLV 等容器，或 HEVC、AC-3 等编码，浏览器未必能解码；可以用系统播放器打开，或先用 ffmpeg 重封装成 H.264 + AAC 的 mp4。',
+});
+},
 onLoadedMetadata: (event) => {
 const node = event.currentTarget;
 setInfo((current) => Object.assign({}, current, { duration: Number(node.duration) || 0 }));

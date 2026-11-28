@@ -21,7 +21,8 @@ const block = (from, to, label) => {
 
 // ---- 视频元素释放 ----
 const video = block("const native = VIDEO_NATIVE.includes(videoExtOf(doc.path));", 'const seek = store.seek;', '视频加载 effect');
-check(/revokeObjectUrl\(objectUrl\)/.test(video), '视频 Object URL 在卸载时释放');
+check(/mediaUrl\(\)/.test(video), '视频使用流式地址（不再整文件读入）');
+check(!/createObjectUrl/.test(video), '视频不再创建 Object URL');
 check(/node\.pause\(\)/.test(video), '卸载时暂停播放');
 check(/removeAttribute\('src'\)/.test(video), '卸载时清空 src');
 check(/node\.srcObject = null/.test(video), '卸载时清空 srcObject');
