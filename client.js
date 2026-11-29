@@ -1987,6 +1987,7 @@ const CSS_PANEL = [
 '@container (max-width: 720px){ :is(.dshcv-tools,.dshcv-head):not(.dshcv-expanded) .dshcv-opt{display:none} .dshcv-more{display:inline-flex} }',
 '@container (max-width: 620px){ :is(.dshcv-tools,.dshcv-head):not(.dshcv-expanded) .dshcv-opt2{display:none} }',
 '.dshcv-conv{position:relative;z-index:0;isolation:isolate;flex:1 1 0;min-width:0;min-height:0;overflow:hidden}',
+'.dshcv-conv :has([data-composer-overlay]):not(:has([data-slot])){z-index:20;background:linear-gradient(180deg,transparent 0,var(--dsw-alias-bg-base) 36px)}',
 '.dshcv-convfill{position:absolute;inset:0;overflow:hidden}',
 '.dshcv-convfill>*{height:100%;min-height:0}',
 '.dshcv-split{flex:0 0 9px;cursor:col-resize;position:relative;background:transparent}',
