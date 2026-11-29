@@ -8,7 +8,7 @@
 export const inject = ['tools', 'systemPrompt', 'webServer', 'fs', 'workingDirectory', 'sessions']
 
 import { registerVendorRoute } from './vendor-route.js'
-import { isOpenableMedia, mediaResponse, mediaTypeOf, openWithSystemPlayer, serveMedia } from './media-route.js'
+import { etagOf, isOpenableMedia, mediaResponse, mediaTypeOf, openWithSystemPlayer, serveMedia } from './media-route.js'
 import {
   BodyTooLarge,
   OutsideWorkspace,
@@ -783,11 +783,16 @@ export function apply(ctx, config) {
         }
         if (!stats.isFile()) return fail(400, 'not a file')
 
+        // The validator lets the player cache ranges (a condition for seeking) while a
+        // re-exported file still gets fresh bytes, because the ETag changes with it.
         const result = serveMedia({
           absolutePath: absolute,
           size: stats.size,
           type: mediaTypeOf(absolute),
           rangeHeader: headerOf('range'),
+          ifRange: headerOf('if-range'),
+          etag: etagOf(stats.size, stats.mtimeMs),
+          lastModified: new Date(stats.mtimeMs).toUTCString(),
           head: method === 'HEAD',
           response,
           nodeStyle,

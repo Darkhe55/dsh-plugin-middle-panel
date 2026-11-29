@@ -2,15 +2,19 @@
 
 本项目的版本按 `主.次.修订` 递增；`npm` 上已发布的版本不可撤回，修正一律走新版本。
 
-## 0.7.0（未发布）
+## 0.6.2（未发布）
 
 ### 视频播放（流式）
 
+- **进度条点了不跳转**：流式播放能放，但首版服务端给了 `Cache-Control: no-store`——Chromium 不保留已取回的区间，媒体元素因此拿不到可跳转范围，点击与拖动都被忽略。现在响应可缓存（`private, max-age=0, must-revalidate` + `ETag` + `Last-Modified`），`If-Range` 不匹配时按 RFC 忽略区间、返回完整的新内容。
+- 单次回答限制在 8 MiB 窗口：之前 `Range: bytes=0-` 会把整个文件作为一条响应流下去，跳转必须先中断它，大文件上的表现就是"点不动"。现在播放器拿一小段、再要下一段，与常规流媒体服务器一致；中断响应会立即销毁读取流。
+- 多段 `Range` 只服务第一段（避免播放器收到 416）；流式地址带文件版本戳（`&v=mtime-size`），重新导出同名文件不会再从旧窗口起播；可跳转范围尚未建立时点击进度条会提示「正在建立可跳转范围」，而不是毫无反馈。
+- 「用系统播放器打开」在 Windows 上改用 `explorer.exe`，不再经 `cmd /c start` 解析路径：文件名里的 `&` 之类字符不会被当成第二条命令。
 - 视频不再整文件读进内存：新增宿主路由 `/dsh-canvas/media`，支持 `Range` 请求（206、`Content-Range`、`Accept-Ranges: bytes`，越界 416），`<video>` 直接指向它、只按需拉取窗口。**32 MiB 的整文件读取上限不再挡住预览**，内存占用与文件大小无关，拖动时间轴不必等整段下载。
 - 客户端改用该地址并只设 `preload="metadata"`；容器帧率探测仅在 ≤ 8 MiB 的文件上执行，更大的文件由 `requestVideoFrameCallback` 在播放时测量。
 - 兼容性：MKV / AVI / FLV / WMV / MPEG-TS 等容器浏览器无法解复用，仍走「不支持」说明并给出 `ffmpeg -c copy -movflags +faststart` 重封装命令；解码失败（HEVC、AC-3 等）以前是黑屏，现在按 `MediaError` 的原因给出说明和同样的处置建议。
 - 两种失败界面都提供「用系统播放器打开」：新增宿主路由 `/dsh-canvas/open-external`（仅 POST、仅媒体扩展名、限定会话工作区），把文件交给系统默认播放器（如 PotPlayer）。
-- `test/media-route.test.mjs`（35 条）：区间解析 + 真实 HTTP 覆盖整文件 / 区间 / 后缀区间 / HEAD / 416 / 会话边界；`test/video-stream.test.cjs`（24 条）：客户端契约与兜底文案。
+- `test/media-route.test.mjs`（53 条）：区间解析、窗口上限、校验器，以及真实 HTTP 覆盖整文件 / 区间 / 后缀区间 / 多段 / HEAD / 416 / If-Range / 中断后再跳转；`test/video-stream.test.cjs`（26 条）：客户端契约、版本戳、跳转提示与兜底文案。
 
 ## 0.6.1（2026-11-26）
 

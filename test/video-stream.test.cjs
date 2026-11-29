@@ -33,6 +33,7 @@ check(/const openExternally = async \(sessionId, path\)/.test(src), '外部播�
 // —— 加载：走 URL，不再整文件读成 Blob ——
 const loader = slice('const source = mediaUrl()', 'return () => {\n          cancelled = true;', 'video loader');
 check(loader.includes("new URLSearchParams({ sessionId, path: doc.path })"), '地址带上会话与路径');
+check(src.includes("'&v=' + encodeURIComponent("), '地址带文件版本戳（重新导出不吃旧窗口）');
 check(!loader.includes('new Blob'), '视频不再整文件读成 Blob', loader.slice(0, 120));
 check(!/readBytesFile\(sessionId, doc\.path, undefined\)\n\s*\.then\(\(bytes\) => \{\n\s*if \(cancelled \|\| !bytes\) return;\n\s*objectUrl/.test(loader), '视频加载路径里没有整文件读取');
 check(src.includes('const FRAME_PROBE_BYTES = 8 * 1024 * 1024;'), '帧率探测有大小预算');
@@ -55,6 +56,9 @@ check(fallback.includes('openExternally(sessionId, doc.path)'), '按钮调用外
 check(fallback.includes('ffmpeg -i 输入.mkv -c copy -movflags +faststart 输出.mp4'), '给出重封装命令');
 check(fallback.includes("state.status === 'unsupported'"), '不支持的容器有独立说明');
 check(fallback.includes("state.status === 'failed'"), '解码失败有独立说明');
+
+// —— 跳转：可跳转范围未就绪时说清楚，而不是默默无效 ——
+check(src.includes('正在建立可跳转范围'), '可跳转范围未就绪时给出提示');
 
 // —— 构建产物与宿主一致 ——
 check(built.includes("const mediaUrl = () => '/dsh-canvas/media';"), '构建产物含流式地址');

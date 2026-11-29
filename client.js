@@ -9804,13 +9804,6 @@ return null;
 const VIDEO_NATIVE = ['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov'];
 const FRAME_PROBE_BYTES = 8 * 1024 * 1024;
 const videoExtOf = (path) => (/.([a-z0-9]+)$/i.exec(String(path || '')) || [, ''])[1].toLowerCase();
-const videoMimeOf = (path) => {
-const ext = videoExtOf(path);
-if (ext === 'webm') return 'video/webm';
-if (ext === 'ogv' || ext === 'ogg') return 'video/ogg';
-if (ext === 'mov') return 'video/quicktime';
-return 'video/mp4';
-};
 const quantizeTime = (time, fps) => {
 const rate = Number(fps) > 0 ? Number(fps) : 30;
 return Math.round((Number(time) || 0) * rate) / rate;
@@ -9872,11 +9865,14 @@ if (!sessionId) {
 setState({ status: 'failed', url: '', error: '没有会话上下文，无法读取文件', hint: '', note: '' });
 return undefined;
 }
-const source = mediaUrl() + '?' + new URLSearchParams({ sessionId, path: doc.path }).toString();
-setState({ status: 'ready', url: source, error: '', hint: '', note: '' });
 readFileInfo(sessionId, doc.path, undefined)
+.catch(() => null)
 .then((info) => {
-if (cancelled || !info || info.size > FRAME_PROBE_BYTES) return undefined;
+if (cancelled) return undefined;
+const stamp = info ? '&v=' + encodeURIComponent(String(Math.floor(info.mtimeMs || 0)) + '-' + String(info.size || 0)) : '';
+const source = mediaUrl() + '?' + new URLSearchParams({ sessionId, path: doc.path }).toString() + stamp;
+setState({ status: 'ready', url: source, error: '', hint: '', note: '' });
+if (!info || info.size > FRAME_PROBE_BYTES) return undefined;
 return readBytesFile(sessionId, doc.path, undefined).then((bytes) => {
 if (cancelled || !bytes) return;
 const detected = probeMp4FrameRate(bytes);
@@ -10103,6 +10099,10 @@ if (!duration) {
 flash('视频时长还没读取出来，稍等一下再点');
 return;
 }
+const element = video();
+if (element && element.readyState >= 1 && element.seekable && element.seekable.length === 0) {
+flash('正在建立可跳转范围，稍等一秒再点');
+}
 event.preventDefault();
 setMenuAt(null);
 cancelPreview();
@@ -10288,7 +10288,7 @@ return h(
 'div',
 { className: 'dshcv-empty' },
 h('div', null, '浏览器无法直接播放 .' + videoExtOf(doc.path)),
-h('div', null, '可播放 mp4 / webm / mov / m4v / ogv；MKV / AVI / FLV 等容器需要先重封装。'),
+h('div', null, '可播放 ' + VIDEO_NATIVE.join(' / ') + '；MKV / AVI / FLV 等容器需要先重封装。'),
 detail('ffmpeg -i 输入.mkv -c copy -movflags +faststart 输出.mp4'),
 state.note ? detail(state.note) : null,
 externalButton,

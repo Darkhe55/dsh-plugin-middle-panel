@@ -83,7 +83,7 @@ check(/return 'video';/.test(src), '扩展名映射到 video');
 check(/function VideoDoc\(props\)/.test(src), '存在 VideoDoc');
 check(/const VIDEO_NATIVE = \['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov'\]/.test(src), '原生可播列表');
 check(/浏览器无法直接播放 \./.test(src), '不可播格式给出明确提示');
-check(/可播放 mp4 \/ webm \/ mov \/ m4v \/ ogv/.test(src), '提示里列出可播格式');
+check(/可播放 ' \+ VIDEO_NATIVE\.join\(' \/ '\)/.test(src), '提示里的可播格式来自同一份列表');
 check(/const addClip = \(start, end, rect\) => \{/.test(src), '有创建区间标注的函数');
 check(/addClip\(start, end\);/.test(src), '拖动进度条生成区间标注');
 check(/if \(!moved\) \{/.test(src), '单击（未超过 4px）只跳转，不生成标注');

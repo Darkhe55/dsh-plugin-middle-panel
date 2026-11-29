@@ -3852,13 +3852,6 @@ function SplitDivider(props) {
     // Above this the frame-rate probe is skipped: the whole file cannot be read for it.
     const FRAME_PROBE_BYTES = 8 * 1024 * 1024;
     const videoExtOf = (path) => (/.([a-z0-9]+)$/i.exec(String(path || '')) || [, ''])[1].toLowerCase();
-    const videoMimeOf = (path) => {
-      const ext = videoExtOf(path);
-      if (ext === 'webm') return 'video/webm';
-      if (ext === 'ogv' || ext === 'ogg') return 'video/ogg';
-      if (ext === 'mov') return 'video/quicktime';
-      return 'video/mp4';
-    };
 
     // A frame is the smallest unit the UI can point at, so every comparison is
     // quantised through it first (float seconds would say "same place" wrong).
@@ -3936,13 +3929,18 @@ function SplitDivider(props) {
         }
         // The element streams this URL with byte ranges: no Blob, no size limit, and a seek
         // works as soon as the index has been read. Memory stays flat regardless of size.
-        const source = mediaUrl() + '?' + new URLSearchParams({ sessionId, path: doc.path }).toString();
-        setState({ status: 'ready', url: source, error: '', hint: '', note: '' });
-        // The container knows the frame rate, but probing it needs the whole file. Only a
-        // small file can be read for that; otherwise requestVideoFrameCallback measures it.
         readFileInfo(sessionId, doc.path, undefined)
+          .catch(() => null)
           .then((info) => {
-            if (cancelled || !info || info.size > FRAME_PROBE_BYTES) return undefined;
+            if (cancelled) return undefined;
+            // The stamp changes with the file, so a re-export cannot be served from the
+            // window cached for the previous bytes.
+            const stamp = info ? '&v=' + encodeURIComponent(String(Math.floor(info.mtimeMs || 0)) + '-' + String(info.size || 0)) : '';
+            const source = mediaUrl() + '?' + new URLSearchParams({ sessionId, path: doc.path }).toString() + stamp;
+            setState({ status: 'ready', url: source, error: '', hint: '', note: '' });
+            // The container knows the frame rate, but probing it needs the whole file. Only a
+            // small file can be read for that; otherwise requestVideoFrameCallback measures it.
+            if (!info || info.size > FRAME_PROBE_BYTES) return undefined;
             return readBytesFile(sessionId, doc.path, undefined).then((bytes) => {
               if (cancelled || !bytes) return;
               const detected = probeMp4FrameRate(bytes);
@@ -4219,6 +4217,12 @@ function SplitDivider(props) {
           flash('视频时长还没读取出来，稍等一下再点');
           return;
         }
+        const element = video();
+        if (element && element.readyState >= 1 && element.seekable && element.seekable.length === 0) {
+          // Normal for the first moment of a streamed source: the element needs one cached
+          // range before it accepts a jump to a position it has not read yet.
+          flash('正在建立可跳转范围，稍等一秒再点');
+        }
         event.preventDefault();
         setMenuAt(null);
         cancelPreview();
@@ -4428,7 +4432,7 @@ function SplitDivider(props) {
           'div',
           { className: 'dshcv-empty' },
           h('div', null, '浏览器无法直接播放 .' + videoExtOf(doc.path)),
-          h('div', null, '可播放 mp4 / webm / mov / m4v / ogv；MKV / AVI / FLV 等容器需要先重封装。'),
+          h('div', null, '可播放 ' + VIDEO_NATIVE.join(' / ') + '；MKV / AVI / FLV 等容器需要先重封装。'),
           detail('ffmpeg -i 输入.mkv -c copy -movflags +faststart 输出.mp4'),
           state.note ? detail(state.note) : null,
           externalButton,
