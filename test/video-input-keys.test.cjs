@@ -34,8 +34,9 @@ check(has('nudgeFrame(node);'), '定位后调用');
 check(has('const flashLong = (text) => {'), '有长提示');
 check(has('}, 4000);'), '诊断信息停留 4 秒');
 check(has('flashLong('), '定位失败走长提示');
-check(has('定位没生效：目标 '), '诊断包含目标时间');
-check(has('readyState '), '诊断包含 readyState');
+check(has("'target=' + formatTime(target)"), '调试日志包含目标时间');
+check(has("'ready=' + String(node.readyState)"), '调试日志包含 readyState');
+check(!has('定位没生效'), '界面不再显示诊断报告');
 
 if (failures) {
   console.log('失败 ' + failures + ' 项');

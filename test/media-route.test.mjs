@@ -1,8 +1,8 @@
 // Byte-range media: the viewer streams the file instead of reading it whole, so the range
-// parser and the streaming answer decide whether playback **and seeking** work. Two details
-// that broke seeking before are pinned here: the answer must be cacheable (a media element
-// only seeks when it can keep fetched ranges) and it must be capped (a whole-file answer has
-// to be abandoned before the next seek).
+// parser and the streaming answer decide whether playback **and seeking** work. The answer
+// must be cacheable (a media element only seeks when it can keep fetched ranges) and it must
+// honour If-Range in both forms (tag and date), because a "validator mismatch" answer of the
+// whole file is what turns a working stream into a playback failure.
 // The file under test is this test file itself — no writes, no temporary directories.
 import fs from 'node:fs';
 import http from 'node:http';
@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const media = await import(pathToFileURL(path.join(here, '..', 'media-route.js')).href);
-const { parseByteRange, windowFor, etagOf, MAX_WINDOW, mediaTypeOf, isOpenableMedia, serveMedia, OPENABLE_MEDIA } = media;
+const { parseByteRange, etagOf, ifRangeMatches, mediaTypeOf, isOpenableMedia, serveMedia, OPENABLE_MEDIA } = media;
 
 let failures = 0;
 const check = (ok, label, detail) => {
@@ -39,14 +39,16 @@ check(parseByteRange('bytes=-0', rangeSize).invalid === true, '后缀为 0 报 i
 check(parseByteRange('bytes=9-3', rangeSize).unsatisfiable === true, '起止颠倒报 unsatisfiable');
 check(parseByteRange('bytes=0-0', 1) && parseByteRange('bytes=0-0', 1).end === 0, '1 字节文件可服务');
 
-// —— 窗口上限：一次回答不整段 ——
-const big = 100 * 1024 * 1024;
-const bigWindow = windowFor(parseByteRange('bytes=0-', big), big);
-check(bigWindow.partial === true && bigWindow.start === 0, '开区间请求仍标记为部分内容', JSON.stringify({ s: bigWindow.start, e: bigWindow.end }));
-check(bigWindow.end === MAX_WINDOW - 1, '一次最多回答一个窗口', String(bigWindow.end));
-check(MAX_WINDOW <= 16 * 1024 * 1024, '窗口不超过 16 MiB', String(MAX_WINDOW));
-const exact = windowFor(parseByteRange('bytes=0-99', big), big);
-check(exact.end === 99, '显式小区间按请求返回', String(exact.end));
+// —— If-Range：播放器会用 ETag 或 HTTP 日期两种形式 ——
+const tag = etagOf(1000, 1700000000000);
+const stamp = new Date(1700000000000).toUTCString();
+check(ifRangeMatches('', tag, stamp) === true, '没有 If-Range 时不改变区间');
+check(ifRangeMatches(tag, tag, stamp) === true, 'ETag 匹配时继续按区间返回');
+check(ifRangeMatches('"stale"', tag, stamp) === false, 'ETag 不匹配时忽略区间');
+check(ifRangeMatches(stamp, tag, stamp) === true, '日期相同视为未修改（Chromium 常用这种形式）');
+check(ifRangeMatches(new Date(1700000000000 + 5000).toUTCString(), tag, stamp) === true, '日期晚于修改时间也按区间返回');
+check(ifRangeMatches(new Date(1700000000000 - 5000).toUTCString(), tag, stamp) === false, '日期早于修改时间时从头开始');
+check(ifRangeMatches('not a date', tag, stamp) === true, '无法解析的校验器不影响区间');
 
 // —— 校验器 ——
 check(etagOf(100, 2000) !== etagOf(100, 2001), 'ETag 随 mtime 变化');
@@ -112,6 +114,10 @@ try {
   check(String(whole.headers.etag || '') === etag, '返回 ETag', String(whole.headers['etag']));
   check(String(whole.headers['last-modified'] || '') === lastModified, '返回 Last-Modified', String(whole.headers['last-modified']));
 
+  const openEnded = await request(port, { range: 'bytes=0-' });
+  check(openEnded.status === 206 && openEnded.body.length === size, '开区间请求返回整段（与普通媒体服务器一致）', String(openEnded.status) + ' ' + openEnded.body.length);
+  check(openEnded.headers['content-range'] === 'bytes 0-' + (size - 1) + '/' + size, '开区间 Content-Range 正确', String(openEnded.headers['content-range']));
+
   const window = await request(port, { range: 'bytes=10-19' });
   check(window.status === 206, 'Range 返回 206', String(window.status));
   check(window.headers['content-range'] === 'bytes 10-19/' + size, 'Content-Range 正确', String(window.headers['content-range']));
@@ -166,7 +172,10 @@ check(host.includes("if (!isInside(root, absolute)) return fail(403"), '流式�
 check(host.includes("if (!isInside(root, absolute)) return reply(403"), '外部播放校验会话边界');
 check(host.includes('openWithSystemPlayer(absolute)'), '外部播放走系统默认程序');
 check(!host.includes("'cmd.exe'"), '外部播放不再经 cmd 解析路径');
-check(fs.readFileSync(path.join(here, '..', 'media-route.js'), 'utf8').includes("spawn('explorer.exe', [absolutePath], options)"), 'Windows 用 explorer.exe 打开（参数不被二次解析）');
+const routeSource = fs.readFileSync(path.join(here, '..', 'media-route.js'), 'utf8');
+check(routeSource.includes("'rundll32.exe'") && routeSource.includes('url.dll,FileProtocolHandler'), 'Windows 走 shell 的默认程序入口（参数不被二次解析）');
+check(routeSource.includes("launch('explorer.exe'"), 'rundll32 不可用时回退到资源管理器');
+check(routeSource.includes("replace(/\\//g, '\\\\')"), 'Windows 打开前把路径转成反斜杠');
 
 if (failures) {
   console.log('失败 ' + failures + ' 项');

@@ -56,9 +56,6 @@ export const MEDIA_TYPES = {
 // page names in the OS shell would turn this route into a launcher.
 export const OPENABLE_MEDIA = Object.keys(MEDIA_TYPES)
 
-// One answer never streams more than this. A player asks again for the next window, which keeps
-// every response short enough that a seek can abandon it immediately.
-export const MAX_WINDOW = 8 * 1024 * 1024
 const CHUNK = 1024 * 1024
 
 const extensionOf = (filePath) => {
@@ -116,11 +113,22 @@ export const parseByteRange = (header, size) => {
   return { start, end }
 }
 
-/** Widest answer for this request: an explicit small range is honoured as asked. */
-export const windowFor = (parsed, size) => {
-  if (!parsed) return { start: 0, end: Math.max(0, size - 1), partial: false }
-  const capped = Math.min(parsed.end, parsed.start + MAX_WINDOW - 1)
-  return { start: parsed.start, end: capped, partial: true }
+/**
+ * If-Range carries either the entity tag we emitted or an HTTP date. Chromium sends the
+ * date form when it revalidates, so comparing only against the tag made every later
+ * range request look stale and the whole file came back instead of the range — which is
+ * exactly how a streamed video turns into a playback failure.
+ */
+export const ifRangeMatches = (value, etag, lastModified) => {
+  const given = String(value || '').trim()
+  if (!given) return true
+  if (given.startsWith('"') || given.startsWith('W/')) return !etag || given === etag
+  const when = Date.parse(given)
+  if (!Number.isFinite(when)) return true
+  const ours = lastModified ? Date.parse(lastModified) : NaN
+  if (!Number.isFinite(ours)) return true
+  // A date validator matches while the resource has not been modified since it.
+  return Math.floor(ours / 1000) <= Math.floor(when / 1000)
 }
 
 const headersFor = ({ type, size, start, end, partial, cors, etag, lastModified }) =>
@@ -150,7 +158,7 @@ const headersFor = ({ type, size, start, end, partial, cors, etag, lastModified 
 export const serveMedia = ({ absolutePath, size, type, rangeHeader, ifRange, head, response, nodeStyle, cors, etag, lastModified }) => {
   const total = Math.max(0, Math.floor(Number(size) || 0))
   let parsed = parseByteRange(rangeHeader, total)
-  if (parsed && ifRange && etag && String(ifRange).trim() !== etag) parsed = null
+  if (parsed && ifRange && !ifRangeMatches(ifRange, etag, lastModified)) parsed = null
 
   if (parsed && (parsed.invalid || parsed.unsatisfiable)) {
     const headers = Object.assign(
@@ -171,7 +179,9 @@ export const serveMedia = ({ absolutePath, size, type, rangeHeader, ifRange, hea
     return { status: 416, headers }
   }
 
-  const { start, end, partial } = windowFor(parsed, total)
+  const partial = Boolean(parsed)
+  const start = partial ? parsed.start : 0
+  const end = partial ? parsed.end : total - 1
   const headers = headersFor({ type, size: total, start, end, partial, cors, etag, lastModified })
   const status = partial ? 206 : 200
 
@@ -212,16 +222,32 @@ export const mediaResponse = (result) =>
  * Best-effort "open with the system player"; detached so the request can finish.
  *
  * `cmd /c start` would re-parse the path, so a file name containing `&` could turn into a
- * second command. explorer.exe takes the path as one argument and hands it to the default
- * association instead.
+ * second command. `url.dll,FileProtocolHandler` is the shell's own "open with the default
+ * app" entry point and takes the path as a single argument. Windows paths need
+ * backslashes: the workspace normalises them to slashes, which the handler does not accept.
  */
 export const openWithSystemPlayer = async (absolutePath) => {
   const { spawn } = await import('node:child_process')
   const options = { detached: true, stdio: 'ignore', windowsHide: true }
-  let child
-  if (process.platform === 'win32') child = spawn('explorer.exe', [absolutePath], options)
-  else if (process.platform === 'darwin') child = spawn('open', [absolutePath], options)
-  else child = spawn('xdg-open', [absolutePath], options)
-  if (child && typeof child.unref === 'function') child.unref()
-  return true
+  const launch = (command, args) => {
+    try {
+      const child = spawn(command, args, options)
+      child.on('error', () => {})
+      if (typeof child.unref === 'function') child.unref()
+      return true
+    } catch (error) {
+      return false
+    }
+  }
+  if (process.platform === 'win32') {
+    const windowsPath = String(absolutePath).replace(/\//g, '\\')
+    // The shell's own "open with the default app" entry point; the path is one argument, so
+    // an ampersand in a file name cannot become a second command.
+    if (launch('rundll32.exe', ['url.dll,FileProtocolHandler', windowsPath])) return true
+    // Some installs block rundll32; the shell is the next best thing, with backslashes
+    // because the workspace keeps paths in slash form.
+    return launch('explorer.exe', [windowsPath])
+  }
+  if (process.platform === 'darwin') return launch('open', [absolutePath])
+  return launch('xdg-open', [absolutePath])
 }

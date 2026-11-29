@@ -9860,9 +9860,9 @@ hovered && hovered.kind === 'video' && Array.isArray(hovered.rect) && hovered.re
 React.useEffect(() => {
 if (!native) return undefined;
 let cancelled = false;
-setState({ status: 'loading', url: '', error: '', hint: '', note: '' });
+setState({ status: 'loading', url: '', error: '', note: '', retry: 0 });
 if (!sessionId) {
-setState({ status: 'failed', url: '', error: '没有会话上下文，无法读取文件', hint: '', note: '' });
+setState({ status: 'failed', url: '', error: '', note: '', retry: 0 });
 return undefined;
 }
 readFileInfo(sessionId, doc.path, undefined)
@@ -9871,7 +9871,7 @@ readFileInfo(sessionId, doc.path, undefined)
 if (cancelled) return undefined;
 const stamp = info ? '&v=' + encodeURIComponent(String(Math.floor(info.mtimeMs || 0)) + '-' + String(info.size || 0)) : '';
 const source = mediaUrl() + '?' + new URLSearchParams({ sessionId, path: doc.path }).toString() + stamp;
-setState({ status: 'ready', url: source, error: '', hint: '', note: '' });
+setState({ status: 'ready', url: source, error: '', note: '', retry: 0 });
 if (!info || info.size > FRAME_PROBE_BYTES) return undefined;
 return readBytesFile(sessionId, doc.path, undefined).then((bytes) => {
 if (cancelled || !bytes) return;
@@ -9992,17 +9992,13 @@ if (!node) return;
 if (Math.abs(node.currentTime - target) <= 0.3) return;
 if (attempt >= 3) {
 const seekable = node.seekable && node.seekable.length ? node.seekable.end(0) : 0;
-flashLong(
-'定位没生效：目标 ' +
-formatTime(target) +
-'，当前 ' +
-formatTime(node.currentTime) +
-'（readyState ' +
-node.readyState +
-'，可定位范围 0–' +
-formatTime(seekable) +
-'）',
-);
+devlog('seek-failed', [
+'target=' + formatTime(target),
+'current=' + formatTime(node.currentTime),
+'ready=' + String(node.readyState),
+'seekable=' + formatTime(seekable),
+]);
+flashLong('这次没能跳到那个位置，再点一次试试');
 return;
 }
 node.currentTime = target;
@@ -10101,7 +10097,7 @@ return;
 }
 const element = video();
 if (element && element.readyState >= 1 && element.seekable && element.seekable.length === 0) {
-flash('正在建立可跳转范围，稍等一秒再点');
+flash('视频还在准备，稍等一下再点');
 }
 event.preventDefault();
 setMenuAt(null);
@@ -10273,24 +10269,22 @@ type: 'button',
 className: 'dshcv-btn',
 style: { marginTop: '10px' },
 onClick: () => {
-setState((current) => Object.assign({}, current, { note: '正在用系统播放器打开…' }));
+setState((current) => Object.assign({}, current, { note: '正在打开系统播放器…' }));
 openExternally(sessionId, doc.path).then((ok) => {
-setState((current) => Object.assign({}, current, { note: ok ? '已交给系统播放器' : '无法调用系统播放器' }));
+setState((current) => Object.assign({}, current, { note: ok ? '已交给系统播放器' : '没能调起播放器，可以手动从文件夹打开' }));
 });
 },
 },
 '用系统播放器打开',
 );
-const detail = (message) =>
-message ? h('div', { style: { marginTop: '6px', fontSize: '12px', opacity: '.8', maxWidth: '520px' } }, message) : null;
+const quiet = (message) => (message ? h('div', { style: { marginTop: '6px', fontSize: '12px', opacity: '.75' } }, message) : null);
 if (state.status === 'unsupported') {
 return h(
 'div',
 { className: 'dshcv-empty' },
-h('div', null, '浏览器无法直接播放 .' + videoExtOf(doc.path)),
-h('div', null, '可播放 ' + VIDEO_NATIVE.join(' / ') + '；MKV / AVI / FLV 等容器需要先重封装。'),
-detail('ffmpeg -i 输入.mkv -c copy -movflags +faststart 输出.mp4'),
-state.note ? detail(state.note) : null,
+h('div', null, '这个视频浏览器放不了'),
+h('div', null, '.' + videoExtOf(doc.path) + ' 这类格式需要先转成 mp4，或用系统播放器打开。'),
+quiet(state.note),
 externalButton,
 );
 }
@@ -10298,10 +10292,9 @@ if (state.status === 'failed') {
 return h(
 'div',
 { className: 'dshcv-empty' },
-h('div', null, '无法播放该视频'),
-detail(state.error || '未知原因'),
-detail(state.hint || ''),
-state.note ? detail(state.note) : null,
+h('div', null, '这个视频没能打开'),
+h('div', null, '可能是缺少这种编码的解码器；换成 mp4（H.264）通常就能放，也可以用系统播放器打开。'),
+quiet(state.note),
 externalButton,
 );
 }
@@ -10336,26 +10329,20 @@ onPointerUp: onStageUp,
 },
 h('video', {
 ref: videoRef,
-src: state.url,
+src: state.retry ? state.url + '&r=' + state.retry : state.url,
 playsInline: true,
 preload: 'metadata',
 onError: (event) => {
 const mediaError = event.currentTarget && event.currentTarget.error;
 const code = mediaError && mediaError.code;
-const reason =
-code === 4
-? '浏览器不支持这个文件的容器或编码'
-: code === 3
-? '解码失败：这个编码可能缺少系统或硬件解码器'
-: code === 2
-? '读取中断：流被关闭或出现网络错误'
-: '播放器无法加载这个文件';
-setState({
-status: 'failed',
-url: '',
-error: reason,
-hint: 'MKV / AVI / FLV 等容器，或 HEVC、AC-3 等编码，浏览器未必能解码；可以用系统播放器打开，或先用 ffmpeg 重封装成 H.264 + AAC 的 mp4。',
-});
+if (code === 1) return;
+if ((state.retry || 0) < 1) {
+devlog('video-retry', ['code=' + String(code || 0), doc.path]);
+setState((current) => Object.assign({}, current, { retry: (current.retry || 0) + 1 }));
+return;
+}
+devlog('video-error', ['code=' + String(code || 0), doc.path]);
+setState({ status: 'failed', url: '', error: '', note: '', retry: 0 });
 },
 onLoadedMetadata: (event) => {
 const node = event.currentTarget;

@@ -45,20 +45,24 @@ check(!src.includes("preload: 'auto'"), '不再无条件预加载整段');
 check(src.includes("preload: 'metadata'"), '只用 metadata 预加载');
 const element = slice("h('video', {", "onLoadedMetadata: (event) => {", 'video element');
 check(element.includes('onError:'), '播放器注册了错误处理');
-check(element.includes("code === 4"), '容器/编码不支持有专门说明');
-check(element.includes('浏览器不支持这个文件的容器或编码'), '不支持时给出可读原因');
-check(element.includes('setState({'), '失败时切到失败态');
+check(element.includes('code === 1'), '中止（换源）不算失败');
+check(element.includes("devlog('video-retry'"), '首次失败先重试一次');
+check(element.includes('retry: (current.retry || 0) + 1'), '重试通过换 URL 重载');
+check(!element.includes('readyState') && !element.includes('代码'), '界面不暴露诊断码');
+check(element.includes("setState({ status: 'failed'"), '两次失败才切失败态');
 
 // —— 失败/不支持的界面：原因 + 命令 + 外部播放按钮 ——
 const fallback = slice("const externalButton = h(", 'const ratio = duration', 'fallback screens');
 check(fallback.includes('用系统播放器打开'), '兜底界面提供系统播放器入口');
 check(fallback.includes('openExternally(sessionId, doc.path)'), '按钮调用外部播放');
-check(fallback.includes('ffmpeg -i 输入.mkv -c copy -movflags +faststart 输出.mp4'), '给出重封装命令');
-check(fallback.includes("state.status === 'unsupported'"), '不支持的容器有独立说明');
-check(fallback.includes("state.status === 'failed'"), '解码失败有独立说明');
+check(fallback.includes('这个视频浏览器放不了'), '不支持的格式用人话说明');
+check(fallback.includes('这个视频没能打开'), '打开失败用人话说明');
+check(fallback.includes('换成 mp4'), '给出可执行的下一步');
+check(!fallback.includes('ffmpeg'), '界面不再塞命令行');
+check(!fallback.includes('hint'), '不再展示诊断字段');
 
 // —— 跳转：可跳转范围未就绪时说清楚，而不是默默无效 ——
-check(src.includes('正在建立可跳转范围'), '可跳转范围未就绪时给出提示');
+check(src.includes('视频还在准备，稍等一下再点'), '可跳转范围未就绪时给出提示');
 
 // —— 构建产物与宿主一致 ——
 check(built.includes("const mediaUrl = () => '/dsh-canvas/media';"), '构建产物含流式地址');

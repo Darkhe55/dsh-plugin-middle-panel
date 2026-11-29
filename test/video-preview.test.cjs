@@ -57,7 +57,8 @@ check(has('const committedAt = React.useRef(0);'), '记录落定时刻');
 check(has('if (Date.now() - committedAt.current < 200) return;'), '落定后 200ms 内预览不接管');
 check(has('const verifySeek = (node, target, attempt) => {'), '定位带校验与重试');
 check(has('if (attempt >= 3) {'), '最多重试三次');
-check(has('定位没生效：目标 '), '失败时给出可诊断信息');
+check(has("devlog('seek-failed'"), '失败时把诊断写进调试日志');
+check(has('这次没能跳到那个位置'), '界面只给下一步，不给诊断数字');
 check(has('const lastSeekStamp = React.useRef('), '外部跳转带时间戳去重');
 check(has('if (seek.stamp && seek.stamp <= lastSeekStamp.current) return;'), '旧请求不会重播');
 
