@@ -6,7 +6,7 @@
         return h(
           'div',
           { className: 'dshcv-docwrap', style: { minHeight: 0 } },
-          h('div', { className: 'dshcv-msg', style: { padding: '4px 2px 8px' } }, '已回退到系统阅读器：' + fallback),
+          h('div', { className: 'dshcv-msg', style: { padding: '4px 2px 8px' } }, t('已回退到系统阅读器：{reason}', { reason: fallback })),
           h(EmbeddedPdfDoc, props),
         );
       }

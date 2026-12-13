@@ -21,11 +21,11 @@ check(!/head\.classList\.toggle\('dshcv-expanded'\)/.test(src), '不再用命令
 check(/className: 'dshcv-headmenu', role: 'menu'/.test(src), '渲染菜单容器');
 check(/className: 'dshcv-menuitem'/.test(src), '条目有统一样式');
 check(/'打开工作区文件'/.test(src), '含"打开工作区文件"');
-check(/'发送标注 \(' \+ pendingMarks\(\)\.length \+ '\)'/.test(src), '含发送（有标注时）');
+check(/t\('发送标注 \(\{count\}\)', \{ count: pendingMarks\(\)\.length \}\)/.test(src), '含发送（有标注时）');
 check(/'导出标注 JSON'/.test(src), '含导出');
 check(/'导入标注 JSON'/.test(src), '含导入');
 check(/'清空标注'/.test(src), '含清空');
-check(/\(followHover\.on \? t\('关闭'\) : t\('开启'\)\) \+ '悬停跟随'/.test(src), '含悬停跟随开关');
+check(/t\('\{state\}悬停跟随', \{ state: followHover\.on \? t\('关闭'\) : t\('开启'\) \}\)/.test(src), '含悬停跟随开关');
 check(/'帮助与键位'/.test(src), '含帮助');
 check(/'回到对话'/.test(src), '含回到对话');
 

@@ -64,6 +64,27 @@ const moduleScopeT = src
   .filter((line) => /^    (const|let|var) \w+ = [^=]*\bt\('/.test(line));
 check(moduleScopeT.length === 0, '没有模块作用域的 t() 调用（避免初始化顺序崩溃）', moduleScopeT.slice(0, 2).join(' | '));
 
+// —— 不能残留硬编码的中文界面文案 ——
+// Diagnostics (devlog/console), data attributes and storage keys stay as they are; everything a
+// reader can see goes through t().
+const SKIP_LINES = ['devlog(', 'console.', 'dataset', 'localStorage', 'querySelector', 'data-', 'aria-hidden'];
+const rawUi = [];
+for (const file of fs.readdirSync(path.join(root, 'src', 'parts')).filter((name) => name.endsWith('.js'))) {
+  if (file === '06-locale-en.js') continue;
+  const lines = fs.readFileSync(path.join(root, 'src', 'parts', file), 'utf8').split(/\r?\n/);
+  lines.forEach((line, index) => {
+    if (line.trim().startsWith('//')) return;
+    if (SKIP_LINES.some((marker) => line.includes(marker))) return;
+    const re = /(['"`])((?:\\.|(?!\1)[^\\\n])*[\u4e00-\u9fff](?:\\.|(?!\1)[^\\\n])*)\1/g;
+    let match;
+    while ((match = re.exec(line)) !== null) {
+      if (/t\($/.test(line.slice(0, match.index))) continue;
+      rawUi.push(file + ':' + (index + 1) + ' ' + match[2].slice(0, 30));
+    }
+  });
+}
+check(rawUi.length === 0, '没有残留的硬编码界面文案', rawUi.slice(0, 5).join(' | '));
+
 // —— 构建产物 ——
 check(built.includes('Object.assign(CANVAS_DICTS.en, {'), '构建产物包含英文字典');
 check(built.includes("const CANVAS_LOCALES = ['zh', 'en', 'ja', 'es', 'fr', 'de', 'ru', 'pt']"), '构建产物包含语言清单');

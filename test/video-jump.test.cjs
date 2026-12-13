@@ -57,8 +57,8 @@ check(has('hovered.end > hovered.start'), '单点标注只画一条线');
 const durationIdx = src.indexOf("'/ ' + formatTime(duration)");
 const jumpIdx = src.indexOf("t('跳转'),");
 check(durationIdx > 0 && jumpIdx > durationIdx, '跳转按钮排在总时长之后');
-check(has("title: '跳转到 ' + formatTime(typed)"), '目标时间放进 title，方便悬停确认');
-check(has("'aria-label': '跳转到 ' + formatTime(typed)"), '无障碍名称带上目标时间');
+check(has("title: t('跳转到 {time}', { time: formatTime(typed) })"), '目标时间放进 title，方便悬停确认');
+check(has("'aria-label': t('跳转到 {time}', { time: formatTime(typed) })"), '无障碍名称带上目标时间');
 
 // —— 右键只弹菜单，不动播放头 ——
 check(has('if (event.button !== 0) return;'), '按下只认左键');
@@ -74,7 +74,7 @@ const menuBody = src.slice(menuIdx, src.indexOf('const ferry', menuIdx) > 0 ? sr
 check(menuBody.indexOf('seekTo(') < 0, '右键菜单处理里没有 seek');
 
 // —— 按钮必须用 pointerdown ——
-const btnIdx = src.indexOf("'aria-label': '跳转到 ' + formatTime(typed)");
+const btnIdx = src.indexOf("'aria-label': t('跳转到 {time}', { time: formatTime(typed) })");
 const btnBody = src.slice(btnIdx, btnIdx + 700);
 check(btnBody.includes('onPointerDown'), '按钮用 pointerdown 触发', 'onClick 会被 blur 卸载抢先');
 check(!btnBody.includes('onClick:'), '按钮不再依赖 click');

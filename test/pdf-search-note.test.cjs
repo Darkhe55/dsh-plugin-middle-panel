@@ -19,7 +19,7 @@ check(view.includes('textChars += joined.length;'), '按页累加');
 // 两种原因的判定
 check(view.includes('textChars === 0'), '判定无文本层');
 check(view.includes('这个 PDF 没有可搜索的文本层（可能是扫描件），需要 OCR 才能检索'), '扫描件文案');
-check(view.includes('"没有找到「" + term + "」"'), '未找到文案');
+check(view.includes("t('没有找到「{term}」', { term })"), '未找到文案');
 
 // 有结果时清空
 check(view.includes('} else {'), '有结果分支');

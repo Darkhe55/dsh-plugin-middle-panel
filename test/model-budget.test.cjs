@@ -1,5 +1,6 @@
 // 模型预算诊断：拒绝原因、估算三角形、统一限额来源，避免"为什么打不开"无处可查。
 const { readSource } = require('./_source.cjs');
+globalThis.t = (value, params) => String(value).replace(/\{(\w+)\}/g, (match, name) => (params && params[name] !== undefined ? String(params[name]) : match));
 const src = readSource();
 
 const start = src.indexOf('const MESH_LIMITS = {');

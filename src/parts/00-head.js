@@ -24,9 +24,9 @@ window.__ModuleLoader__.load({
     const netText = (error, action) => {
       const raw = errText(error);
       if (/failed to fetch|networkerror|load failed/i.test(raw)) {
-        return action + '失败：请求没有到达本机服务（' + location.origin + '）。请确认 DSH 仍在运行，然后刷新页面重试。';
+        return t('{action}失败：请求没有到达本机服务（{origin}）。请确认 DSH 仍在运行，然后刷新页面重试。', { action, origin: location.origin });
       }
-      return action + '失败：' + raw;
+      return t('{action}失败：{message}', { action, message: raw });
     };
     const basename = (path) => String(path || '').split(/[\\/]/).pop() || String(path || '');
 
@@ -779,10 +779,9 @@ window.__ModuleLoader__.load({
       };
     };
     const restoreIssue = (rawLength) => {
-      store.storageIssue =
-        '本地状态过大（' +
-        Math.round(rawLength / 1024) +
-        ' KB），已跳过加载以免卡顿。原有数据未被删除，请先导出或清理后再打开面板。';
+      store.storageIssue = t('本地状态过大（{kb} KB），已跳过加载以免卡顿。原有数据未被删除，请先导出或清理后再打开面板。', {
+        kb: Math.round(rawLength / 1024),
+      });
       devlog('restore-too-large', [String(rawLength)]);
     };
 
@@ -846,10 +845,10 @@ window.__ModuleLoader__.load({
         else store.docs = dedupeDocs(docsOk);
         store.marks = dedupeMarks(marksOk);
         if (docsOk.length > restoreBounds.docs) {
-          store.storageIssue = '打开的文档较多（' + docsOk.length + ' 个），可能影响性能；可关闭部分标签。';
+          store.storageIssue = t('打开的文档较多（{count} 个），可能影响性能；可关闭部分标签。', { count: docsOk.length });
         }
         if (marksOk.length > restoreBounds.marks) {
-          store.storageIssue = '标注数量已超过上限（' + marksOk.length + '/' + restoreBounds.marks + '），仍全部保留，但不会再新增。';
+          store.storageIssue = t('标注数量已超过上限（{count}/{max}），仍全部保留，但不会再新增。', { count: marksOk.length, max: restoreBounds.marks });
         }
         if (typeof data.activeId === 'string') store.activeId = data.activeId;
       if (data.split && typeof data.split === 'object') {
@@ -1072,7 +1071,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       // At the ceiling new marks are refused with a visible reason. Existing marks are
       // never dropped to make room: losing a user's annotation is worse than saying no.
       if (store.marks.length >= markLimit.max) {
-        store.storageIssue = '标注数量已达上限（' + markLimit.max + '），本次没有新增。请先导出或清理一部分。';
+        store.storageIssue = t('标注数量已达上限（{max}），本次没有新增。请先导出或清理一部分。', { max: markLimit.max });
         notify();
         devlog('mark-limit', [String(store.marks.length)]);
         return 0;
@@ -1426,13 +1425,13 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
         const limit = pressureState();
         if (limit.docsHard) {
           store.storageIssue =
-            '已打开 ' + limit.docs + ' 个文档，达到同时预览上限（' + pressure.docsHard + '）。请先关闭一些再打开新文件。';
+            t('已打开 {count} 个文档，达到同时预览上限（{limit}）。请先关闭一些再打开新文件。', { count: limit.docs, limit: pressure.docsHard });
           notify();
           devlog('doc-limit', [String(limit.docs)]);
           return;
         }
         if (limit.docsWarn) {
-          store.storageIssue = '已打开 ' + limit.docs + ' 个文档，占用较多内存；建议关闭不用的标签。';
+          store.storageIssue = t('已打开 {count} 个文档，占用较多内存；建议关闭不用的标签。', { count: limit.docs });
           notify();
         }
         // Drop any stale duplicate tab of the same file (older builds stored them).
@@ -1870,41 +1869,36 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       const centerY = y + h / 2;
       const column = centerX < 0.34 ? t('左') : centerX > 0.66 ? t('右') : t('中');
       const row = centerY < 0.34 ? t('上') : centerY > 0.66 ? t('下') : t('中');
-      const anchor = row === '中' && column === '中' ? '中部' : row + column;
-      return (
-        anchor +
-        ' · 距左 ' +
-        Math.round(x * 100) +
-        '%、距上 ' +
-        Math.round(y * 100) +
-        '% · ' +
-        Math.round(w * 100) +
-        '% × ' +
-        Math.round(h * 100) +
-        '%'
-      );
+      const anchor = row === t('中') && column === t('中') ? t('中部') : row + column;
+      return t('{anchor} · 距左 {left}%、距上 {top}% · {width}% × {height}%', {
+        anchor,
+        left: Math.round(x * 100),
+        top: Math.round(y * 100),
+        width: Math.round(w * 100),
+        height: Math.round(h * 100),
+      });
     };
 
     const markWhere = (mark) =>
       mark.kind === 'text'
         ? mark.lines && mark.lines[0] === mark.lines[1]
-          ? '第 ' + mark.lines[0] + ' 行'
-          : '第 ' + mark.lines[0] + '-' + mark.lines[1] + ' 行'
+          ? t('第 {line} 行', { line: mark.lines[0] })
+          : t('第 {from}-{to} 行', { from: mark.lines[0], to: mark.lines[1] })
         : mark.kind === 'paragraph'
-          ? '第 ' + mark.paragraph + ' 段'
+          ? t('第 {index} 段', { index: mark.paragraph })
           : mark.kind === 'spot'
             ? mark.label || t('选取')
             : mark.kind === 'element'
-              ? '元素 `' + mark.selector + '`'
+              ? t('元素 `{selector}`', { selector: mark.selector })
               : mark.kind === 'layer'
-                ? '图层 `' + mark.selector + '`'
+                ? t('图层 `{selector}`', { selector: mark.selector })
                 : mark.kind === 'video'
 ? timeLabel(mark) + (Array.isArray(mark.rect) ? t(' · 画面区域') : '')
   : mark.text && Array.isArray(mark.bands)
-    ? '第 ' + (mark.page || 1) + ' 页 · 引用文字（' + mark.bands.length + ' 行）'
+    ? t('第 {page} 页 · 引用文字（{lines} 行）', { page: mark.page || 1, lines: mark.bands.length })
   : mark.norm && Array.isArray(mark.rect)
-    ? '第 ' + (mark.page || 1) + ' 页 · ' + regionWhere(mark.rect)
-    : '区域 (' + (mark.rect || []).join(', ') + ')';
+    ? t('第 {page} 页 · {where}', { page: mark.page || 1, where: regionWhere(mark.rect) })
+    : t('区域 ({rect})', { rect: (mark.rect || []).join(', ') });
 
     const markToBlock = (mark) => {
       const lines = [mark.n + '. `' + mark.path + '` — ' + markWhere(mark)];
@@ -1916,22 +1910,22 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       // reader locate the same face again.
       if (mark.kind === 'spot' && Array.isArray(mark.vertices) && mark.vertices.length === 3) {
         const point = (value) => '(' + value.map((item) => Number(item).toFixed(3)).join(', ') + ')';
-        lines.push('   > 顶点 ' + mark.vertices.map(point).join(' '));
+        lines.push('   > ' + t('顶点 {points}', { points: mark.vertices.map(point).join(' ') }));
         const bits = [];
-        if (Array.isArray(mark.normal)) bits.push('法线 ' + point(mark.normal));
-        if (typeof mark.area === 'number') bits.push('面积 ' + mark.area.toFixed(3));
-        if (mark.place) bits.push('位于模型 ' + mark.place);
-        if (typeof mark.triangles === 'number') bits.push('该模型共 ' + Number(mark.triangles).toLocaleString() + ' 个三角面');
+        if (Array.isArray(mark.normal)) bits.push(t('法线 {normal}', { normal: point(mark.normal) }));
+        if (typeof mark.area === 'number') bits.push(t('面积 {area}', { area: mark.area.toFixed(3) }));
+        if (mark.place) bits.push(t('位于模型 {place}', { place: mark.place }));
+        if (typeof mark.triangles === 'number') bits.push(t('该模型共 {count} 个三角面', { count: Number(mark.triangles).toLocaleString() }));
         if (bits.length) lines.push('   > ' + bits.join(' · '));
       }
-      lines.push('   意见：' + (mark.note && mark.note.trim() ? mark.note.trim() : t('（未填写，请按引用判断）')));
+      lines.push(t('   意见：{note}', { note: mark.note && mark.note.trim() ? mark.note.trim() : t('（未填写，请按引用判断）') }));
       return lines.join('\n');
     };
 
     const buildMarkdown = () => {
       const marks = store.marks.filter((mark) => !mark.done).sort((a, b) => a.n - b.n);
       if (!marks.length) return '';
-      const lines = ['以下是我在画布面板中的标注（共 ' + marks.length + ' 条），请按编号逐条处理：', ''];
+      const lines = [t('以下是我在画布面板中的标注（共 {count} 条），请按编号逐条处理：', { count: marks.length }), ''];
       // Group by file: a review that touches three files reads far better when the
       // marks arrive under the file they belong to.
       let currentFile = '';
@@ -2634,8 +2628,8 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
             'div',
             { className: 'dshcv-card' },
             glyph,
-            h('div', { style: { flex: '1 1 auto', minWidth: 0 } }, '在画布面板中查看'),
-            h('button', { type: 'button', className: 'dshcv-btn', onClick: () => selectPanel(PANEL_KEY) }, '打开'),
+            h('div', { style: { flex: '1 1 auto', minWidth: 0 } }, t('在画布面板中查看')),
+            h('button', { type: 'button', className: 'dshcv-btn', onClick: () => selectPanel(PANEL_KEY) }, t('打开')),
           ),
         );
       }
@@ -2651,7 +2645,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
             'div',
             { style: { flex: '1 1 auto', minWidth: 0 } },
             h('div', { className: 'dshcv-path' }, path),
-            h('div', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } }, '已在画布面板中打开'),
+            h('div', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } }, t('已在画布面板中打开')),
           ),
           h(
             'button',
@@ -2731,7 +2725,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       };
 
       const segments = String(state.path || '').split('/').filter(Boolean);
-      const crumbs = [h('button', { key: 'root', type: 'button', className: 'dshcv-chip', onClick: () => load('') }, '工作区')];
+      const crumbs = [h('button', { key: 'root', type: 'button', className: 'dshcv-chip', onClick: () => load('') }, t('工作区'))];
       segments.forEach((segment, index) => {
         crumbs.push(h('span', { key: 'sep' + index, className: 'dshcv-msg' }, '/'));
         crumbs.push(
@@ -2754,7 +2748,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
         h(
           'div',
           { className: 'dshcv-tools' },
-          h('button', { type: 'button', className: 'dshcv-btn', onClick: onClose }, '返回'),
+          h('button', { type: 'button', className: 'dshcv-btn', onClick: onClose }, t('返回')),
           h('span', { className: 'dshcv-crumbs' }, crumbs),
           h(
             'button',
@@ -2773,9 +2767,9 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
         h(
           'div',
           { className: 'dshcv-scroll', style: { padding: '6px 8px' } },
-          state.status === 'loading' ? h('div', { className: 'dshcv-empty' }, '读取中…') : null,
+          state.status === 'loading' ? h('div', { className: 'dshcv-empty' }, t('读取中…')) : null,
           state.status === 'failed' ? h('div', { className: 'dshcv-empty' }, state.error) : null,
-          state.status === 'ready' && !state.entries.length ? h('div', { className: 'dshcv-empty' }, '空目录') : null,
+          state.status === 'ready' && !state.entries.length ? h('div', { className: 'dshcv-empty' }, t('空目录')) : null,
           state.entries.map((entry) =>
             h(
               'button',
@@ -3212,12 +3206,8 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       if (size !== null && size > limit) {
         throw new Error(
           kind === 'video'
-        ? '视频 ' +
-          (size / MB).toFixed(1) +
-          ' MB，超过预览上限 ' +
-          Math.round(limit / MB) +
-          ' MB；请先裁切，或用更低的码率重新导出。'
-        : '文件 ' + (size / MB).toFixed(1) + ' MB，超过预览上限 ' + Math.round(limit / MB) + ' MB；请先转换或裁切后再看。',
+            ? t('视频 {size} MB，超过预览上限 {limit} MB；请先裁切，或用更低的码率重新导出。', { size: (size / MB).toFixed(1), limit: Math.round(limit / MB) })
+            : t('文件 {size} MB，超过预览上限 {limit} MB；请先转换或裁切后再看。', { size: (size / MB).toFixed(1), limit: Math.round(limit / MB) }),
         );
       }
       return size;
@@ -3464,7 +3454,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
           h('span', null, props.title || t('差异')),
           h('span', { className: 'dshcv-msg' }, '+' + diff.added + ' / -' + diff.removed),
           h('span', { className: 'dshcv-spacer' }),
-          h('button', { type: 'button', className: 'dshcv-btn', onClick: props.onClose }, '关闭'),
+          h('button', { type: 'button', className: 'dshcv-btn', onClick: props.onClose }, t('关闭')),
         ),
         diff.rows.length
           ? h(
@@ -3481,7 +3471,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
                 ),
               ),
             )
-          : h('div', { className: 'dshcv-msg', style: { padding: '10px 12px' } }, '两边内容一致'),
+          : h('div', { className: 'dshcv-msg', style: { padding: '10px 12px' } }, t('两边内容一致')),
       );
     };
 
@@ -3880,7 +3870,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
           };
         })();
         const number = addTextMark(doc.path, picked.startLine, picked.endLine, picked.quote, context);
-        if (number) setMessage('已标注为 #' + number);
+        if (number) setMessage(t('已标注为 #{number}', { number }));
         setPicked(null);
         try {
           window.getSelection().removeAllRanges();
@@ -3893,11 +3883,10 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
         const editable = (EDIT_LIMIT[fileKind(doc.path)] || 8) * MB;
         if (state.size && state.size > editable) {
           setMessage(
-            '文件 ' +
-              (state.size / MB).toFixed(1) +
-              ' MB，超过可编辑上限 ' +
-              Math.round(editable / MB) +
-              ' MB；可以只读查看，需要修改请用外部编辑器。',
+            t('文件 {size} MB，超过可编辑上限 {limit} MB；可以只读查看，需要修改请用外部编辑器。', {
+              size: (state.size / MB).toFixed(1),
+              limit: Math.round(editable / MB),
+            }),
           );
           anchorRef.current = null;
           return;
@@ -3993,7 +3982,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
           const page = await readTextPages(sessionId, doc.path, undefined, pageBudget);
           setDiffState({ left: page.text || '', right: draft, title: t('磁盘内容 ← → 我的修改') });
         } catch (error) {
-          setMessage('无法读取磁盘内容：' + errText(error));
+          setMessage(t('无法读取磁盘内容：{error}', { error: errText(error) }));
         }
       };
 
@@ -4018,13 +4007,13 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
           h(
             'div',
             { style: { display: 'flex', gap: 8, marginTop: 8, justifyContent: 'center' } },
-            h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setReloadTick((value) => value + 1) }, '重试'),
-            h('button', { type: 'button', className: 'dshcv-btn', onClick: () => closeDoc(doc.id) }, '关闭标签'),
+            h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setReloadTick((value) => value + 1) }, t('重试')),
+            h('button', { type: 'button', className: 'dshcv-btn', onClick: () => closeDoc(doc.id) }, t('关闭标签')),
           ),
         );
       }
       if (state.status !== 'ready') {
-        return h('div', { className: 'dshcv-empty' }, h('div', null, state.status === 'loading' ? '读取中…' : state.error || '……'));
+        return h('div', { className: 'dshcv-empty' }, h('div', null, state.status === 'loading' ? t('读取中…') : state.error || '……'));
       }
 
       const toolbar = h(
@@ -4129,21 +4118,21 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
         editing
           ? h(
               'button',
-              { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: '回到上一个快照', onClick: undoDraft },
+              { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: t('回到上一个快照'), onClick: undoDraft },
               t('撤销'),
             )
           : null,
         editing && draft !== baseline
           ? h(
               'button',
-              { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: '丢弃修改，恢复打开时的内容', onClick: () => setDraft(baseline) },
+              { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: t('丢弃修改，恢复打开时的内容'), onClick: () => setDraft(baseline) },
               t('回滚'),
             )
           : null,
         editing
           ? h(
               'button',
-              { type: 'button', className: 'dshcv-btn dshcv-opt', 'data-kind': 'quiet', title: '与打开时的内容逐行对比', onClick: compareWithBaseline },
+              { type: 'button', className: 'dshcv-btn dshcv-opt', 'data-kind': 'quiet', title: t('与打开时的内容逐行对比'), onClick: compareWithBaseline },
               t('对比'),
             )
           : null,
@@ -4168,11 +4157,11 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
               h(
                 'span',
                 null,
-                '文件已被外部修改' + (conflict.size ? '（磁盘上 ' + conflict.size.toLocaleString() + ' 字节）' : '') + '，直接保存会覆盖对方的改动。',
+                t('文件已被外部修改{size}，直接保存会覆盖对方的改动。', { size: conflict.size ? t('（磁盘上 {bytes} 字节）', { bytes: conflict.size.toLocaleString() }) : '' }),
               ),
               h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'primary', disabled: saving, onClick: () => save(true) }, '仍然覆盖'),
-              h('button', { type: 'button', className: 'dshcv-btn', onClick: compareWithDisk }, '查看差异'),
-              h('button', { type: 'button', className: 'dshcv-btn', onClick: reloadFromDisk }, '放弃我的修改并重读'),
+              h('button', { type: 'button', className: 'dshcv-btn', onClick: compareWithDisk }, t('查看差异')),
+              h('button', { type: 'button', className: 'dshcv-btn', onClick: reloadFromDisk }, t('放弃我的修改并重读')),
             ),
           )
         : toolbar;
@@ -4187,7 +4176,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
               onMouseDown: (event) => event.preventDefault(),
               onClick: commit,
             },
-            '标记 ' + (picked.startLine === picked.endLine ? '第 ' + picked.startLine + ' 行' : '第 ' + picked.startLine + '-' + picked.endLine + ' 行'),
+            t('标记 {range}', { range: picked.startLine === picked.endLine ? t('第 {line} 行', { line: picked.startLine }) : t('第 {from}-{to} 行', { from: picked.startLine, to: picked.endLine }) }),
           )
         : null;
 
@@ -4331,7 +4320,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       flash(label || t('已复制'));
     };
 
-    const copyMark = (mark) => copyText(markToBlock(mark), '已复制第 ' + mark.n + ' 条');
+    const copyMark = (mark) => copyText(markToBlock(mark), t('已复制第 {n} 条', { n: mark.n }));
 
     // ---- comment templates ----
     // Produced per use: a module-scope t() would run before the locale part is evaluated.
@@ -4485,9 +4474,9 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
             mark.done ? '✓' : String(mark.n),
           ),
           markStale(mark)
-            ? h('span', { className: 'dshcv-stale', title: '文件已改动，这条标注的位置可能已偏移' }, '⚠')
+            ? h('span', { className: 'dshcv-stale', title: t('文件已改动，这条标注的位置可能已偏移') }, '⚠')
             : mark.relocated
-              ? h('span', { className: 'dshcv-stale', title: '文件改动后已按上下文重新定位' }, '↻')
+              ? h('span', { className: 'dshcv-stale', title: t('文件改动后已按上下文重新定位') }, '↻')
               : null,
           h(
             'div',
@@ -4661,7 +4650,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
               'aria-pressed': railScope.mode === 'all' ? 'true' : 'false',
               onClick: () => setRailScope('all'),
             },
-            '全部 ' + store.marks.length,
+            t('全部 {count}', { count: store.marks.length }),
           ),
           activePath
             ? h(
@@ -4703,7 +4692,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
                   'div',
                   { className: 'dshcv-railgroup', title: group.path },
                   h('span', { key: 'path', className: 'dshcv-mpath' }, shortenPath(group.path, 40)),
-                  ' · ' + group.marks.length + ' 条',
+                  t(' · {count} 条', { count: group.marks.length }),
                 )
               : null,
             group.marks.map((mark) => renderMark(mark)),
@@ -4974,7 +4963,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
         { className: 'dshcv-tools' },
         h(
           'button',
-          { type: 'button', className: 'dshcv-btn', title: '暂停 / 继续（Alt+S）', onClick: anim.paused ? onResume : onPause },
+          { type: 'button', className: 'dshcv-btn', title: t('暂停 / 继续（Alt+S）'), onClick: anim.paused ? onResume : onPause },
           anim.paused ? t('继续') : t('暂停'),
         ),
         anim.paused
@@ -4990,16 +4979,16 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
           : null,
         h(
           'span',
-          { className: 'dshcv-msg', title: anim.paused ? '定格中：悬停任意元素 0.5 秒，其余元素淡化' : 'Alt+S 暂停 / 继续' },
+          { className: 'dshcv-msg', title: anim.paused ? t('定格中：悬停任意元素 0.5 秒，其余元素淡化') : t('Alt+S 暂停 / 继续') },
           anim.paused
-            ? Math.round(current) + ' ms / ' + Math.round(span) + ' ms' + (anim.raf ? ' · JS 帧 ' + anim.raf : '')
+            ? t('{current} ms / {span} ms{raf}', { current: Math.round(current), span: Math.round(span), raf: anim.raf ? t(' · JS 帧 {raf}', { raf: anim.raf }) : '' })
             : anim.count || anim.raf
-              ? (anim.count || 0) + ' 个动画' + (anim.raf ? ' · JS 帧 ' + anim.raf : '')
+              ? t('{count} 个动画{raf}', { count: anim.count || 0, raf: anim.raf ? t(' · JS 帧 {raf}', { raf: anim.raf }) : '' })
               : t('无动画'),
         ),
         injectScriptAllowed()
           ? null
-          : h('span', { className: 'dshcv-msg', title: '按 ? 打开帮助可重新开启' }, '标注脚本已禁用'),
+          : h('span', { className: 'dshcv-msg', title: t('按 ? 打开帮助可重新开启') }, t('标注脚本已禁用')),
         anim.paused
           ? h(
               'button',
@@ -5160,10 +5149,10 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       }, [state.status, state.url]);
 
       if (state.status === 'failed') {
-        return h('div', { className: 'dshcv-empty' }, h('div', null, '无法预览该 HTML'), h('div', null, state.error));
+        return h('div', { className: 'dshcv-empty' }, h('div', null, t('无法预览该 HTML')), h('div', null, state.error));
       }
       if (state.status !== 'ready') {
-        return h('div', { className: 'dshcv-empty' }, h('div', null, state.status === 'loading' ? '渲染中…' : state.error || '……'));
+        return h('div', { className: 'dshcv-empty' }, h('div', null, state.status === 'loading' ? t('渲染中…') : state.error || '……'));
       }
       return h(
         'div',
@@ -5389,10 +5378,10 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       }, [state.status]);
 
       if (state.status === 'failed') {
-        return h('div', { className: 'dshcv-empty' }, h('div', null, '无法预览该 SVG'), h('div', null, state.error));
+        return h('div', { className: 'dshcv-empty' }, h('div', null, t('无法预览该 SVG')), h('div', null, state.error));
       }
       if (state.status !== 'ready') {
-        return h('div', { className: 'dshcv-empty' }, h('div', null, state.status === 'loading' ? '解析中…' : '……'));
+        return h('div', { className: 'dshcv-empty' }, h('div', null, state.status === 'loading' ? t('解析中…') : '……'));
       }
       return h(
         'div',
@@ -5470,7 +5459,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
         const dataStart = entry.offset + 30 + nameLength + extraLength;
         const data = bytes.subarray(dataStart, dataStart + entry.compressed);
         if (entry.method === 0) return data;
-        if (typeof DecompressionStream !== 'function') throw new Error('当前运行时不支持解压 zip');
+        if (typeof DecompressionStream !== 'function') throw new Error(t('当前运行时不支持解压 zip'));
         const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
         return new Uint8Array(await new Response(stream).arrayBuffer());
       };
@@ -5546,7 +5535,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
           }
           rows.push(cells);
         }
-        sheets.push({ name: sheetNames[index] || '工作表 ' + (index + 1), rows });
+        sheets.push({ name: sheetNames[index] || t('工作表 {index}', { index: index + 1 }), rows });
       }
       return sheets;
     };
@@ -5637,7 +5626,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
             ),
           ),
         ),
-        rows.length > body.length ? h('div', { className: 'dshcv-tcaption' }, '仅显示前 ' + body.length + ' 行') : null,
+        rows.length > body.length ? h('div', { className: 'dshcv-tcaption' }, t('仅显示前 {count} 行', { count: body.length })) : null,
       );
     }
 
@@ -5687,7 +5676,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
             if (extension === 'docx') {
               const paragraphs = docxToParagraphs(await zip.text('word/document.xml'));
               if (cancelled) return;
-              setState({ status: 'ready', error: '', tables: [], slides: [], paragraphs, note: paragraphs.length + ' 段' });
+              setState({ status: 'ready', error: '', tables: [], slides: [], paragraphs, note: t('{count} 段', { count: paragraphs.length }) });
               return;
             }
             if (extension === 'pptx') {
@@ -5698,12 +5687,12 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
                 slides.push({ title: lines[0] || '', lines });
               }
               if (cancelled) return;
-              setState({ status: 'ready', error: '', tables: [], slides, paragraphs: [], note: slides.length + ' 页' });
+              setState({ status: 'ready', error: '', tables: [], slides, paragraphs: [], note: t('{count} 页', { count: slides.length }) });
               return;
             }
             const tables = await xlsxToSheets(zip);
             if (cancelled) return;
-            setState({ status: 'ready', error: '', tables, slides: [], paragraphs: [], note: tables.length + ' 个工作表' });
+            setState({ status: 'ready', error: '', tables, slides: [], paragraphs: [], note: t('{count} 个工作表', { count: tables.length }) });
           })
           .catch((error) => {
             if (cancelled) return;
@@ -5716,10 +5705,10 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       }, [doc.path, sessionId]);
 
       if (state.status === 'failed') {
-        return h('div', { className: 'dshcv-empty' }, h('div', null, '无法预览该文档'), h('div', null, state.error));
+        return h('div', { className: 'dshcv-empty' }, h('div', null, t('无法预览该文档')), h('div', null, state.error));
       }
       if (state.status !== 'ready') {
-        return h('div', { className: 'dshcv-empty' }, h('div', null, '解析文档…'));
+        return h('div', { className: 'dshcv-empty' }, h('div', null, t('解析文档…')));
       }
       const body = [];
       if (state.paragraphs.length) {
@@ -5793,12 +5782,12 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
                 addMark({
                   kind: 'spot',
                   path: doc.path,
-                  label: '第 ' + (index + 1) + ' 页',
+                  label: t('第 {page} 页', { page: index + 1 }),
                   quote: (slide.title || slide.lines[0] || '').slice(0, 200),
                   slide: index,
                 }),
             },
-            h('div', { className: 'dshcv-slidehead' }, '第 ' + (index + 1) + ' 页' + (slide.title ? ' · ' + slide.title : '')),
+            h('div', { className: 'dshcv-slidehead' }, t('第 {page} 页{title}', { page: index + 1, title: slide.title ? ' · ' + slide.title : '' })),
             slide.lines.map((line, lineIndex) => h('p', { key: 'l' + lineIndex }, line)),
           ),
         );
@@ -5806,7 +5795,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       return h(
         'div',
         { className: 'dshcv-docwrap', ref: officeScrollRef },
-        h('div', { className: 'dshcv-tools' }, h('span', { className: 'dshcv-msg' }, state.note || '已解析')),
+        h('div', { className: 'dshcv-tools' }, h('span', { className: 'dshcv-msg' }, state.note || t('已解析'))),
         ...body,
       );
     }
@@ -5834,14 +5823,14 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
           controller.abort();
         };
       }, [doc.path, sessionId]);
-      if (state.status === 'failed') return h('div', { className: 'dshcv-empty' }, h('div', null, '无法读取表格'), h('div', null, state.error));
-      if (state.status !== 'ready') return h('div', { className: 'dshcv-empty' }, h('div', null, '读取中…'));
+      if (state.status === 'failed') return h('div', { className: 'dshcv-empty' }, h('div', null, t('无法读取表格')), h('div', null, state.error));
+      if (state.status !== 'ready') return h('div', { className: 'dshcv-empty' }, h('div', null, t('读取中…')));
       return h(
         'div',
         { className: 'dshcv-docwrap' },
         h(DataTable, {
           rows: state.rows,
-          caption: state.rows.length + ' 行',
+          caption: t('{count} 行', { count: state.rows.length }),
           spot: hoverSpot && hoverSpot.kind === 'spot' && hoverSpot.sheet === undefined ? hoverSpot : null,
           onPick: (rowIndex, column, value) =>
             addMark({

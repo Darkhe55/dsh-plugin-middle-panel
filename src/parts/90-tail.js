@@ -83,7 +83,7 @@ function EmbeddedPdfDoc(props) {
             Math.round(w * 10000) / 10000,
             Math.round(h * 10000) / 10000,
           ],
-          quote: '第 ' + page + ' 页区域',
+          quote: t('第 {page} 页区域', { page }),
         });
       };
       React.useEffect(() => {
@@ -121,14 +121,14 @@ function EmbeddedPdfDoc(props) {
           if (objectUrl) revokeObjectUrl(objectUrl);
         };
       }, [doc.path, sessionId]);
-      if (state.status === 'failed') return h('div', { className: 'dshcv-empty' }, h('div', null, '无法读取 PDF'), h('div', null, state.error));
-      if (state.status !== 'ready') return h('div', { className: 'dshcv-empty' }, h('div', null, '读取中…'));
+      if (state.status === 'failed') return h('div', { className: 'dshcv-empty' }, h('div', null, t('无法读取 PDF')), h('div', null, state.error));
+      if (state.status !== 'ready') return h('div', { className: 'dshcv-empty' }, h('div', null, t('读取中…')));
       if (navigator.pdfViewerEnabled === false) {
         return h(
           'div',
           { className: 'dshcv-empty' },
           h('div', null, t('当前运行时不支持内置 PDF 预览')),
-          h('div', null, '文件已读取（' + Math.round(state.size / 1024) + ' KB），可用系统阅读器打开：'),
+          h('div', null, t('文件已读取（{kb} KB），可用系统阅读器打开：', { kb: Math.round(state.size / 1024) })),
           h('code', null, doc.path),
         );
       }
@@ -141,7 +141,7 @@ function EmbeddedPdfDoc(props) {
           h(
             'span',
             { className: 'dshcv-msg' },
-            Math.round(state.size / 1024) + ' KB · ' + (state.pages ? '共 ' + state.pages + ' 页' : t('页数未知（压缩流）')),
+            t('{kb} KB · {pages}', { kb: Math.round(state.size / 1024), pages: state.pages ? t('共 {pages} 页', { pages: state.pages }) : t('页数未知（压缩流）') }),
           ),
           h('input', {
             type: 'number',
@@ -160,7 +160,7 @@ function EmbeddedPdfDoc(props) {
               className: 'dshcv-btn',
               'data-kind': 'primary',
               onClick: () =>
-                addMark({ kind: 'spot', path: doc.path, label: '第 ' + page + ' 页', quote: '', page }),
+                addMark({ kind: 'spot', path: doc.path, label: t('第 {page} 页', { page }), quote: '', page }),
             },
             t('标记此页'),
           ),
@@ -250,8 +250,8 @@ function EmbeddedPdfDoc(props) {
             ? h(
               'div',
               { className: 'dshcv-msg', style: { position: 'absolute', left: 10, bottom: 8, padding: '2px 8px', background: 'rgba(0,0,0,.55)', color: '#fff', borderRadius: 6 } },
-              '拖出一块区域即可标注；框选期间滚轮不可用，再点一次按钮退出' +
-                (hoverPage ? '（当前页 ' + page + '，该标注在第 ' + hoverPage + ' 页）' : ''),
+              t('拖出一块区域即可标注；框选期间滚轮不可用，再点一次按钮退出') +
+                (hoverPage ? t('（当前页 {page}，该标注在第 {hover} 页）', { page, hover: hoverPage }) : ''),
             )
             : null,
         ),
@@ -286,16 +286,16 @@ function EmbeddedPdfDoc(props) {
 
     const parsePsd = async (bytes, options) => {
       const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-      if (bytes.length < 26 || view.getUint32(0, false) !== 0x38425053) throw new Error('不是有效的 PSD 文件');
+      if (bytes.length < 26 || view.getUint32(0, false) !== 0x38425053) throw new Error(t('不是有效的 PSD 文件'));
       const channels = view.getUint16(12, false);
       const height = view.getUint32(14, false);
       const width = view.getUint32(18, false);
       const depth = view.getUint16(22, false);
       const mode = view.getUint16(24, false);
-      if (depth !== 8) throw new Error('仅支持 8 位/通道的 PSD（当前 ' + depth + ' 位）');
-      if (![1, 3].includes(mode)) throw new Error('仅支持 RGB / 灰度 PSD（当前色彩模式 ' + mode + '）');
+      if (depth !== 8) throw new Error(t('仅支持 8 位/通道的 PSD（当前 {depth} 位）', { depth }));
+      if (![1, 3].includes(mode)) throw new Error(t('仅支持 RGB / 灰度 PSD（当前色彩模式 {mode}）', { mode }));
       if (width * height > 40e6) {
-        throw new Error('PSD 尺寸 ' + width + '×' + height + ' 过大（超过 4000 万像素），请先缩小后再导出');
+        throw new Error(t('PSD 尺寸 {width}×{height} 过大（超过 4000 万像素），请先缩小后再导出', { width, height }));
       }
       let offset = 26;
       offset += 4 + view.getUint32(offset, false);
@@ -329,7 +329,7 @@ function EmbeddedPdfDoc(props) {
           planes.push(data);
         }
       } else {
-        throw new Error('不支持的 PSD 压缩方式：' + compression);
+        throw new Error(t('不支持的 PSD 压缩方式：{mode}', { mode: compression }));
       }
       const rgba = new Uint8ClampedArray(plane * 4);
       for (let index = 0; index < plane; index += 1) {
@@ -415,7 +415,7 @@ function EmbeddedPdfDoc(props) {
                 mode: 'bitmap',
                 bitmap,
                 outline: [],
-                info: bitmap.width + ' × ' + bitmap.height + ' · 合成图 · ' + bitmap.channels + ' 通道',
+                info: t('{width} × {height} · 合成图 · {channels} 通道', { width: bitmap.width, height: bitmap.height, channels: bitmap.channels }),
               });
               return;
             }
@@ -439,7 +439,7 @@ function EmbeddedPdfDoc(props) {
               if (cancelled) return;
               const outline = extension === 'sketch' ? await sketchOutline(zip) : await xdOutline(zip);
               if (cancelled) return;
-              setState({ status: 'ready', error: '', mode: 'outline', bitmap: null, outline, info: outline.length + ' 个图层/文本' });
+              setState({ status: 'ready', error: '', mode: 'outline', bitmap: null, outline, info: t('{count} 个图层/文本', { count: outline.length }) });
               return;
             }
             throw new Error(t('该设计格式是私有封装，暂不支持解析，请导出为 PNG / PDF / .psd'));
@@ -471,8 +471,8 @@ function EmbeddedPdfDoc(props) {
         return undefined;
       }, [state.mode, state.bitmap]);
 
-      if (state.status === 'failed') return h('div', { className: 'dshcv-empty' }, h('div', null, '无法预览该设计文件'), h('div', null, state.error));
-      if (state.status !== 'ready') return h('div', { className: 'dshcv-empty' }, h('div', null, '解析设计文件…'));
+      if (state.status === 'failed') return h('div', { className: 'dshcv-empty' }, h('div', null, t('无法预览该设计文件')), h('div', null, state.error));
+      if (state.status !== 'ready') return h('div', { className: 'dshcv-empty' }, h('div', null, t('解析设计文件…')));
       const header = h('div', { className: 'dshcv-tools' }, h('span', { className: 'dshcv-msg' }, state.info));
       if (state.mode === 'bitmap') {
         return h(
@@ -503,7 +503,7 @@ function EmbeddedPdfDoc(props) {
                   addMark({
                     kind: 'spot',
                     path: doc.path,
-                    label: '像素 (' + x + ', ' + y + ')',
+                    label: t('像素 ({x}, {y})', { x, y }),
                     quote: 'rgb(' + red + ', ' + green + ', ' + blue + ')',
                     pixel: [x, y],
                   });
@@ -565,7 +565,7 @@ function EmbeddedPdfDoc(props) {
                 ),
               ),
             )
-          : h('div', { className: 'dshcv-msg' }, '没有解析到图层或文本'),
+          : h('div', { className: 'dshcv-msg' }, t('没有解析到图层或文本')),
       );
     }
 
@@ -607,7 +607,7 @@ function EmbeddedPdfDoc(props) {
       const format = formatLine;
       const binary = /binary_little_endian/i.test(format);
       if (/binary_big_endian/i.test(format)) throw new Error(t('暂不支持大端 PLY'));
-      if (!binary && !/ascii/i.test(format)) throw new Error('未知的 PLY 编码：' + format);
+      if (!binary && !/ascii/i.test(format)) throw new Error(t('未知的 PLY 编码：{format}', { format }));
 
       const elements = [];
       let current = null;
@@ -638,7 +638,7 @@ function EmbeddedPdfDoc(props) {
         const readScalar = (type) => {
           const key = String(type || '').toLowerCase();
           const reader = PLY_SCALAR[key];
-          if (!reader) throw new Error('未知的 PLY 属性类型：' + type);
+          if (!reader) throw new Error(t('未知的 PLY 属性类型：{type}', { type }));
           const value = reader(view, cursor);
           cursor += PLY_BYTES[key];
           return value;
@@ -1231,7 +1231,7 @@ function EmbeddedPdfDoc(props) {
       const round = (value) => (Math.abs(value) >= 100 ? value.toFixed(2) : Math.abs(value) >= 10 ? value.toFixed(3) : value.toFixed(4));
       if (mode === 'distance' && points.length === 2) {
         const [a, b] = points;
-        return '距离 ' + round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
+        return t('距离 {value}', { value: round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])) });
       }
       if (mode === 'angle' && points.length === 3) {
         const [a, b, c] = points;
@@ -1241,7 +1241,7 @@ function EmbeddedPdfDoc(props) {
         const lv = Math.hypot(v[0], v[1], v[2]);
         if (!lu || !lv) return '';
         const cosine = Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (lu * lv)));
-        return '夹角 ' + (Math.acos(cosine) * 180 / Math.PI).toFixed(1) + '°';
+        return t('夹角 {value}°', { value: (Math.acos(cosine) * 180 / Math.PI).toFixed(1) });
       }
       return '';
     };
@@ -1304,13 +1304,12 @@ function EmbeddedPdfDoc(props) {
             status: 'ready',
             error: '',
             info:
-              built.triangles.toLocaleString() +
-              ' 个三角形' +
+              t('{count} 个三角形', { count: built.triangles.toLocaleString() }) +
               (built.reduced
-                ? '（已抽稀，原 ' + Math.floor(rawPositions.length / 9).toLocaleString() + (built.truncated ? t('，已达上限截断') : '') + '）'
+                ? t('（已抽稀，原 {raw}{truncated}）', { raw: Math.floor(rawPositions.length / 9).toLocaleString(), truncated: built.truncated ? t('，已达上限截断') : '' })
                 : '') +
-              (fromCache ? '（缓存）' : '') +
-              (built.stats.watertightSkipped ? ' · 封闭性分析中' : ''),
+              (fromCache ? t('（缓存）') : '') +
+              (built.stats.watertightSkipped ? t(' · 封闭性分析中') : ''),
             stats: {
               triangles: built.triangles,
               vertices: positions.length / 3,
@@ -1984,7 +1983,7 @@ function EmbeddedPdfDoc(props) {
       }, [hoverToken && hoverToken.id]);
 
 
-      if (state.status === 'failed') return h('div', { className: 'dshcv-empty' }, h('div', null, '无法预览该模型'), h('div', null, state.error));
+      if (state.status === 'failed') return h('div', { className: 'dshcv-empty' }, h('div', null, t('无法预览该模型')), h('div', null, state.error));
       const stats = state.stats;
       const toggle = (key) => setOptions((previous) => Object.assign({}, previous, { [key]: !previous[key] }));
       return h(
@@ -1993,17 +1992,19 @@ function EmbeddedPdfDoc(props) {
         h(
           'div',
           { className: 'dshcv-tools' },
-          h('span', { className: 'dshcv-msg' }, state.status === 'ready' ? state.info : '解析模型…'),
+          h('span', { className: 'dshcv-msg' }, state.status === 'ready' ? state.info : t('解析模型…')),
           state.status === 'loading' && progress > 0 ? h('span', { className: 'dshcv-msg' }, Math.round(progress * 100) + '%') : null,
           stats
             ? h(
                 'span',
-                { className: 'dshcv-msg', title: '包围盒尺寸 / 表面积 / 体积 / 封闭性' },
-                '尺寸 ' + stats.size.map((value) => value.toFixed(2)).join(' × ') +
-                  ' · 面积 ' + stats.area.toFixed(2) +
-                  ' · 体积 ' + stats.volume.toFixed(2) +
-                  (stats.watertight === null ? (stats.watertightSkipped ? ' · 封闭性未分析' : '') : stats.watertight ? ' · 封闭' : ' · 有破面') +
-                  ' · 顶点 ' + stats.vertices.toLocaleString(),
+                { className: 'dshcv-msg', title: t('包围盒尺寸 / 表面积 / 体积 / 封闭性') },
+                t('尺寸 {size} · 面积 {area} · 体积 {volume}{closed} · 顶点 {vertices}', {
+                  size: stats.size.map((value) => value.toFixed(2)).join(' × '),
+                  area: stats.area.toFixed(2),
+                  volume: stats.volume.toFixed(2),
+                  closed: stats.watertight === null ? (stats.watertightSkipped ? t(' · 封闭性未分析') : '') : stats.watertight ? t(' · 封闭') : t(' · 有破面'),
+                  vertices: stats.vertices.toLocaleString(),
+                }),
               )
             : null,
 h(
@@ -2056,7 +2057,7 @@ h(
           // Exclusive modes read better as one segmented control than as two switches.
           h(
             'div',
-            { className: 'dshcv-seg', role: 'group', 'aria-label': '测量模式' },
+            { className: 'dshcv-seg', role: 'group', 'aria-label': t('测量模式') },
             h(
               'button',
               {
@@ -2083,7 +2084,7 @@ h(
           measure.result
             ? h(
                 'span',
-                { className: 'dshcv-msg', title: '数值来自点击位置的世界坐标' },
+                { className: 'dshcv-msg', title: t('数值来自点击位置的世界坐标') },
                 measure.result,
               )
             : null,
@@ -2107,9 +2108,9 @@ h(
           measure.points.length
             ? h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', onClick: () => setMeasure({ mode: measure.mode, points: [], result: '' }) }, '清除测量')
             : null,
-          h('button', { type: 'button', className: 'dshcv-toggle dshcv-opt', 'aria-pressed': options.normals ? 'true' : 'false', title: '按法线方向着色', onClick: () => toggle('normals') }, '法线'),
-          h('button', { type: 'button', className: 'dshcv-toggle dshcv-opt', 'aria-pressed': options.fog ? 'true' : 'false', title: '远近雾化', onClick: () => toggle('fog') }, '雾'),
-          h('button', { type: 'button', className: 'dshcv-toggle dshcv-opt', 'aria-pressed': options.axes ? 'true' : 'false', title: '显示世界坐标轴', onClick: () => toggle('axes') }, '坐标轴'),
+          h('button', { type: 'button', className: 'dshcv-toggle dshcv-opt', 'aria-pressed': options.normals ? 'true' : 'false', title: t('按法线方向着色'), onClick: () => toggle('normals') }, t('法线')),
+          h('button', { type: 'button', className: 'dshcv-toggle dshcv-opt', 'aria-pressed': options.fog ? 'true' : 'false', title: t('远近雾化'), onClick: () => toggle('fog') }, t('雾')),
+          h('button', { type: 'button', className: 'dshcv-toggle dshcv-opt', 'aria-pressed': options.axes ? 'true' : 'false', title: t('显示世界坐标轴'), onClick: () => toggle('axes') }, t('坐标轴')),
           diag.error
             ? h(
                 'span',
@@ -2123,12 +2124,12 @@ h(
             : debugRender()
               ? h(
                   'span',
-                  { className: 'dshcv-msg', title: '三角形数 · 线顶点数（调试）' },
+                  { className: 'dshcv-msg', title: t('三角形数 · 线顶点数（调试）') },
                   '△ ' + diag.triangles.toLocaleString() + ' · ‖ ' + diag.lineVertices.toLocaleString(),
                 )
               : null,
           options.edges && options.faces && diag.lineVertices === 0 && diag.triangles > 0
-            ? h('span', { className: 'dshcv-msg', title: '面数超过 40 万时不生成描边，切到线框仍会显示全部边' }, '描边已省略')
+            ? h('span', { className: 'dshcv-msg', title: t('面数超过 40 万时不生成描边，切到线框仍会显示全部边') }, t('描边已省略'))
             : null,
           notice ? h('span', { className: 'dshcv-msg' }, notice) : null,
         ),
@@ -2193,13 +2194,13 @@ h(
             addMark({
               kind: 'spot',
               path: doc.path,
-              label: '三角面 #' + hit.triangle + (details.triangles ? '（共 ' + details.triangles.toLocaleString() + ' 面）' : ''),
+              label: t('三角面 #{triangle}{faces}', { triangle: hit.triangle, faces: details.triangles ? t('（共 {count} 面）', { count: details.triangles.toLocaleString() }) : '' }),
               quote: hit.point.map((value) => value.toFixed(3)).join(', '),
               ...details,
             });
           },
         })),
-        h('div', { className: 'dshcv-tools' }, h('span', { className: 'dshcv-msg' }, '左键旋转 · 右键/Shift 拖动平移 · 滚轮缩放 · 双击居中 · 1-5 前/后/右/左/顶 · 6 底 · 7 等轴测 · F 复位')),
+        h('div', { className: 'dshcv-tools' }, h('span', { className: 'dshcv-msg' }, t('左键旋转 · 右键/Shift 拖动平移 · 滚轮缩放 · 双击居中 · 1-5 前/后/右/左/顶 · 6 底 · 7 等轴测 · F 复位'))),
       );
     }
 
@@ -2253,14 +2254,11 @@ h(
           size,
           limit,
           estimatedTriangles: estimateTriangles(size),
-          message:
-            '模型 ' +
-            formatBytes(size) +
-            '，超过预览上限 ' +
-            formatBytes(limit) +
-            '（约 ' +
-            estimateTriangles(size).toLocaleString() +
-            ' 个三角形）。请先简化或分块导出后再打开。',
+          message: t('模型 {size}，超过预览上限 {limit}（约 {triangles} 个三角形）。请先简化或分块导出后再打开。', {
+            size: formatBytes(size),
+            limit: formatBytes(limit),
+            triangles: estimateTriangles(size).toLocaleString(),
+          }),
         };
       }
       return {
@@ -2715,7 +2713,7 @@ h(
             if (cancelled) return;
             const entities = parseDxf(page.text);
             const shapes = dxfToShapes(entities);
-            setState({ status: 'ready', error: '', shapes, info: entities.length + ' 个实体 · ' + shapes.length + ' 个可绘制元素' });
+            setState({ status: 'ready', error: '', shapes, info: t('{entities} 个实体 · {shapes} 个可绘制元素', { entities: entities.length, shapes: shapes.length }) });
           })
           .catch((error) => {
             if (!cancelled) setState({ status: 'failed', error: errText(error), shapes: [], info: '' });
@@ -2834,8 +2832,8 @@ h(
         });
       };
 
-      if (state.status === 'failed') return h('div', { className: 'dshcv-empty' }, h('div', null, '无法读取该图纸'), h('div', null, state.error));
-      if (state.status !== 'ready') return h('div', { className: 'dshcv-empty' }, h('div', null, '解析图纸…'));
+      if (state.status === 'failed') return h('div', { className: 'dshcv-empty' }, h('div', null, t('无法读取该图纸')), h('div', null, state.error));
+      if (state.status !== 'ready') return h('div', { className: 'dshcv-empty' }, h('div', null, t('解析图纸…')));
 
       const viewBox = [
         extents.x + zoom.panX,
@@ -2851,9 +2849,9 @@ h(
           'div',
           { className: 'dshcv-tools' },
           h('span', { className: 'dshcv-msg' }, state.info),
-          h('button', { type: 'button', className: 'dshcv-btn', onClick: fit }, '适应窗口'),
-          h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setZoom((value) => Object.assign({}, value, { scale: value.scale * 1.4 })) }, '放大'),
-          h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setZoom((value) => Object.assign({}, value, { scale: Math.max(0.15, value.scale / 1.4) })) }, '缩小'),
+          h('button', { type: 'button', className: 'dshcv-btn', onClick: fit }, t('适应窗口')),
+          h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setZoom((value) => Object.assign({}, value, { scale: value.scale * 1.4 })) }, t('放大')),
+          h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setZoom((value) => Object.assign({}, value, { scale: Math.max(0.15, value.scale / 1.4) })) }, t('缩小')),
           layers.length > 1
             ? h(
                 'span',
@@ -2923,7 +2921,7 @@ h(
             ),
           ),
         ),
-        h('div', { className: 'dshcv-tools' }, h('span', { className: 'dshcv-msg' }, '拖动平移 · 滚轮朝光标缩放 · 双击适应窗口')),
+        h('div', { className: 'dshcv-tools' }, h('span', { className: 'dshcv-msg' }, t('拖动平移 · 滚轮朝光标缩放 · 双击适应窗口'))),
       );
     }
 
@@ -2934,7 +2932,7 @@ h(
       return h(
         'div',
         { className: 'dshcv-empty' },
-        h('div', null, extension + ' 需要专业内核，暂不支持预览'),
+        h('div', null, t('{extension} 需要专业内核，暂不支持预览', { extension })),
         h('div', null, t('可导出为 .glb / .obj / .stl（三维）或 .dxf（二维图纸）后在面板中查看：')),
         h('code', null, doc.path),
       );
@@ -3105,12 +3103,10 @@ h(
             setState({
               status: 'failed',
               url: '',
-              error:
-                '图片分辨率为 ' +
-                Math.round(oversized / 1e6) +
-                ' 百万像素，超过预览上限（' +
-                Math.round(MAX_IMAGE_PIXELS / 1e6) +
-                ' 百万像素）。可用图片编辑器缩小后查看。',
+              error: t('图片分辨率为 {pixels} 百万像素，超过预览上限（{limit} 百万像素）。可用图片编辑器缩小后查看。', {
+                pixels: Math.round(oversized / 1e6),
+                limit: Math.round(MAX_IMAGE_PIXELS / 1e6),
+              }),
             });
             devlog('image-too-large', ['pixels=' + oversized]);
             return;
@@ -3203,7 +3199,7 @@ h(
         }
         try {
           await navigator.clipboard.write([new ClipboardItem({ 'image/png': cropped.blob })]);
-          flash('已复制 ' + cropped.width + ' × ' + cropped.height + ' 的图像');
+          flash(t('已复制 {width} × {height} 的图像', { width: cropped.width, height: cropped.height }));
         } catch {
           setNotice(t('复制失败：当前环境不允许写剪贴板'));
         }
@@ -3245,10 +3241,10 @@ h(
           });
           const payload = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(payload && payload.error ? payload.error : 'HTTP ' + response.status);
-          flash('已保存 ' + cropped.width + ' × ' + cropped.height + ' 的裁剪');
+          flash(t('已保存 {width} × {height} 的裁剪', { width: cropped.width, height: cropped.height }));
           setNotice('');
         } catch (error) {
-          setNotice('保存失败：' + errText(error));
+          setNotice(t('保存失败：{error}', { error: errText(error) }));
         }
       };
 
@@ -3274,7 +3270,7 @@ h(
           context.drawImage(image, 0, 0);
           setFrozenFrame(canvas.toDataURL('image/png'));
         } catch (error) {
-          flash('无法冻结动图：' + errText(error));
+          flash(t('无法冻结动图：{error}', { error: errText(error) }));
         }
       };
 
@@ -3316,10 +3312,10 @@ h(
       };
 
       if (state.status === 'failed') {
-        return h('div', { className: 'dshcv-empty' }, h('div', null, '无法读取图片'), h('div', null, state.error));
+        return h('div', { className: 'dshcv-empty' }, h('div', null, t('无法读取图片')), h('div', null, state.error));
       }
       if (state.status !== 'ready') {
-        return h('div', { className: 'dshcv-empty' }, h('div', null, state.status === 'loading' ? '读取中…' : state.error || '……'));
+        return h('div', { className: 'dshcv-empty' }, h('div', null, state.status === 'loading' ? t('读取中…') : state.error || '……'));
       }
 
       return h(
@@ -3328,12 +3324,12 @@ h(
         h(
           'div',
           { style: { display: 'flex', gap: 8, alignItems: 'center', padding: '6px 12px', borderBottom: '1px solid var(--dsw-alias-border-l1)' } },
-          h('button', { type: 'button', className: 'dshcv-toggle', 'aria-pressed': selecting ? 'true' : 'false', onClick: () => setSelecting(!selecting) }, selecting ? '框选中…' : '框选区域'),
+          h('button', { type: 'button', className: 'dshcv-toggle', 'aria-pressed': selecting ? 'true' : 'false', onClick: () => setSelecting(!selecting) }, selecting ? t('框选中…') : t('框选区域')),
           h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setZoom(Math.max(0.25, zoom - 0.25)) }, '−'),
           h('span', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } }, Math.round(zoom * 100) + '%'),
           h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setZoom(Math.min(4, zoom + 0.25)) }, '+'),
           h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setZoom(1) }, '1:1'),
-          h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setZoom(0.25) }, '适应'),
+          h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setZoom(0.25) }, t('适应')),
           h(
             'button',
             {
@@ -3357,12 +3353,12 @@ h(
                   'data-kind': 'quiet',
                   title: t('复制这个颜色的 HEX'),
                   onClick: () => {
-                    copyText(hexOf(sample), '已复制 ' + hexOf(sample));
+                    copyText(hexOf(sample), t('已复制 {value}', { value: hexOf(sample) }));
                   },
                 },
                 hexOf(sample),
               )
-            : h('span', { className: 'dshcv-msg' }, 'Shift 悬停取样'),
+            : h('span', { className: 'dshcv-msg' }, t('Shift 悬停取样')),
           sample
             ? h('span', { className: 'dshcv-msg dshcv-opt2' }, sample.x + ',' + sample.y + ' · a' + (sample.a / 255).toFixed(2))
             : null,
@@ -3406,7 +3402,7 @@ h(
               )
             : null,
           notice ? h('span', { className: 'dshcv-msg' }, notice) : null,
-          layers.length ? h('span', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } }, layers.length + ' 个 SVG 图层') : null,
+          layers.length ? h('span', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } }, t('{count} 个 SVG 图层', { count: layers.length })) : null,
         ),
         h(
           'div',
@@ -3555,7 +3551,7 @@ h(
         return h(
           'div',
           { className: 'dshcv-empty', style: { alignItems: 'flex-start', gap: '10px' } },
-          h('div', { style: { fontSize: '13px' } }, '画布渲染出错，已隔离，界面其余部分不受影响'),
+          h('div', { style: { fontSize: '13px' } }, t('画布渲染出错，已隔离，界面其余部分不受影响')),
           h(
             'div',
             { style: { font: '11px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace', maxWidth: '70ch', opacity: 0.85, overflowWrap: 'anywhere' } },
@@ -4174,7 +4170,7 @@ function SplitDivider(props) {
         const created = { kind: 'video', path: doc.path, start: from, end: to };
         if (Array.isArray(rect)) created.rect = rect;
         addMark(created);
-        flash('已标注 ' + formatTime(from) + '–' + formatTime(to));
+        flash(t('已标注 {from}–{to}', { from: formatTime(from), to: formatTime(to) }));
       };
 
       // ---- in / out points ----
@@ -4427,7 +4423,7 @@ function SplitDivider(props) {
           'div',
           { className: 'dshcv-empty' },
           h('div', null, t('这个视频浏览器放不了')),
-          h('div', null, '.' + videoExtOf(doc.path) + ' 这类格式需要先转成 mp4，或用系统播放器打开。'),
+          h('div', null, t('.{ext} 这类格式需要先转成 mp4，或用系统播放器打开。', { ext: videoExtOf(doc.path) })),
           quiet(state.note),
           externalButton,
         );
@@ -4443,7 +4439,7 @@ function SplitDivider(props) {
         );
       }
       if (state.status !== 'ready') {
-        return h('div', { className: 'dshcv-empty' }, h('div', null, '加载中…'));
+        return h('div', { className: 'dshcv-empty' }, h('div', null, t('加载中…')));
       }
 
       const ratio = duration ? Math.min(1, info.current / duration) : 0;
@@ -4533,7 +4529,7 @@ function SplitDivider(props) {
           hoverRegion && !marquee
             ? h('div', {
                 className: 'dshcv-regionbox',
-                title: '标注区域 ' + formatTime(hoverRegion.start),
+                title: t('标注区域 {time}', { time: formatTime(hoverRegion.start) }),
                 style: {
                   left: hoverRegion.rect[0] * 100 + '%',
                   top: hoverRegion.rect[1] * 100 + '%',
@@ -4558,9 +4554,9 @@ function SplitDivider(props) {
           'div',
           { className: 'dshcv-videobar' },
           h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'primary', onClick: play }, info.playing ? '暂停' : '播放'),
-          h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: '后退一帧（←）', onClick: () => step(-1) }, '−1f'),
-          h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: '前进一帧（→）', onClick: () => step(1) }, '+1f'),
-          h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: '播放速度', onClick: cycleRate }, info.rate + '×'),
+          h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: t('后退一帧（←）'), onClick: () => step(-1) }, '−1f'),
+          h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: t('前进一帧（→）'), onClick: () => step(1) }, '+1f'),
+          h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: t('播放速度'), onClick: cycleRate }, info.rate + '×'),
           h('input', {
             type: 'text',
             className: 'dshcv-timeinput',
@@ -4587,7 +4583,7 @@ function SplitDivider(props) {
                 return;
               }
               if (duration && target > duration + 0.05) {
-                flash('超出片长：最长 ' + formatTime(duration));
+                flash(t('超出片长：最长 {time}', { time: formatTime(duration) }));
                 return;
               }
               seekTo(target);
@@ -4607,8 +4603,8 @@ function SplitDivider(props) {
                 type: 'button',
                 className: 'dshcv-btn',
                 'data-kind': 'primary',
-                title: '跳转到 ' + formatTime(typed),
-                'aria-label': '跳转到 ' + formatTime(typed),
+                title: t('跳转到 {time}', { time: formatTime(typed) }),
+                'aria-label': t('跳转到 {time}', { time: formatTime(typed) }),
                 // pointerdown, not click: pressing the mouse first blurs the input,
                 // which clears the draft and unmounts this very button before the
                 // click is dispatched. preventDefault keeps focus where it is.
@@ -4663,8 +4659,8 @@ function SplitDivider(props) {
             onContextMenu: onTrackMenu,
           },
           h('div', { className: 'dshcv-trackfill', style: { width: headPercent + '%' } }),
-          inPoint !== null ? h('div', { className: 'dshcv-inmark', style: { left: timeToPercent(inPoint) + '%' }, title: '入点 ' + formatTime(inPoint) }) : null,
-          outPoint !== null ? h('div', { className: 'dshcv-outmark', style: { left: timeToPercent(outPoint) + '%' }, title: '出点 ' + formatTime(outPoint) }) : null,
+          inPoint !== null ? h('div', { className: 'dshcv-inmark', style: { left: timeToPercent(inPoint) + '%' }, title: t('入点 {time}', { time: formatTime(inPoint) }) }) : null,
+          outPoint !== null ? h('div', { className: 'dshcv-outmark', style: { left: timeToPercent(outPoint) + '%' }, title: t('出点 {time}', { time: formatTime(outPoint) }) }) : null,
           hasRange
             ? h('div', {
                 className: 'dshcv-inoutband',
@@ -4726,7 +4722,7 @@ function SplitDivider(props) {
           'div',
           { className: 'dshcv-videohint' },
           zoomed
-            ? '窗口 ' + formatTime(viewStart) + '–' + formatTime(viewEnd) + '（' + (span <= 1.5 ? t('帧级') : span.toFixed(1) + 's') + '）· Alt+滚轮 继续缩放或收回'
+            ? t('窗口 {from}–{to}（{scale}）· Alt+滚轮 继续缩放或收回', { from: formatTime(viewStart), to: formatTime(viewEnd), scale: span <= 1.5 ? t('帧级') : span.toFixed(1) + 's' })
             : t('拖动选段 → 标注区间；单击跳转；右键插入入/出点；Alt+滚轮 放大时间轴'),
         ),
         menuAt
@@ -4746,7 +4742,7 @@ function SplitDivider(props) {
                     setMenuAt(null);
                   },
                 },
-                '插入入点（' + formatTime(info.current) + '）',
+                t('插入入点（{time}）', { time: formatTime(info.current) }),
               ),
               h(
                 'button',
@@ -4758,7 +4754,7 @@ function SplitDivider(props) {
                     setMenuAt(null);
                   },
                 },
-                '插入出点（' + formatTime(info.current) + '）',
+                t('插入出点（{time}）', { time: formatTime(info.current) }),
               ),
               h('div', { className: 'dshcv-menurule' }),
               h(
@@ -5016,7 +5012,7 @@ function CanvasPanel(props) {      useVersion();
             event.preventDefault();
             if (!store.marks.length) return;
             const result = sendMarks();
-            setToast(result === 'ok' ? '已填入输入框' : result === 'copied' ? '已复制到剪贴板' : '发送失败');
+            setToast(result === 'ok' ? t('已填入输入框') : result === 'copied' ? t('已复制到剪贴板') : t('发送失败'));
             setTimeout(() => setToast(''), 2200);
             if (autoClearAfterSend()) clearMarks();
             return;
@@ -5066,7 +5062,7 @@ function CanvasPanel(props) {      useVersion();
 
       const send = () => {
         const result = sendMarks();
-        setToast(result === 'ok' ? '已填入输入框' : result === 'copied' ? '已复制到剪贴板' : '没有可发送的标注');
+        setToast(result === 'ok' ? t('已填入输入框') : result === 'copied' ? t('已复制到剪贴板') : t('没有可发送的标注'));
         setTimeout(() => setToast(''), 2200);
       };
 
@@ -5081,7 +5077,7 @@ function CanvasPanel(props) {      useVersion();
             },
             { slots: { views: EmbeddedConversationView, widthControls: NoopWidthControls } },
           )
-        : h('div', { className: 'dshcv-empty' }, h('div', null, '此窗口不支持嵌入对话'));
+        : h('div', { className: 'dshcv-empty' }, h('div', null, t('此窗口不支持嵌入对话')));
 
       return h(
         'div',
@@ -5090,8 +5086,8 @@ function CanvasPanel(props) {      useVersion();
         h(
           'div',
           { className: 'dshcv-head' },
-          h('span', { className: 'dshcv-title' }, '画布'),
-          h('span', { className: 'dshcv-path' }, active ? active.path : '未打开交付物'),
+          h('span', { className: 'dshcv-title' }, t('画布')),
+          h('span', { className: 'dshcv-path' }, active ? active.path : t('未打开交付物')),
           h('span', { className: 'dshcv-spacer' }),
           // Narrow panels hide the secondary buttons; this opens them as a menu
           // instead of expanding the header in place.
@@ -5138,7 +5134,7 @@ function CanvasPanel(props) {      useVersion();
                           send();
                         },
                       },
-                      '发送标注 (' + pendingMarks().length + ')',
+                      t('发送标注 ({count})', { count: pendingMarks().length }),
                     )
                   : null,
                 store.marks.length
@@ -5181,7 +5177,7 @@ function CanvasPanel(props) {      useVersion();
                           setFollowHover(!followHover.on);
                         },
                       },
-                      (followHover.on ? t('关闭') : t('开启')) + '悬停跟随',
+                      t('{state}悬停跟随', { state: followHover.on ? t('关闭') : t('开启') }),
                     )
                   : null,
                 store.marks.length
@@ -5228,7 +5224,7 @@ function CanvasPanel(props) {      useVersion();
                 ),
               )
             : null,
-          h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setPickerOpen(!pickerOpen) }, '打开'),
+          h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setPickerOpen(!pickerOpen) }, t('打开')),
           store.marks.length
             ? h(
                 'button',
@@ -5252,12 +5248,12 @@ function CanvasPanel(props) {      useVersion();
                   onClick: send,
                   title:
                     doneCount
-                      ? '已处理 ' + doneCount + ' 条不参与发送'
+                      ? t('已处理 {count} 条不参与发送', { count: doneCount })
                       : otherPaneMarks > 0
-                        ? '把两个窗格的标注一起发送（其中 ' + otherPaneMarks + ' 条来自另一窗格）'
+                        ? t('把两个窗格的标注一起发送（其中 {count} 条来自另一窗格）', { count: otherPaneMarks })
                         : t('把全部标注发送到对话框'),
                 },
-                '发送标注 (' + pendingMarks().length + ')',
+                t('发送标注 ({count})', { count: pendingMarks().length }),
               otherPaneMarks > 0
                 ? h(
                     'span',
@@ -5266,7 +5262,7 @@ function CanvasPanel(props) {      useVersion();
                       style: { color: 'var(--dsw-alias-label-tertiary)', fontSize: '11px' },
                       title: t('并排时另一个窗格里的标注会一起发送'),
                     },
-                    '另有 ' + otherPaneMarks + ' 条在另一侧',
+                    t('另有 {count} 条在另一侧', { count: otherPaneMarks }),
                   )
               : null,
               )
@@ -5277,7 +5273,7 @@ function CanvasPanel(props) {      useVersion();
           store.marks.length
             ? h(
                 'button',
-                { type: 'button', className: 'dshcv-btn dshcv-opt', 'data-kind': 'quiet', title: '导出标注为 JSON', onClick: () => exportMarks() },
+                { type: 'button', className: 'dshcv-btn dshcv-opt', 'data-kind': 'quiet', title: t('导出标注为 JSON'), onClick: () => exportMarks() },
                 t('导出'),
               )
             : null,
@@ -5305,7 +5301,7 @@ function CanvasPanel(props) {      useVersion();
               if (!picked) return;
               try {
                 const result = await importMarks(picked);
-                setToast(result.ok ? '已导入 ' + result.added + ' 条' + (result.updated ? '，更新 ' + result.updated + ' 条' : '') : result.reason);
+                setToast(result.ok ? t('已导入 {added} 条{updated}', { added: result.added, updated: result.updated ? t('，更新 {count} 条', { count: result.updated }) : '' }) : result.reason);
               } catch (error) {
                 setToast('导入失败：' + errText(error));
               }
@@ -5324,7 +5320,7 @@ function CanvasPanel(props) {      useVersion();
                 t('发后清空'),
               )
             : null,
-          h('button', { type: 'button', className: 'dshcv-btn', onClick: () => closePanel.current() }, '回到对话'),
+          h('button', { type: 'button', className: 'dshcv-btn', onClick: () => closePanel.current() }, t('回到对话')),
         ),
         h(
           'div',
@@ -5366,10 +5362,10 @@ function CanvasPanel(props) {      useVersion();
               ? h(
                   'div',
                   { className: 'dshcv-docs' },
-                  h('span', { className: 'dshcv-doccount', title: '已打开 ' + store.docs.length + ' 个交付物', 'aria-hidden': 'true' }, String(store.docs.length)),
+                  h('span', { className: 'dshcv-doccount', title: t('已打开 {count} 个交付物', { count: store.docs.length }), 'aria-hidden': 'true' }, String(store.docs.length)),
                   h(
                     'div',
-                    { className: 'dshcv-doctabs', role: 'tablist', 'aria-label': '已打开的交付物' },
+                    { className: 'dshcv-doctabs', role: 'tablist', 'aria-label': t('已打开的交付物') },
                     store.docs.map((doc) =>
                       h(
                         'div',
@@ -5404,7 +5400,7 @@ function CanvasPanel(props) {      useVersion();
                           basename(doc.path),
                         ),
                         splitState().on && doc.id === splitState().secondId
-                          ? h('span', { className: 'dshcv-dtab-badge', title: '在第二窗格' }, '2')
+                          ? h('span', { className: 'dshcv-dtab-badge', title: t('在第二窗格') }, '2')
                           : null,
                         h(
                           'button',
@@ -5412,7 +5408,7 @@ function CanvasPanel(props) {      useVersion();
                             type: 'button',
                             className: 'dshcv-dtab-x',
                             title: t('关闭该交付物'),
-                            'aria-label': '关闭 ' + basename(doc.path),
+                            'aria-label': t('关闭 {name}', { name: basename(doc.path) }),
                             onClick: () => closeDoc(doc.id),
                           },
                           '×',
@@ -5440,7 +5436,7 @@ function CanvasPanel(props) {      useVersion();
                           type: 'button',
                           className: 'dshcv-btn',
                           'data-kind': 'quiet',
-                          title: splitDir === 'column' ? '改为左右并排' : '改为上下并排',
+                          title: splitDir === 'column' ? t('改为左右并排') : t('改为上下并排'),
                           onClick: () => setSplit({ dir: splitDir === 'column' ? 'row' : 'column' }),
                         },
                         splitDir === 'column' ? '↕' : '↔',
@@ -5503,7 +5499,7 @@ function CanvasPanel(props) {      useVersion();
                     h(
                       'div',
                       { className: 'dshcv-guidehead' },
-                      h('div', { className: 'dshcv-guidetitle' }, '画布 · 还没有打开交付物'),
+                      h('div', { className: 'dshcv-guidetitle' }, t('画布 · 还没有打开交付物')),
                       h(
                         'div',
                         { className: 'dshcv-guidesub' },
@@ -5546,7 +5542,7 @@ function CanvasPanel(props) {      useVersion();
                     h(
                       'div',
                       { className: 'dshcv-guidefoot' },
-                      h('span', { className: 'dshcv-guidesec' }, '支持'),
+                      h('span', { className: 'dshcv-guidesec' }, t('支持')),
                       h(
                         'span',
                         { className: 'dshcv-tags' },
@@ -5558,7 +5554,7 @@ function CanvasPanel(props) {      useVersion();
                     h(
                       'div',
                       { className: 'dshcv-guidefoot' },
-                      h('span', { className: 'dshcv-guidesec' }, '快捷键'),
+                      h('span', { className: 'dshcv-guidesec' }, t('快捷键')),
                       h(
                         'span',
                         { className: 'dshcv-tags' },
@@ -5587,13 +5583,13 @@ function CanvasPanel(props) {      useVersion();
               style: railHeight ? { flex: '0 0 ' + railHeight + 'px', maxHeight: 'none' } : undefined,
             }),
           ),
-          h('div', { className: 'dshcv-split', onPointerDown: startDrag, title: '拖动调整宽度' }),
+          h('div', { className: 'dshcv-split', onPointerDown: startDrag, title: t('拖动调整宽度') }),
           h(
             'div',
             { className: 'dshcv-conv', ref: convRef },
             h(
               React.Suspense,
-              { fallback: h('div', { className: 'dshcv-empty' }, '对话加载中…') },
+              { fallback: h('div', { className: 'dshcv-empty' }, t('对话加载中…')) },
               h(
                 'div',
                 {
@@ -5624,13 +5620,13 @@ function CanvasPanel(props) {      useVersion();
                   className: 'dshcv-help',
                   key: 'help',
                   role: 'dialog',
-                  'aria-label': helpTab === 'settings' ? '帮助：设置' : '帮助：快捷键',
+                  'aria-label': helpTab === 'settings' ? t('帮助：设置') : t('帮助：快捷键'),
                   'aria-modal': 'true',
                 },
                 h(
                   'div',
                   { className: 'dshcv-helphead' },
-                  h('span', null, helpTab === 'settings' ? '帮助 · 设置' : '帮助 · 快捷键'),
+                  h('span', null, helpTab === 'settings' ? t('帮助 · 设置') : t('帮助 · 快捷键')),
                   h(
                     'button',
                     {
@@ -5647,7 +5643,7 @@ function CanvasPanel(props) {      useVersion();
                 // 页签表达「内容区停在哪一页」：aria-selected + 下划线，与开关的 aria-pressed 分开。
                 h(
                   'div',
-                  { className: 'dshcv-tabs', role: 'tablist', 'aria-label': '帮助内容' },
+                  { className: 'dshcv-tabs', role: 'tablist', 'aria-label': t('帮助内容') },
                   h(
                     'button',
                     {
@@ -5716,9 +5712,9 @@ function CanvasPanel(props) {      useVersion();
                     t('新产物自动打开'),
                     autoOpenNew(),
                     () => setAutoOpenNew(!autoOpenNew()),
-                    '模型产出新文件时切到画布并选中它；关闭后提示词也会改为不主动打开。' +
-                      '同一开关也出现在插件配置里' +
-                      (openPrefs.persisted === 'memory' ? '（当前配置不可写，仅本次运行有效）' : ''),
+                    t('模型产出新文件时切到画布并选中它；关闭后提示词也会改为不主动打开。同一开关也出现在插件配置里{memory}', {
+                      memory: openPrefs.persisted === 'memory' ? t('（当前配置不可写，仅本次运行有效）') : '',
+                    }),
                   ),
                   settingRow(t('打开方式'), t('记住路径'), pickerRemember(), togglePickerRemember, t('文件选择器下次回到上次目录')),
                   settingRow(t('标注'), t('发送后清空'), autoClearAfterSend(), toggleAutoClear, t('发送标注后清空列表')),
@@ -5783,7 +5779,7 @@ function CanvasPanel(props) {      useVersion();
           },
           label,
         ),
-        h('span', { className: 'dshcv-settinghint' }, value ? '开' : '关'),
+        h('span', { className: 'dshcv-settinghint' }, value ? t('开') : t('关')),
       );
 
     // 「复制诊断信息」：只复制计数与预算，不含文档正文与标注内容。

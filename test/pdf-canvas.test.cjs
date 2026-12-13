@@ -67,7 +67,7 @@ check(body.includes('page,'), '记录页码');
 // —— 兜底 ——
 check(has('function PdfDoc(props) {') && has('function EmbeddedPdfDoc(props) {'), '保留内嵌阅读器');
 check(has('h(EmbeddedPdfDoc, props)'), 'pdf.js 失败时回退');
-check(has("'已回退到系统阅读器：' + fallback"), '回退时说明原因');
+check(has("t('已回退到系统阅读器：{reason}', { reason: fallback })"), '回退时说明原因');
 
 // —— 清理稳健性（曾因 loaded.destroy is not a function 使整个画布被隔离） ——
 check(!has('loaded.destroy()'), '不再盲调 destroy');

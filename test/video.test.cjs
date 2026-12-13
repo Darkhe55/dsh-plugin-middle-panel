@@ -1,5 +1,5 @@
 const { readSource } = require('./_source.cjs');
-globalThis.t = (value) => value;
+globalThis.t = (value, params) => String(value).replace(/\{(\w+)\}/g, (match, name) => (params && params[name] !== undefined ? String(params[name]) : match));
 // 视频标注：时间码、区间去重、定位按钮与查看器契约。
 const fs = require('fs');
 const src = readSource();

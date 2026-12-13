@@ -1,5 +1,5 @@
 const { readSource } = require('./_source.cjs');
-globalThis.t = (value) => value;
+globalThis.t = (value, params) => String(value).replace(/\{(\w+)\}/g, (match, name) => (params && params[name] !== undefined ? String(params[name]) : match));
 // 框选坐标以 iframe 为准、标注文案带位置、工具栏不再出现进程说明。
 const fs = require('fs');
 const src = readSource();
@@ -28,9 +28,9 @@ check(has("inset: 0, width: '100%', height: '100%'"), 'iframe 铺满同一容器
 check(has('const regionWhere = (rect) => {'), '有位置描述函数');
 check(has("const column = centerX < 0.34 ? t('左') : centerX > 0.66 ? t('右') : t('中');"), '左右锚点');
 check(has("const row = centerY < 0.34 ? t('上') : centerY > 0.66 ? t('下') : t('中');"), '上下锚点');
-check(has("' · 距左 ' +"), '给出横向偏移');
-check(has("'%、距上 ' +"), '给出纵向偏移');
-check(has("'第 ' + (mark.page || 1) + ' 页 · ' + regionWhere(mark.rect)"), '标注行使用位置描述');
+check(has('距左 {left}%'), '给出横向偏移');
+check(has('距上 {top}%'), '给出纵向偏移');
+check(has("t('第 {page} 页 · {where}', { page: mark.page || 1, where: regionWhere(mark.rect) })"), '标注行使用位置描述');
 
 // 真实求值
 const start = src.indexOf('    const regionWhere = (rect) => {');

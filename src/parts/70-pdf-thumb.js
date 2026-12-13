@@ -58,7 +58,7 @@
         {
           type: 'button',
           className: 'dshcv-pdfthumb' + (current ? ' dshcv-pdfthumb-on' : ''),
-          title: '第 ' + pageNumber + ' 页',
+          title: t('第 {page} 页', { page: pageNumber }),
           onClick: () => onPick(pageNumber),
         },
         h('canvas', { ref: canvasRef }),

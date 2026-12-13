@@ -359,7 +359,7 @@
             setSearchNote(
               textChars === 0
                 ? t('这个 PDF 没有可搜索的文本层（可能是扫描件），需要 OCR 才能检索')
-                : "没有找到「" + term + "」",
+                : t('没有找到「{term}」', { term }),
             );
           } else {
             setSearchNote("");
@@ -398,7 +398,7 @@
           page: pageNumber,
           norm: true,
           rect: rect.map((value) => Math.round(value * 10000) / 10000),
-          quote: '第 ' + pageNumber + ' 页区域',
+          quote: t('第 {page} 页区域', { page: pageNumber }),
         });
       };
 
@@ -422,7 +422,7 @@
       };
 
       if (state.status === 'failed') {
-        return h('div', { className: 'dshcv-empty' }, h('div', null, '无法渲染该 PDF'), h('div', null, state.error));
+        return h('div', { className: 'dshcv-empty' }, h('div', null, t('无法渲染该 PDF')), h('div', null, state.error));
       }
 
       const pages = state.pages || 0;
@@ -440,9 +440,9 @@
         h(
           'div',
           { className: 'dshcv-tools' },
-          h('span', { className: 'dshcv-msg' }, '第 ' + current + ' / ' + (pages || '…') + ' 页'),
-          h('button', { type: 'button', className: 'dshcv-btn', title: '缩小（Ctrl+滚轮）', onClick: () => setZoom((z) => Math.max(0.4, Math.round((z - 0.1) * 100) / 100)) }, '−'),
-          h('button', { type: 'button', className: 'dshcv-btn', title: '放大（Ctrl+滚轮）', onClick: () => setZoom((z) => Math.min(4, Math.round((z + 0.1) * 100) / 100)) }, '+'),
+          h('span', { className: 'dshcv-msg' }, t('第 {current} / {pages} 页', { current, pages: pages || '…' })),
+          h('button', { type: 'button', className: 'dshcv-btn', title: t('缩小（Ctrl+滚轮）'), onClick: () => setZoom((z) => Math.max(0.4, Math.round((z - 0.1) * 100) / 100)) }, '−'),
+          h('button', { type: 'button', className: 'dshcv-btn', title: t('放大（Ctrl+滚轮）'), onClick: () => setZoom((z) => Math.min(4, Math.round((z + 0.1) * 100) / 100)) }, '+'),
           h('input', {
             type: 'search',
             className: 'dshcv-searchinput',
@@ -464,14 +464,14 @@
             },
             style: { width: '150px' },
           }),
-          h('button', { type: 'button', className: 'dshcv-btn', disabled: searching, onClick: search }, searching ? '搜索中…' : '搜索'),
+          h('button', { type: 'button', className: 'dshcv-btn', disabled: searching, onClick: search }, searching ? t('搜索中…') : t('搜索')),
           hits.length
             ? h(
                 'span',
                 { className: 'dshcv-msg' },
-                hits.length + ' 处 · 第 ' + (hitIndex + 1) + ' 处',
-                h('button', { type: 'button', className: 'dshcv-btn', onClick: () => gotoHit(hitIndex - 1) }, '上一个'),
-                h('button', { type: 'button', className: 'dshcv-btn', onClick: () => gotoHit(hitIndex + 1) }, '下一个'),
+                t('{count} 处 · 第 {index} 处', { count: hits.length, index: hitIndex + 1 }),
+                h('button', { type: 'button', className: 'dshcv-btn', onClick: () => gotoHit(hitIndex - 1) }, t('上一个')),
+                h('button', { type: 'button', className: 'dshcv-btn', onClick: () => gotoHit(hitIndex + 1) }, t('下一个')),
               )
             : null,
           h(
@@ -481,7 +481,7 @@
               className: 'dshcv-btn',
               'data-kind': 'primary',
               onClick: () =>
-                addMark({ kind: 'spot', path: doc.path, label: '第 ' + current + ' 页', quote: '', page: current }),
+                addMark({ kind: 'spot', path: doc.path, label: t('第 {page} 页', { page: current }), quote: '', page: current }),
             },
             t('标记此页'),
           ),
@@ -516,7 +516,7 @@
               ? h(
                   'div',
                   { className: 'dshcv-pdfunlock' },
-                  h('div', { className: 'dshcv-pdfunlocktitle' }, '该 PDF 已加密，请输入打开密码'),
+                  h('div', { className: 'dshcv-pdfunlocktitle' }, t('该 PDF 已加密，请输入打开密码')),
                   h('input', {
                     type: 'password',
                     className: 'dshcv-searchinput',
@@ -587,12 +587,12 @@
                           : null,
                     });
                   })
-                : h('div', { className: 'dshcv-empty' }, h('div', null, '读取中…')),
+                : h('div', { className: 'dshcv-empty' }, h('div', null, t('读取中…'))),
             ),
           ),
         ),
         markMode
-          ? h('div', { className: 'dshcv-msg', style: { paddingTop: 4 } }, '拖出一块区域即可标注；坐标按页面计算')
+          ? h('div', { className: 'dshcv-msg', style: { paddingTop: 4 } }, t('拖出一块区域即可标注；坐标按页面计算'))
           : null,
       );
     }

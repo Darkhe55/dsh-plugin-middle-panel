@@ -43,7 +43,7 @@ check(src.includes("'.dshcv-pdfregion{"), '区域框样式保留');
 check(view.includes('bands: selection.bands,'), '标注保存带子');
 check(view.includes('const onSelect = (pageNumber, rect, bands, text) => {'), '回传带子');
 check(view.includes('hoverBands:'), '悬停传带子');
-check(src.includes("? '第 ' + (mark.page || 1) + ' 页 · 引用文字（' + mark.bands.length + ' 行）'"), '标注栏说明是引用文字');
+check(src.includes("t('第 {page} 页 · 引用文字（{lines} 行）', { page: mark.page || 1, lines: mark.bands.length })"), '标注栏说明是引用文字');
 
 
 // —— 只在悬停时显示 ——

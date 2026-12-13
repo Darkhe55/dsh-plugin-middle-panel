@@ -1,5 +1,5 @@
 const { readSource } = require('./_source.cjs');
-globalThis.t = (value) => value;
+globalThis.t = (value, params) => String(value).replace(/\{(\w+)\}/g, (match, name) => (params && params[name] !== undefined ? String(params[name]) : match));
 // P1: the split view is a view over two documents — state, focus, and the template.
 const fs = require('fs');
 const src = readSource();
@@ -150,7 +150,7 @@ check(/typeof ResizeObserver === 'undefined'/.test(src), '无 ResizeObserver 时
 
 // —— P3 标注语义 ——
 check(/const otherPaneMarks = splitReady/.test(src), '统计另一侧窗格的标注数');
-check(/另有 ' \+ otherPaneMarks \+ ' 条在另一侧/.test(src), '工具栏提示另一侧还有标注');
+check(/t\('另有 \{count\} 条在另一侧', \{ count: otherPaneMarks \}\)/.test(src), '工具栏提示另一侧还有标注');
 check(/把两个窗格的标注一起发送/.test(src), '发送按钮说明聚合范围');
 check(/mark\.done && focusedPath && !sameFile/.test(src), '只统计未处理且属于另一侧文件的标注');
 
@@ -163,7 +163,7 @@ check(/const focusedDoc = splitNow\.on && store\.splitFocus === 'b' \? secondDoc
 check(/const activeDoc = focusedDoc \|\| store\.docs\.find/.test(src), '聚焦窗格为空时回退到第一个文档');
 
 // —— 排列方向手动覆盖 ——
-check(/title: splitDir === 'column' \? '改为左右并排' : '改为上下并排'/.test(src), '有排列方向开关');
+check(/title: splitDir === 'column' \? t\('改为左右并排'\) : t\('改为上下并排'\)/.test(src), '有排列方向开关');
 check(/onClick: \(\) => setSplit\(\{ dir: splitDir === 'column' \? 'row' : 'column' \}\)/.test(src), '点击在左右/上下之间切换');
 check(/splitDir === 'column' \? '↕' : '↔'/.test(src), '按钮显示当前方向');
 

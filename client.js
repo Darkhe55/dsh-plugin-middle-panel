@@ -9,9 +9,9 @@ const errText = (error) => (error && error.message ? error.message : String(erro
 const netText = (error, action) => {
 const raw = errText(error);
 if (/failed to fetch|networkerror|load failed/i.test(raw)) {
-return action + '失败：请求没有到达本机服务（' + location.origin + '）。请确认 DSH 仍在运行，然后刷新页面重试。';
+return t('{action}失败：请求没有到达本机服务（{origin}）。请确认 DSH 仍在运行，然后刷新页面重试。', { action, origin: location.origin });
 }
-return action + '失败：' + raw;
+return t('{action}失败：{message}', { action, message: raw });
 };
 const basename = (path) => String(path || '').split(/[\\/]/).pop() || String(path || '');
 const shortenPath = (path, max) => {
@@ -633,10 +633,9 @@ marksWarn: marks >= pressure.marksWarn,
 };
 };
 const restoreIssue = (rawLength) => {
-store.storageIssue =
-'本地状态过大（' +
-Math.round(rawLength / 1024) +
-' KB），已跳过加载以免卡顿。原有数据未被删除，请先导出或清理后再打开面板。';
+store.storageIssue = t('本地状态过大（{kb} KB），已跳过加载以免卡顿。原有数据未被删除，请先导出或清理后再打开面板。', {
+kb: Math.round(rawLength / 1024),
+});
 devlog('restore-too-large', [String(rawLength)]);
 };
 if (devlogState.on && typeof window !== 'undefined') {
@@ -690,10 +689,10 @@ if (Array.isArray(data.docs) && docsOk.length === data.docs.length) store.docs =
 else store.docs = dedupeDocs(docsOk);
 store.marks = dedupeMarks(marksOk);
 if (docsOk.length > restoreBounds.docs) {
-store.storageIssue = '打开的文档较多（' + docsOk.length + ' 个），可能影响性能；可关闭部分标签。';
+store.storageIssue = t('打开的文档较多（{count} 个），可能影响性能；可关闭部分标签。', { count: docsOk.length });
 }
 if (marksOk.length > restoreBounds.marks) {
-store.storageIssue = '标注数量已超过上限（' + marksOk.length + '/' + restoreBounds.marks + '），仍全部保留，但不会再新增。';
+store.storageIssue = t('标注数量已超过上限（{count}/{max}），仍全部保留，但不会再新增。', { count: marksOk.length, max: restoreBounds.marks });
 }
 if (typeof data.activeId === 'string') store.activeId = data.activeId;
 if (data.split && typeof data.split === 'object') {
@@ -888,7 +887,7 @@ devlog('mark-reused', ['n=' + existing.n]);
 return existing.n;
 }
 if (store.marks.length >= markLimit.max) {
-store.storageIssue = '标注数量已达上限（' + markLimit.max + '），本次没有新增。请先导出或清理一部分。';
+store.storageIssue = t('标注数量已达上限（{max}），本次没有新增。请先导出或清理一部分。', { max: markLimit.max });
 notify();
 devlog('mark-limit', [String(store.marks.length)]);
 return 0;
@@ -1193,13 +1192,13 @@ activeId = existing.id;
 const limit = pressureState();
 if (limit.docsHard) {
 store.storageIssue =
-'已打开 ' + limit.docs + ' 个文档，达到同时预览上限（' + pressure.docsHard + '）。请先关闭一些再打开新文件。';
+t('已打开 {count} 个文档，达到同时预览上限（{limit}）。请先关闭一些再打开新文件。', { count: limit.docs, limit: pressure.docsHard });
 notify();
 devlog('doc-limit', [String(limit.docs)]);
 return;
 }
 if (limit.docsWarn) {
-store.storageIssue = '已打开 ' + limit.docs + ' 个文档，占用较多内存；建议关闭不用的标签。';
+store.storageIssue = t('已打开 {count} 个文档，占用较多内存；建议关闭不用的标签。', { count: limit.docs });
 notify();
 }
 const kept = store.docs.filter((doc) => !sameFile(doc.path, path));
@@ -1584,40 +1583,35 @@ const centerX = x + w / 2;
 const centerY = y + h / 2;
 const column = centerX < 0.34 ? t('左') : centerX > 0.66 ? t('右') : t('中');
 const row = centerY < 0.34 ? t('上') : centerY > 0.66 ? t('下') : t('中');
-const anchor = row === '中' && column === '中' ? '中部' : row + column;
-return (
-anchor +
-' · 距左 ' +
-Math.round(x * 100) +
-'%、距上 ' +
-Math.round(y * 100) +
-'% · ' +
-Math.round(w * 100) +
-'% × ' +
-Math.round(h * 100) +
-'%'
-);
+const anchor = row === t('中') && column === t('中') ? t('中部') : row + column;
+return t('{anchor} · 距左 {left}%、距上 {top}% · {width}% × {height}%', {
+anchor,
+left: Math.round(x * 100),
+top: Math.round(y * 100),
+width: Math.round(w * 100),
+height: Math.round(h * 100),
+});
 };
 const markWhere = (mark) =>
 mark.kind === 'text'
 ? mark.lines && mark.lines[0] === mark.lines[1]
-? '第 ' + mark.lines[0] + ' 行'
-: '第 ' + mark.lines[0] + '-' + mark.lines[1] + ' 行'
+? t('第 {line} 行', { line: mark.lines[0] })
+: t('第 {from}-{to} 行', { from: mark.lines[0], to: mark.lines[1] })
 : mark.kind === 'paragraph'
-? '第 ' + mark.paragraph + ' 段'
+? t('第 {index} 段', { index: mark.paragraph })
 : mark.kind === 'spot'
 ? mark.label || t('选取')
 : mark.kind === 'element'
-? '元素 `' + mark.selector + '`'
+? t('元素 `{selector}`', { selector: mark.selector })
 : mark.kind === 'layer'
-? '图层 `' + mark.selector + '`'
+? t('图层 `{selector}`', { selector: mark.selector })
 : mark.kind === 'video'
 ? timeLabel(mark) + (Array.isArray(mark.rect) ? t(' · 画面区域') : '')
 : mark.text && Array.isArray(mark.bands)
-? '第 ' + (mark.page || 1) + ' 页 · 引用文字（' + mark.bands.length + ' 行）'
+? t('第 {page} 页 · 引用文字（{lines} 行）', { page: mark.page || 1, lines: mark.bands.length })
 : mark.norm && Array.isArray(mark.rect)
-? '第 ' + (mark.page || 1) + ' 页 · ' + regionWhere(mark.rect)
-: '区域 (' + (mark.rect || []).join(', ') + ')';
+? t('第 {page} 页 · {where}', { page: mark.page || 1, where: regionWhere(mark.rect) })
+: t('区域 ({rect})', { rect: (mark.rect || []).join(', ') });
 const markToBlock = (mark) => {
 const lines = [mark.n + '. `' + mark.path + '` — ' + markWhere(mark)];
 if (mark.quote) {
@@ -1625,21 +1619,21 @@ for (const quoteLine of String(mark.quote).split('\n').slice(0, 6)) lines.push('
 }
 if (mark.kind === 'spot' && Array.isArray(mark.vertices) && mark.vertices.length === 3) {
 const point = (value) => '(' + value.map((item) => Number(item).toFixed(3)).join(', ') + ')';
-lines.push('   > 顶点 ' + mark.vertices.map(point).join(' '));
+lines.push('   > ' + t('顶点 {points}', { points: mark.vertices.map(point).join(' ') }));
 const bits = [];
-if (Array.isArray(mark.normal)) bits.push('法线 ' + point(mark.normal));
-if (typeof mark.area === 'number') bits.push('面积 ' + mark.area.toFixed(3));
-if (mark.place) bits.push('位于模型 ' + mark.place);
-if (typeof mark.triangles === 'number') bits.push('该模型共 ' + Number(mark.triangles).toLocaleString() + ' 个三角面');
+if (Array.isArray(mark.normal)) bits.push(t('法线 {normal}', { normal: point(mark.normal) }));
+if (typeof mark.area === 'number') bits.push(t('面积 {area}', { area: mark.area.toFixed(3) }));
+if (mark.place) bits.push(t('位于模型 {place}', { place: mark.place }));
+if (typeof mark.triangles === 'number') bits.push(t('该模型共 {count} 个三角面', { count: Number(mark.triangles).toLocaleString() }));
 if (bits.length) lines.push('   > ' + bits.join(' · '));
 }
-lines.push('   意见：' + (mark.note && mark.note.trim() ? mark.note.trim() : t('（未填写，请按引用判断）')));
+lines.push(t('   意见：{note}', { note: mark.note && mark.note.trim() ? mark.note.trim() : t('（未填写，请按引用判断）') }));
 return lines.join('\n');
 };
 const buildMarkdown = () => {
 const marks = store.marks.filter((mark) => !mark.done).sort((a, b) => a.n - b.n);
 if (!marks.length) return '';
-const lines = ['以下是我在画布面板中的标注（共 ' + marks.length + ' 条），请按编号逐条处理：', ''];
+const lines = [t('以下是我在画布面板中的标注（共 {count} 条），请按编号逐条处理：', { count: marks.length }), ''];
 let currentFile = '';
 for (const mark of marks) {
 if (mark.path !== currentFile) {
@@ -2241,8 +2235,8 @@ h(
 'div',
 { className: 'dshcv-card' },
 glyph,
-h('div', { style: { flex: '1 1 auto', minWidth: 0 } }, '在画布面板中查看'),
-h('button', { type: 'button', className: 'dshcv-btn', onClick: () => selectPanel(PANEL_KEY) }, '打开'),
+h('div', { style: { flex: '1 1 auto', minWidth: 0 } }, t('在画布面板中查看')),
+h('button', { type: 'button', className: 'dshcv-btn', onClick: () => selectPanel(PANEL_KEY) }, t('打开')),
 ),
 );
 }
@@ -2258,7 +2252,7 @@ h(
 'div',
 { style: { flex: '1 1 auto', minWidth: 0 } },
 h('div', { className: 'dshcv-path' }, path),
-h('div', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } }, '已在画布面板中打开'),
+h('div', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } }, t('已在画布面板中打开')),
 ),
 h(
 'button',
@@ -2325,7 +2319,7 @@ setPickerRemember(next);
 if (next) writePickerPath(sessionId, state.path || '');
 };
 const segments = String(state.path || '').split('/').filter(Boolean);
-const crumbs = [h('button', { key: 'root', type: 'button', className: 'dshcv-chip', onClick: () => load('') }, '工作区')];
+const crumbs = [h('button', { key: 'root', type: 'button', className: 'dshcv-chip', onClick: () => load('') }, t('工作区'))];
 segments.forEach((segment, index) => {
 crumbs.push(h('span', { key: 'sep' + index, className: 'dshcv-msg' }, '/'));
 crumbs.push(
@@ -2347,7 +2341,7 @@ return h(
 h(
 'div',
 { className: 'dshcv-tools' },
-h('button', { type: 'button', className: 'dshcv-btn', onClick: onClose }, '返回'),
+h('button', { type: 'button', className: 'dshcv-btn', onClick: onClose }, t('返回')),
 h('span', { className: 'dshcv-crumbs' }, crumbs),
 h(
 'button',
@@ -2364,9 +2358,9 @@ t('记住路径'),
 h(
 'div',
 { className: 'dshcv-scroll', style: { padding: '6px 8px' } },
-state.status === 'loading' ? h('div', { className: 'dshcv-empty' }, '读取中…') : null,
+state.status === 'loading' ? h('div', { className: 'dshcv-empty' }, t('读取中…')) : null,
 state.status === 'failed' ? h('div', { className: 'dshcv-empty' }, state.error) : null,
-state.status === 'ready' && !state.entries.length ? h('div', { className: 'dshcv-empty' }, '空目录') : null,
+state.status === 'ready' && !state.entries.length ? h('div', { className: 'dshcv-empty' }, t('空目录')) : null,
 state.entries.map((entry) =>
 h(
 'button',
@@ -2740,12 +2734,8 @@ const size = await readFileSize(sessionId, path, signal);
 if (size !== null && size > limit) {
 throw new Error(
 kind === 'video'
-? '视频 ' +
-(size / MB).toFixed(1) +
-' MB，超过预览上限 ' +
-Math.round(limit / MB) +
-' MB；请先裁切，或用更低的码率重新导出。'
-: '文件 ' + (size / MB).toFixed(1) + ' MB，超过预览上限 ' + Math.round(limit / MB) + ' MB；请先转换或裁切后再看。',
+? t('视频 {size} MB，超过预览上限 {limit} MB；请先裁切，或用更低的码率重新导出。', { size: (size / MB).toFixed(1), limit: Math.round(limit / MB) })
+: t('文件 {size} MB，超过预览上限 {limit} MB；请先转换或裁切后再看。', { size: (size / MB).toFixed(1), limit: Math.round(limit / MB) }),
 );
 }
 return size;
@@ -2957,7 +2947,7 @@ h(
 h('span', null, props.title || t('差异')),
 h('span', { className: 'dshcv-msg' }, '+' + diff.added + ' / -' + diff.removed),
 h('span', { className: 'dshcv-spacer' }),
-h('button', { type: 'button', className: 'dshcv-btn', onClick: props.onClose }, '关闭'),
+h('button', { type: 'button', className: 'dshcv-btn', onClick: props.onClose }, t('关闭')),
 ),
 diff.rows.length
 ? h(
@@ -2974,7 +2964,7 @@ h('span', { className: 'dshcv-diftext' }, row.text || ' '),
 ),
 ),
 )
-: h('div', { className: 'dshcv-msg', style: { padding: '10px 12px' } }, '两边内容一致'),
+: h('div', { className: 'dshcv-msg', style: { padding: '10px 12px' } }, t('两边内容一致')),
 );
 };
 function TextDoc(props) {
@@ -3325,7 +3315,7 @@ after: source.slice(offset + block.length, offset + block.length + 24),
 };
 })();
 const number = addTextMark(doc.path, picked.startLine, picked.endLine, picked.quote, context);
-if (number) setMessage('已标注为 #' + number);
+if (number) setMessage(t('已标注为 #{number}', { number }));
 setPicked(null);
 try {
 window.getSelection().removeAllRanges();
@@ -3336,11 +3326,10 @@ const beginEdit = () => {
 const editable = (EDIT_LIMIT[fileKind(doc.path)] || 8) * MB;
 if (state.size && state.size > editable) {
 setMessage(
-'文件 ' +
-(state.size / MB).toFixed(1) +
-' MB，超过可编辑上限 ' +
-Math.round(editable / MB) +
-' MB；可以只读查看，需要修改请用外部编辑器。',
+t('文件 {size} MB，超过可编辑上限 {limit} MB；可以只读查看，需要修改请用外部编辑器。', {
+size: (state.size / MB).toFixed(1),
+limit: Math.round(editable / MB),
+}),
 );
 anchorRef.current = null;
 return;
@@ -3429,7 +3418,7 @@ try {
 const page = await readTextPages(sessionId, doc.path, undefined, pageBudget);
 setDiffState({ left: page.text || '', right: draft, title: t('磁盘内容 ← → 我的修改') });
 } catch (error) {
-setMessage('无法读取磁盘内容：' + errText(error));
+setMessage(t('无法读取磁盘内容：{error}', { error: errText(error) }));
 }
 };
 const reloadFromDisk = () => {
@@ -3450,13 +3439,13 @@ missing ? h('div', null, t('标签还指向旧位置；把它关掉即可，不�
 h(
 'div',
 { style: { display: 'flex', gap: 8, marginTop: 8, justifyContent: 'center' } },
-h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setReloadTick((value) => value + 1) }, '重试'),
-h('button', { type: 'button', className: 'dshcv-btn', onClick: () => closeDoc(doc.id) }, '关闭标签'),
+h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setReloadTick((value) => value + 1) }, t('重试')),
+h('button', { type: 'button', className: 'dshcv-btn', onClick: () => closeDoc(doc.id) }, t('关闭标签')),
 ),
 );
 }
 if (state.status !== 'ready') {
-return h('div', { className: 'dshcv-empty' }, h('div', null, state.status === 'loading' ? '读取中…' : state.error || '……'));
+return h('div', { className: 'dshcv-empty' }, h('div', null, state.status === 'loading' ? t('读取中…') : state.error || '……'));
 }
 const toolbar = h(
 'div',
@@ -3559,21 +3548,21 @@ message ? h('span', { className: 'dshcv-msg' }, message) : null,
 editing
 ? h(
 'button',
-{ type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: '回到上一个快照', onClick: undoDraft },
+{ type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: t('回到上一个快照'), onClick: undoDraft },
 t('撤销'),
 )
 : null,
 editing && draft !== baseline
 ? h(
 'button',
-{ type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: '丢弃修改，恢复打开时的内容', onClick: () => setDraft(baseline) },
+{ type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: t('丢弃修改，恢复打开时的内容'), onClick: () => setDraft(baseline) },
 t('回滚'),
 )
 : null,
 editing
 ? h(
 'button',
-{ type: 'button', className: 'dshcv-btn dshcv-opt', 'data-kind': 'quiet', title: '与打开时的内容逐行对比', onClick: compareWithBaseline },
+{ type: 'button', className: 'dshcv-btn dshcv-opt', 'data-kind': 'quiet', title: t('与打开时的内容逐行对比'), onClick: compareWithBaseline },
 t('对比'),
 )
 : null,
@@ -3596,11 +3585,11 @@ h(
 h(
 'span',
 null,
-'文件已被外部修改' + (conflict.size ? '（磁盘上 ' + conflict.size.toLocaleString() + ' 字节）' : '') + '，直接保存会覆盖对方的改动。',
+t('文件已被外部修改{size}，直接保存会覆盖对方的改动。', { size: conflict.size ? t('（磁盘上 {bytes} 字节）', { bytes: conflict.size.toLocaleString() }) : '' }),
 ),
 h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'primary', disabled: saving, onClick: () => save(true) }, '仍然覆盖'),
-h('button', { type: 'button', className: 'dshcv-btn', onClick: compareWithDisk }, '查看差异'),
-h('button', { type: 'button', className: 'dshcv-btn', onClick: reloadFromDisk }, '放弃我的修改并重读'),
+h('button', { type: 'button', className: 'dshcv-btn', onClick: compareWithDisk }, t('查看差异')),
+h('button', { type: 'button', className: 'dshcv-btn', onClick: reloadFromDisk }, t('放弃我的修改并重读')),
 ),
 )
 : toolbar;
@@ -3615,7 +3604,7 @@ style: { top: picked.top, left: picked.left },
 onMouseDown: (event) => event.preventDefault(),
 onClick: commit,
 },
-'标记 ' + (picked.startLine === picked.endLine ? '第 ' + picked.startLine + ' 行' : '第 ' + picked.startLine + '-' + picked.endLine + ' 行'),
+t('标记 {range}', { range: picked.startLine === picked.endLine ? t('第 {line} 行', { line: picked.startLine }) : t('第 {from}-{to} 行', { from: picked.startLine, to: picked.endLine }) }),
 )
 : null;
 if (diffState) {
@@ -3739,7 +3728,7 @@ return;
 fallback();
 flash(label || t('已复制'));
 };
-const copyMark = (mark) => copyText(markToBlock(mark), '已复制第 ' + mark.n + ' 条');
+const copyMark = (mark) => copyText(markToBlock(mark), t('已复制第 {n} 条', { n: mark.n }));
 const defaultTemplates = () => [t('这段太啰嗦，请精简'), t('改成主动语态'), t('术语前后不一致，请统一'), t('补上异常分支')];
 const loadTemplates = () => {
 try {
@@ -3869,9 +3858,9 @@ onClick: () => toggleDone(mark.id),
 mark.done ? '✓' : String(mark.n),
 ),
 markStale(mark)
-? h('span', { className: 'dshcv-stale', title: '文件已改动，这条标注的位置可能已偏移' }, '⚠')
+? h('span', { className: 'dshcv-stale', title: t('文件已改动，这条标注的位置可能已偏移') }, '⚠')
 : mark.relocated
-? h('span', { className: 'dshcv-stale', title: '文件改动后已按上下文重新定位' }, '↻')
+? h('span', { className: 'dshcv-stale', title: t('文件改动后已按上下文重新定位') }, '↻')
 : null,
 h(
 'div',
@@ -4042,7 +4031,7 @@ className: 'dshcv-chip',
 'aria-pressed': railScope.mode === 'all' ? 'true' : 'false',
 onClick: () => setRailScope('all'),
 },
-'全部 ' + store.marks.length,
+t('全部 {count}', { count: store.marks.length }),
 ),
 activePath
 ? h(
@@ -4083,7 +4072,7 @@ showGroupHeaders
 'div',
 { className: 'dshcv-railgroup', title: group.path },
 h('span', { key: 'path', className: 'dshcv-mpath' }, shortenPath(group.path, 40)),
-' · ' + group.marks.length + ' 条',
+t(' · {count} 条', { count: group.marks.length }),
 )
 : null,
 group.marks.map((mark) => renderMark(mark)),
@@ -4306,7 +4295,7 @@ return h(
 { className: 'dshcv-tools' },
 h(
 'button',
-{ type: 'button', className: 'dshcv-btn', title: '暂停 / 继续（Alt+S）', onClick: anim.paused ? onResume : onPause },
+{ type: 'button', className: 'dshcv-btn', title: t('暂停 / 继续（Alt+S）'), onClick: anim.paused ? onResume : onPause },
 anim.paused ? t('继续') : t('暂停'),
 ),
 anim.paused
@@ -4322,16 +4311,16 @@ onChange: (event) => onSeek(clamp(Number(event.target.value))),
 : null,
 h(
 'span',
-{ className: 'dshcv-msg', title: anim.paused ? '定格中：悬停任意元素 0.5 秒，其余元素淡化' : 'Alt+S 暂停 / 继续' },
+{ className: 'dshcv-msg', title: anim.paused ? t('定格中：悬停任意元素 0.5 秒，其余元素淡化') : t('Alt+S 暂停 / 继续') },
 anim.paused
-? Math.round(current) + ' ms / ' + Math.round(span) + ' ms' + (anim.raf ? ' · JS 帧 ' + anim.raf : '')
+? t('{current} ms / {span} ms{raf}', { current: Math.round(current), span: Math.round(span), raf: anim.raf ? t(' · JS 帧 {raf}', { raf: anim.raf }) : '' })
 : anim.count || anim.raf
-? (anim.count || 0) + ' 个动画' + (anim.raf ? ' · JS 帧 ' + anim.raf : '')
+? t('{count} 个动画{raf}', { count: anim.count || 0, raf: anim.raf ? t(' · JS 帧 {raf}', { raf: anim.raf }) : '' })
 : t('无动画'),
 ),
 injectScriptAllowed()
 ? null
-: h('span', { className: 'dshcv-msg', title: '按 ? 打开帮助可重新开启' }, '标注脚本已禁用'),
+: h('span', { className: 'dshcv-msg', title: t('按 ? 打开帮助可重新开启') }, t('标注脚本已禁用')),
 anim.paused
 ? h(
 'button',
@@ -4473,10 +4462,10 @@ frame.src = 'about:blank';
 };
 }, [state.status, state.url]);
 if (state.status === 'failed') {
-return h('div', { className: 'dshcv-empty' }, h('div', null, '无法预览该 HTML'), h('div', null, state.error));
+return h('div', { className: 'dshcv-empty' }, h('div', null, t('无法预览该 HTML')), h('div', null, state.error));
 }
 if (state.status !== 'ready') {
-return h('div', { className: 'dshcv-empty' }, h('div', null, state.status === 'loading' ? '渲染中…' : state.error || '……'));
+return h('div', { className: 'dshcv-empty' }, h('div', null, state.status === 'loading' ? t('渲染中…') : state.error || '……'));
 }
 return h(
 'div',
@@ -4667,10 +4656,10 @@ setPicker((now) => (now === 'waiting' ? 'missing' : now));
 return () => clearTimeout(timer);
 }, [state.status]);
 if (state.status === 'failed') {
-return h('div', { className: 'dshcv-empty' }, h('div', null, '无法预览该 SVG'), h('div', null, state.error));
+return h('div', { className: 'dshcv-empty' }, h('div', null, t('无法预览该 SVG')), h('div', null, state.error));
 }
 if (state.status !== 'ready') {
-return h('div', { className: 'dshcv-empty' }, h('div', null, state.status === 'loading' ? '解析中…' : '……'));
+return h('div', { className: 'dshcv-empty' }, h('div', null, state.status === 'loading' ? t('解析中…') : '……'));
 }
 return h(
 'div',
@@ -4740,7 +4729,7 @@ const extraLength = view.getUint16(entry.offset + 28, true);
 const dataStart = entry.offset + 30 + nameLength + extraLength;
 const data = bytes.subarray(dataStart, dataStart + entry.compressed);
 if (entry.method === 0) return data;
-if (typeof DecompressionStream !== 'function') throw new Error('当前运行时不支持解压 zip');
+if (typeof DecompressionStream !== 'function') throw new Error(t('当前运行时不支持解压 zip'));
 const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
 return new Uint8Array(await new Response(stream).arrayBuffer());
 };
@@ -4811,7 +4800,7 @@ cells[at] = value;
 }
 rows.push(cells);
 }
-sheets.push({ name: sheetNames[index] || '工作表 ' + (index + 1), rows });
+sheets.push({ name: sheetNames[index] || t('工作表 {index}', { index: index + 1 }), rows });
 }
 return sheets;
 };
@@ -4900,7 +4889,7 @@ row[column] || '',
 ),
 ),
 ),
-rows.length > body.length ? h('div', { className: 'dshcv-tcaption' }, '仅显示前 ' + body.length + ' 行') : null,
+rows.length > body.length ? h('div', { className: 'dshcv-tcaption' }, t('仅显示前 {count} 行', { count: body.length })) : null,
 );
 }
 function OfficeDoc(props) {
@@ -4945,7 +4934,7 @@ const zip = await openZip(bytes);
 if (extension === 'docx') {
 const paragraphs = docxToParagraphs(await zip.text('word/document.xml'));
 if (cancelled) return;
-setState({ status: 'ready', error: '', tables: [], slides: [], paragraphs, note: paragraphs.length + ' 段' });
+setState({ status: 'ready', error: '', tables: [], slides: [], paragraphs, note: t('{count} 段', { count: paragraphs.length }) });
 return;
 }
 if (extension === 'pptx') {
@@ -4956,12 +4945,12 @@ const lines = Array.from(xml.getElementsByTagName('a:t')).map(xmlText).filter(Bo
 slides.push({ title: lines[0] || '', lines });
 }
 if (cancelled) return;
-setState({ status: 'ready', error: '', tables: [], slides, paragraphs: [], note: slides.length + ' 页' });
+setState({ status: 'ready', error: '', tables: [], slides, paragraphs: [], note: t('{count} 页', { count: slides.length }) });
 return;
 }
 const tables = await xlsxToSheets(zip);
 if (cancelled) return;
-setState({ status: 'ready', error: '', tables, slides: [], paragraphs: [], note: tables.length + ' 个工作表' });
+setState({ status: 'ready', error: '', tables, slides: [], paragraphs: [], note: t('{count} 个工作表', { count: tables.length }) });
 })
 .catch((error) => {
 if (cancelled) return;
@@ -4973,10 +4962,10 @@ controller.abort();
 };
 }, [doc.path, sessionId]);
 if (state.status === 'failed') {
-return h('div', { className: 'dshcv-empty' }, h('div', null, '无法预览该文档'), h('div', null, state.error));
+return h('div', { className: 'dshcv-empty' }, h('div', null, t('无法预览该文档')), h('div', null, state.error));
 }
 if (state.status !== 'ready') {
-return h('div', { className: 'dshcv-empty' }, h('div', null, '解析文档…'));
+return h('div', { className: 'dshcv-empty' }, h('div', null, t('解析文档…')));
 }
 const body = [];
 if (state.paragraphs.length) {
@@ -5050,12 +5039,12 @@ onClick: () =>
 addMark({
 kind: 'spot',
 path: doc.path,
-label: '第 ' + (index + 1) + ' 页',
+label: t('第 {page} 页', { page: index + 1 }),
 quote: (slide.title || slide.lines[0] || '').slice(0, 200),
 slide: index,
 }),
 },
-h('div', { className: 'dshcv-slidehead' }, '第 ' + (index + 1) + ' 页' + (slide.title ? ' · ' + slide.title : '')),
+h('div', { className: 'dshcv-slidehead' }, t('第 {page} 页{title}', { page: index + 1, title: slide.title ? ' · ' + slide.title : '' })),
 slide.lines.map((line, lineIndex) => h('p', { key: 'l' + lineIndex }, line)),
 ),
 );
@@ -5063,7 +5052,7 @@ slide.lines.map((line, lineIndex) => h('p', { key: 'l' + lineIndex }, line)),
 return h(
 'div',
 { className: 'dshcv-docwrap', ref: officeScrollRef },
-h('div', { className: 'dshcv-tools' }, h('span', { className: 'dshcv-msg' }, state.note || '已解析')),
+h('div', { className: 'dshcv-tools' }, h('span', { className: 'dshcv-msg' }, state.note || t('已解析'))),
 ...body,
 );
 }
@@ -5090,14 +5079,14 @@ cancelled = true;
 controller.abort();
 };
 }, [doc.path, sessionId]);
-if (state.status === 'failed') return h('div', { className: 'dshcv-empty' }, h('div', null, '无法读取表格'), h('div', null, state.error));
-if (state.status !== 'ready') return h('div', { className: 'dshcv-empty' }, h('div', null, '读取中…'));
+if (state.status === 'failed') return h('div', { className: 'dshcv-empty' }, h('div', null, t('无法读取表格')), h('div', null, state.error));
+if (state.status !== 'ready') return h('div', { className: 'dshcv-empty' }, h('div', null, t('读取中…')));
 return h(
 'div',
 { className: 'dshcv-docwrap' },
 h(DataTable, {
 rows: state.rows,
-caption: state.rows.length + ' 行',
+caption: t('{count} 行', { count: state.rows.length }),
 spot: hoverSpot && hoverSpot.kind === 'spot' && hoverSpot.sheet === undefined ? hoverSpot : null,
 onPick: (rowIndex, column, value) =>
 addMark({
@@ -5396,6 +5385,212 @@ Object.assign(CANVAS_DICTS.en, {
 "PLY 缺少 format 行": "PLY is missing its format line",
 "PLY 头部缺失（找不到 end_header）": "PLY header missing (no end_header)",
 "WebGL 调用出错，画面可能不完整；按 ? 打开帮助可查看渲染计数": "WebGL call failed; the view may be incomplete. Press ? for help and render counters",
+"{action}失败：请求没有到达本机服务（{origin}）。请确认 DSH 仍在运行，然后刷新页面重试。": "{action} failed: the request did not reach the local service ({origin}). Make sure DSH is still running, then reload the page.",
+"{action}失败：{message}": "{action} failed: {message}",
+"本地状态过大（{kb} KB），已跳过加载以免卡顿。原有数据未被删除，请先导出或清理后再打开面板。": "Local state is too large ({kb} KB); loading was skipped to keep the panel responsive. Nothing was deleted — export or clear some data, then reopen the panel.",
+"打开的文档较多（{count} 个），可能影响性能；可关闭部分标签。": "Many documents are open ({count}); this may slow things down — close a few tabs.",
+"标注数量已超过上限（{count}/{max}），仍全部保留，但不会再新增。": "More annotations than the limit ({count}/{max}); all were kept, but new ones will not be added.",
+"标注数量已达上限（{max}），本次没有新增。请先导出或清理一部分。": "Annotation limit reached ({max}); nothing was added. Export or clear some first.",
+"已打开 {count} 个文档，达到同时预览上限（{limit}）。请先关闭一些再打开新文件。": "{count} documents are open, reaching the simultaneous preview limit ({limit}). Close some before opening another file.",
+"已打开 {count} 个文档，占用较多内存；建议关闭不用的标签。": "{count} documents are open and using a lot of memory; close the tabs you do not need.",
+"中部": "Middle",
+"{anchor} · 距左 {left}%、距上 {top}% · {width}% × {height}%": "{anchor} · {left}% from left, {top}% from top · {width}% × {height}%",
+"第 {line} 行": "Line {line}",
+"第 {from}-{to} 行": "Lines {from}-{to}",
+"第 {index} 段": "Paragraph {index}",
+"元素 `{selector}`": "Element `{selector}`",
+"图层 `{selector}`": "Layer `{selector}`",
+"第 {page} 页 · 引用文字（{lines} 行）": "Page {page} · quoted text ({lines} lines)",
+"第 {page} 页 · {where}": "Page {page} · {where}",
+"区域 ({rect})": "Region ({rect})",
+"顶点 {points}": "Vertex {points}",
+"法线 {normal}": "Normal {normal}",
+"面积 {area}": "Area {area}",
+"位于模型 {place}": "On model {place}",
+"该模型共 {count} 个三角面": "This model has {count} triangles",
+"以下是我在画布面板中的标注（共 {count} 条），请按编号逐条处理：": "These are my annotations from the canvas panel ({count}); please handle them by number:",
+"视频 {size} MB，超过预览上限 {limit} MB；请先裁切，或用更低的码率重新导出。": "Video {size} MB, over the preview limit of {limit} MB; trim it or re-export at a lower bitrate.",
+"文件 {size} MB，超过预览上限 {limit} MB；请先转换或裁切后再看。": "File {size} MB, over the preview limit of {limit} MB; convert or trim it first.",
+"已标注为 #{number}": "Marked as #{number}",
+"文件 {size} MB，超过可编辑上限 {limit} MB；可以只读查看，需要修改请用外部编辑器。": "File {size} MB, over the editable limit of {limit} MB; view it read-only, or edit it in an external editor.",
+"无法读取磁盘内容：{error}": "Could not read the file from disk: {error}",
+"文件已被外部修改{size}，直接保存会覆盖对方的改动。": "The file changed outside the panel{size}; saving now would overwrite the other change.",
+"（磁盘上 {bytes} 字节）": " ({bytes} bytes on disk)",
+"标记 {range}": "Mark {range}",
+"已复制第 {n} 条": "Copied annotation {n}",
+"全部 {count}": "All {count}",
+" · {count} 条": " · {count} items",
+"{current} ms / {span} ms{raf}": "{current} ms / {span} ms{raf}",
+" · JS 帧 {raf}": " · JS frame {raf}",
+"{count} 个动画{raf}": "{count} animations{raf}",
+"当前运行时不支持解压 zip": "This runtime cannot unzip files",
+"工作表 {index}": "Sheet {index}",
+"{count} 段": "{count} paragraphs",
+"{count} 页": "{count} pages",
+"{count} 个工作表": "{count} sheets",
+"第 {page} 页": "Page {page}",
+"{count} 行": "{count} rows",
+"没有找到「{term}」": "No matches for \"{term}\"",
+"第 {page} 页区域": "Page {page} region",
+"{count} 处 · 第 {index} 处": "{count} hits · {index}",
+"已回退到系统阅读器：{reason}": "Fell back to the system reader: {reason}",
+"文件已读取（{kb} KB），可用系统阅读器打开：": "File read ({kb} KB); open it with the system reader:",
+"{kb} KB · {pages}": "{kb} KB · {pages}",
+"共 {pages} 页": "{pages} pages",
+"拖出一块区域即可标注；框选期间滚轮不可用，再点一次按钮退出": "Drag a region to annotate; the wheel is disabled while selecting — press the button again to stop",
+"（当前页 {page}，该标注在第 {hover} 页）": " (current page {page}; that annotation is on page {hover})",
+"不是有效的 PSD 文件": "Not a valid PSD file",
+"仅支持 8 位/通道的 PSD（当前 {depth} 位）": "Only 8-bit-per-channel PSD is supported (this one is {depth} bit)",
+"仅支持 RGB / 灰度 PSD（当前色彩模式 {mode}）": "Only RGB / grayscale PSD is supported (this one is colour mode {mode})",
+"PSD 尺寸 {width}×{height} 过大（超过 4000 万像素），请先缩小后再导出": "PSD is {width}×{height} — over 40 megapixels; scale it down before exporting",
+"不支持的 PSD 压缩方式：{mode}": "Unsupported PSD compression: {mode}",
+"{width} × {height} · 合成图 · {channels} 通道": "{width} × {height} · composite · {channels} channels",
+"{count} 个图层/文本": "{count} layers/text",
+"像素 ({x}, {y})": "Pixel ({x}, {y})",
+"未知的 PLY 编码：{format}": "Unknown PLY encoding: {format}",
+"未知的 PLY 属性类型：{type}": "Unknown PLY property type: {type}",
+"距离 {value}": "Distance {value}",
+"夹角 {value}°": "Angle {value}°",
+"{count} 个三角形": "{count} triangles",
+"（已抽稀，原 {raw}{truncated}）": " (decimated, {raw} originally{truncated})",
+"（缓存）": " (cached)",
+" · 封闭性分析中": " · analysing watertightness",
+"包围盒尺寸 / 表面积 / 体积 / 封闭性": "Bounding box / surface area / volume / watertightness",
+"尺寸 {size} · 面积 {area} · 体积 {volume}{closed} · 顶点 {vertices}": "Size {size} · area {area} · volume {volume}{closed} · vertices {vertices}",
+" · 封闭性未分析": " · watertightness not analysed",
+" · 封闭": " · watertight",
+" · 有破面": " · has holes",
+"三角面 #{triangle}{faces}": "Triangle #{triangle}{faces}",
+"（共 {count} 面）": " ({count} faces)",
+"模型 {size}，超过预览上限 {limit}（约 {triangles} 个三角形）。请先简化或分块导出后再打开。": "Model {size}, over the preview limit of {limit} (about {triangles} triangles). Simplify or split the export first.",
+"{entities} 个实体 · {shapes} 个可绘制元素": "{entities} entities · {shapes} drawable elements",
+"{extension} 需要专业内核，暂不支持预览": "{extension} needs a proprietary engine; preview is not supported",
+"图片分辨率为 {pixels} 百万像素，超过预览上限（{limit} 百万像素）。可用图片编辑器缩小后查看。": "The image is {pixels} megapixels, over the preview limit ({limit} megapixels). Scale it down in an image editor.",
+"已复制 {width} × {height} 的图像": "Copied a {width} × {height} image",
+"已保存 {width} × {height} 的裁剪": "Saved a {width} × {height} crop",
+"保存失败：{error}": "Save failed: {error}",
+"无法冻结动图：{error}": "Could not freeze the animation: {error}",
+"已复制 {value}": "Copied {value}",
+"已标注 {from}–{to}": "Marked {from}–{to}",
+".{ext} 这类格式需要先转成 mp4，或用系统播放器打开。": ".{ext} must be converted to mp4 first, or opened with the system player.",
+"标注区域 {time}": "Region at {time}",
+"超出片长：最长 {time}": "Beyond the clip: the longest is {time}",
+"跳转到 {time}": "Jump to {time}",
+"窗口 {from}–{to}（{scale}）· Alt+滚轮 继续缩放或收回": "Window {from}–{to} ({scale}) · Alt+wheel to zoom further or reset",
+"插入入点（{time}）": "Insert in-point ({time})",
+"插入出点（{time}）": "Insert out-point ({time})",
+"已填入输入框": "Inserted into the composer",
+"已复制到剪贴板": "Copied to the clipboard",
+"发送失败": "Sending failed",
+"没有可发送的标注": "No annotations to send",
+"发送标注 ({count})": "Send annotations ({count})",
+"{state}悬停跟随": "{state} hover highlight",
+"已处理 {count} 条不参与发送": "{count} done — not sent",
+"把两个窗格的标注一起发送（其中 {count} 条来自另一窗格）": "Send both panes' annotations (including {count} from the other pane)",
+"另有 {count} 条在另一侧": "{count} more on the other side",
+"已导入 {added} 条{updated}": "Imported {added}{updated}",
+"，更新 {count} 条": ", updated {count}",
+"改为左右并排": "Switch to side-by-side",
+"改为上下并排": "Switch to stacked",
+"帮助 · 设置": "Help · settings",
+"帮助 · 快捷键": "Help · shortcuts",
+"模型产出新文件时切到画布并选中它；关闭后提示词也会改为不主动打开。同一开关也出现在插件配置里{memory}": "New deliverables switch to the canvas and get selected; turning this off also stops the prompt from asking for it. The same switch is in the plugin settings{memory}",
+"（当前配置不可写，仅本次运行有效）": " (settings are read-only, so this lasts for this run)",
+"回到上一个快照": "Back to the previous snapshot",
+"丢弃修改，恢复打开时的内容": "Discard changes and restore the opened version",
+"与打开时的内容逐行对比": "Compare line by line with the opened version",
+"文件已改动，这条标注的位置可能已偏移": "The file changed; this annotation may have shifted",
+"文件改动后已按上下文重新定位": "Re-anchored by context after the file changed",
+"暂停 / 继续（Alt+S）": "Pause / resume (Alt+S)",
+"定格中：悬停任意元素 0.5 秒，其余元素淡化": "Frozen: hover any element for 0.5 s to dim the rest",
+"Alt+S 暂停 / 继续": "Alt+S pause / resume",
+"按 ? 打开帮助可重新开启": "Press ? for help to turn it back on",
+"标注脚本已禁用": "Picker script disabled",
+"缩小（Ctrl+滚轮）": "Zoom out (Ctrl+wheel)",
+"放大（Ctrl+滚轮）": "Zoom in (Ctrl+wheel)",
+"测量模式": "Measurement mode",
+"数值来自点击位置的世界坐标": "Values are world coordinates at the clicked point",
+"按法线方向着色": "Colour by normal",
+"法线": "Normals",
+"远近雾化": "Distance fog",
+"雾": "Fog",
+"显示世界坐标轴": "Show the world axes",
+"坐标轴": "Axes",
+"三角形数 · 线顶点数（调试）": "Triangles · line vertices (debug)",
+"面数超过 40 万时不生成描边，切到线框仍会显示全部边": "Above 400k faces no outline is generated; wireframe still shows every edge",
+"描边已省略": "Outline skipped",
+"后退一帧（←）": "Previous frame (←)",
+"前进一帧（→）": "Next frame (→)",
+"播放速度": "Playback speed",
+"入点 {time}": "In-point {time}",
+"出点 {time}": "Out-point {time}",
+"导出标注为 JSON": "Export annotations as JSON",
+"已打开 {count} 个交付物": "{count} deliverables open",
+"已打开的交付物": "Open deliverables",
+"在第二窗格": "In the second pane",
+"关闭 {name}": "Close {name}",
+"拖动调整宽度": "Drag to resize",
+"帮助：设置": "Help: settings",
+"帮助：快捷键": "Help: shortcuts",
+"帮助内容": "Help content",
+"   意见：{note}": "   Note: {note}",
+"在画布面板中查看": "View in the canvas panel",
+"已在画布面板中打开": "Already open in the canvas panel",
+"工作区": "Workspace",
+"返回": "Back",
+"读取中…": "Loading…",
+"空目录": "Empty folder",
+"两边内容一致": "Both sides are identical",
+"重试": "Retry",
+"关闭标签": "Close tab",
+"查看差异": "View diff",
+"放弃我的修改并重读": "Discard my edits and reload",
+"无法预览该 HTML": "Cannot preview this HTML",
+"渲染中…": "Rendering…",
+"无法预览该 SVG": "Cannot preview this SVG",
+"解析中…": "Parsing…",
+"仅显示前 {count} 行": "Showing the first {count} rows",
+"无法预览该文档": "Cannot preview this document",
+"解析文档…": "Parsing document…",
+"第 {page} 页{title}": "Page {page}{title}",
+"已解析": "Parsed",
+"无法读取表格": "Cannot read the table",
+"无法渲染该 PDF": "Cannot render this PDF",
+"第 {current} / {pages} 页": "Page {current} / {pages}",
+"搜索中…": "Searching…",
+"搜索": "Search",
+"上一个": "Previous",
+"下一个": "Next",
+"该 PDF 已加密，请输入打开密码": "This PDF is encrypted; enter the password to open it",
+"拖出一块区域即可标注；坐标按页面计算": "Drag a region to annotate; coordinates are page-based",
+"无法读取 PDF": "Cannot read the PDF",
+"无法预览该设计文件": "Cannot preview this design file",
+"解析设计文件…": "Parsing the design file…",
+"没有解析到图层或文本": "No layers or text parsed",
+"无法预览该模型": "Cannot preview this model",
+"解析模型…": "Parsing the model…",
+"左键旋转 · 右键/Shift 拖动平移 · 滚轮缩放 · 双击居中 · 1-5 前/后/右/左/顶 · 6 底 · 7 等轴测 · F 复位": "Left drag to orbit · right drag / Shift-drag to pan · wheel to zoom · double-click to centre · 1-5 front/back/right/left/top · 6 bottom · 7 isometric · F reset",
+"无法读取该图纸": "Cannot read this drawing",
+"解析图纸…": "Parsing the drawing…",
+"适应窗口": "Fit window",
+"放大": "Zoom in",
+"缩小": "Zoom out",
+"拖动平移 · 滚轮朝光标缩放 · 双击适应窗口": "Drag to pan · wheel zooms at the pointer · double-click to fit",
+"无法读取图片": "Cannot read the image",
+"框选中…": "Selecting…",
+"框选区域": "Select region",
+"适应": "Fit",
+"Shift 悬停取样": "Shift-hover to sample",
+"{count} 个 SVG 图层": "{count} SVG layers",
+"画布渲染出错，已隔离，界面其余部分不受影响": "The canvas hit an error and was isolated; the rest of the panel still works",
+"加载中…": "Loading…",
+"此窗口不支持嵌入对话": "This window cannot embed the conversation",
+"未打开交付物": "No deliverable open",
+"画布 · 还没有打开交付物": "Canvas · no deliverable open yet",
+"支持": "Supported",
+"对话加载中…": "Loading the conversation…",
+"开": "On",
+"关": "Off",
 });
 let pdfjsPromise = null;
 const VENDOR_PREFIX = '/dsh-canvas/vendor/pdfjs/';
@@ -6073,7 +6268,7 @@ return h(
 {
 type: 'button',
 className: 'dshcv-pdfthumb' + (current ? ' dshcv-pdfthumb-on' : ''),
-title: '第 ' + pageNumber + ' 页',
+title: t('第 {page} 页', { page: pageNumber }),
 onClick: () => onPick(pageNumber),
 },
 h('canvas', { ref: canvasRef }),
@@ -6392,7 +6587,7 @@ if (!found.length) {
 setSearchNote(
 textChars === 0
 ? t('这个 PDF 没有可搜索的文本层（可能是扫描件），需要 OCR 才能检索')
-: "没有找到「" + term + "」",
+: t('没有找到「{term}」', { term }),
 );
 } else {
 setSearchNote("");
@@ -6426,7 +6621,7 @@ path: doc.path,
 page: pageNumber,
 norm: true,
 rect: rect.map((value) => Math.round(value * 10000) / 10000),
-quote: '第 ' + pageNumber + ' 页区域',
+quote: t('第 {page} 页区域', { page: pageNumber }),
 });
 };
 const onSelect = (pageNumber, rect, bands, text) => {
@@ -6447,7 +6642,7 @@ quote: selection.text,
 setSelection(null);
 };
 if (state.status === 'failed') {
-return h('div', { className: 'dshcv-empty' }, h('div', null, '无法渲染该 PDF'), h('div', null, state.error));
+return h('div', { className: 'dshcv-empty' }, h('div', null, t('无法渲染该 PDF')), h('div', null, state.error));
 }
 const pages = state.pages || 0;
 const pdf = docRef.current;
@@ -6463,9 +6658,9 @@ return h(
 h(
 'div',
 { className: 'dshcv-tools' },
-h('span', { className: 'dshcv-msg' }, '第 ' + current + ' / ' + (pages || '…') + ' 页'),
-h('button', { type: 'button', className: 'dshcv-btn', title: '缩小（Ctrl+滚轮）', onClick: () => setZoom((z) => Math.max(0.4, Math.round((z - 0.1) * 100) / 100)) }, '−'),
-h('button', { type: 'button', className: 'dshcv-btn', title: '放大（Ctrl+滚轮）', onClick: () => setZoom((z) => Math.min(4, Math.round((z + 0.1) * 100) / 100)) }, '+'),
+h('span', { className: 'dshcv-msg' }, t('第 {current} / {pages} 页', { current, pages: pages || '…' })),
+h('button', { type: 'button', className: 'dshcv-btn', title: t('缩小（Ctrl+滚轮）'), onClick: () => setZoom((z) => Math.max(0.4, Math.round((z - 0.1) * 100) / 100)) }, '−'),
+h('button', { type: 'button', className: 'dshcv-btn', title: t('放大（Ctrl+滚轮）'), onClick: () => setZoom((z) => Math.min(4, Math.round((z + 0.1) * 100) / 100)) }, '+'),
 h('input', {
 type: 'search',
 className: 'dshcv-searchinput',
@@ -6486,14 +6681,14 @@ search();
 },
 style: { width: '150px' },
 }),
-h('button', { type: 'button', className: 'dshcv-btn', disabled: searching, onClick: search }, searching ? '搜索中…' : '搜索'),
+h('button', { type: 'button', className: 'dshcv-btn', disabled: searching, onClick: search }, searching ? t('搜索中…') : t('搜索')),
 hits.length
 ? h(
 'span',
 { className: 'dshcv-msg' },
-hits.length + ' 处 · 第 ' + (hitIndex + 1) + ' 处',
-h('button', { type: 'button', className: 'dshcv-btn', onClick: () => gotoHit(hitIndex - 1) }, '上一个'),
-h('button', { type: 'button', className: 'dshcv-btn', onClick: () => gotoHit(hitIndex + 1) }, '下一个'),
+t('{count} 处 · 第 {index} 处', { count: hits.length, index: hitIndex + 1 }),
+h('button', { type: 'button', className: 'dshcv-btn', onClick: () => gotoHit(hitIndex - 1) }, t('上一个')),
+h('button', { type: 'button', className: 'dshcv-btn', onClick: () => gotoHit(hitIndex + 1) }, t('下一个')),
 )
 : null,
 h(
@@ -6503,7 +6698,7 @@ type: 'button',
 className: 'dshcv-btn',
 'data-kind': 'primary',
 onClick: () =>
-addMark({ kind: 'spot', path: doc.path, label: '第 ' + current + ' 页', quote: '', page: current }),
+addMark({ kind: 'spot', path: doc.path, label: t('第 {page} 页', { page: current }), quote: '', page: current }),
 },
 t('标记此页'),
 ),
@@ -6538,7 +6733,7 @@ unlock
 ? h(
 'div',
 { className: 'dshcv-pdfunlock' },
-h('div', { className: 'dshcv-pdfunlocktitle' }, '该 PDF 已加密，请输入打开密码'),
+h('div', { className: 'dshcv-pdfunlocktitle' }, t('该 PDF 已加密，请输入打开密码')),
 h('input', {
 type: 'password',
 className: 'dshcv-searchinput',
@@ -6609,12 +6804,12 @@ hoverMark && Number(hoverMark.page) === pageNumber && Array.isArray(hoverMark.re
 : null,
 });
 })
-: h('div', { className: 'dshcv-empty' }, h('div', null, '读取中…')),
+: h('div', { className: 'dshcv-empty' }, h('div', null, t('读取中…'))),
 ),
 ),
 ),
 markMode
-? h('div', { className: 'dshcv-msg', style: { paddingTop: 4 } }, '拖出一块区域即可标注；坐标按页面计算')
+? h('div', { className: 'dshcv-msg', style: { paddingTop: 4 } }, t('拖出一块区域即可标注；坐标按页面计算'))
 : null,
 );
 }
@@ -6624,7 +6819,7 @@ if (fallback) {
 return h(
 'div',
 { className: 'dshcv-docwrap', style: { minHeight: 0 } },
-h('div', { className: 'dshcv-msg', style: { padding: '4px 2px 8px' } }, '已回退到系统阅读器：' + fallback),
+h('div', { className: 'dshcv-msg', style: { padding: '4px 2px 8px' } }, t('已回退到系统阅读器：{reason}', { reason: fallback })),
 h(EmbeddedPdfDoc, props),
 );
 }
@@ -6703,7 +6898,7 @@ Math.round(y * 10000) / 10000,
 Math.round(w * 10000) / 10000,
 Math.round(h * 10000) / 10000,
 ],
-quote: '第 ' + page + ' 页区域',
+quote: t('第 {page} 页区域', { page }),
 });
 };
 React.useEffect(() => {
@@ -6736,14 +6931,14 @@ controller.abort();
 if (objectUrl) revokeObjectUrl(objectUrl);
 };
 }, [doc.path, sessionId]);
-if (state.status === 'failed') return h('div', { className: 'dshcv-empty' }, h('div', null, '无法读取 PDF'), h('div', null, state.error));
-if (state.status !== 'ready') return h('div', { className: 'dshcv-empty' }, h('div', null, '读取中…'));
+if (state.status === 'failed') return h('div', { className: 'dshcv-empty' }, h('div', null, t('无法读取 PDF')), h('div', null, state.error));
+if (state.status !== 'ready') return h('div', { className: 'dshcv-empty' }, h('div', null, t('读取中…')));
 if (navigator.pdfViewerEnabled === false) {
 return h(
 'div',
 { className: 'dshcv-empty' },
 h('div', null, t('当前运行时不支持内置 PDF 预览')),
-h('div', null, '文件已读取（' + Math.round(state.size / 1024) + ' KB），可用系统阅读器打开：'),
+h('div', null, t('文件已读取（{kb} KB），可用系统阅读器打开：', { kb: Math.round(state.size / 1024) })),
 h('code', null, doc.path),
 );
 }
@@ -6756,7 +6951,7 @@ h(
 h(
 'span',
 { className: 'dshcv-msg' },
-Math.round(state.size / 1024) + ' KB · ' + (state.pages ? '共 ' + state.pages + ' 页' : t('页数未知（压缩流）')),
+t('{kb} KB · {pages}', { kb: Math.round(state.size / 1024), pages: state.pages ? t('共 {pages} 页', { pages: state.pages }) : t('页数未知（压缩流）') }),
 ),
 h('input', {
 type: 'number',
@@ -6775,7 +6970,7 @@ type: 'button',
 className: 'dshcv-btn',
 'data-kind': 'primary',
 onClick: () =>
-addMark({ kind: 'spot', path: doc.path, label: '第 ' + page + ' 页', quote: '', page }),
+addMark({ kind: 'spot', path: doc.path, label: t('第 {page} 页', { page }), quote: '', page }),
 },
 t('标记此页'),
 ),
@@ -6865,8 +7060,8 @@ markMode
 ? h(
 'div',
 { className: 'dshcv-msg', style: { position: 'absolute', left: 10, bottom: 8, padding: '2px 8px', background: 'rgba(0,0,0,.55)', color: '#fff', borderRadius: 6 } },
-'拖出一块区域即可标注；框选期间滚轮不可用，再点一次按钮退出' +
-(hoverPage ? '（当前页 ' + page + '，该标注在第 ' + hoverPage + ' 页）' : ''),
+t('拖出一块区域即可标注；框选期间滚轮不可用，再点一次按钮退出') +
+(hoverPage ? t('（当前页 {page}，该标注在第 {hover} 页）', { page, hover: hoverPage }) : ''),
 )
 : null,
 ),
@@ -6894,16 +7089,16 @@ return out;
 };
 const parsePsd = async (bytes, options) => {
 const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-if (bytes.length < 26 || view.getUint32(0, false) !== 0x38425053) throw new Error('不是有效的 PSD 文件');
+if (bytes.length < 26 || view.getUint32(0, false) !== 0x38425053) throw new Error(t('不是有效的 PSD 文件'));
 const channels = view.getUint16(12, false);
 const height = view.getUint32(14, false);
 const width = view.getUint32(18, false);
 const depth = view.getUint16(22, false);
 const mode = view.getUint16(24, false);
-if (depth !== 8) throw new Error('仅支持 8 位/通道的 PSD（当前 ' + depth + ' 位）');
-if (![1, 3].includes(mode)) throw new Error('仅支持 RGB / 灰度 PSD（当前色彩模式 ' + mode + '）');
+if (depth !== 8) throw new Error(t('仅支持 8 位/通道的 PSD（当前 {depth} 位）', { depth }));
+if (![1, 3].includes(mode)) throw new Error(t('仅支持 RGB / 灰度 PSD（当前色彩模式 {mode}）', { mode }));
 if (width * height > 40e6) {
-throw new Error('PSD 尺寸 ' + width + '×' + height + ' 过大（超过 4000 万像素），请先缩小后再导出');
+throw new Error(t('PSD 尺寸 {width}×{height} 过大（超过 4000 万像素），请先缩小后再导出', { width, height }));
 }
 let offset = 26;
 offset += 4 + view.getUint32(offset, false);
@@ -6937,7 +7132,7 @@ await yieldFrame();
 planes.push(data);
 }
 } else {
-throw new Error('不支持的 PSD 压缩方式：' + compression);
+throw new Error(t('不支持的 PSD 压缩方式：{mode}', { mode: compression }));
 }
 const rgba = new Uint8ClampedArray(plane * 4);
 for (let index = 0; index < plane; index += 1) {
@@ -7016,7 +7211,7 @@ error: '',
 mode: 'bitmap',
 bitmap,
 outline: [],
-info: bitmap.width + ' × ' + bitmap.height + ' · 合成图 · ' + bitmap.channels + ' 通道',
+info: t('{width} × {height} · 合成图 · {channels} 通道', { width: bitmap.width, height: bitmap.height, channels: bitmap.channels }),
 });
 return;
 }
@@ -7039,7 +7234,7 @@ const zip = await openZip(bytes);
 if (cancelled) return;
 const outline = extension === 'sketch' ? await sketchOutline(zip) : await xdOutline(zip);
 if (cancelled) return;
-setState({ status: 'ready', error: '', mode: 'outline', bitmap: null, outline, info: outline.length + ' 个图层/文本' });
+setState({ status: 'ready', error: '', mode: 'outline', bitmap: null, outline, info: t('{count} 个图层/文本', { count: outline.length }) });
 return;
 }
 throw new Error(t('该设计格式是私有封装，暂不支持解析，请导出为 PNG / PDF / .psd'));
@@ -7069,8 +7264,8 @@ const image = new ImageData(rgba, width, height);
 context.putImageData(image, 0, 0);
 return undefined;
 }, [state.mode, state.bitmap]);
-if (state.status === 'failed') return h('div', { className: 'dshcv-empty' }, h('div', null, '无法预览该设计文件'), h('div', null, state.error));
-if (state.status !== 'ready') return h('div', { className: 'dshcv-empty' }, h('div', null, '解析设计文件…'));
+if (state.status === 'failed') return h('div', { className: 'dshcv-empty' }, h('div', null, t('无法预览该设计文件')), h('div', null, state.error));
+if (state.status !== 'ready') return h('div', { className: 'dshcv-empty' }, h('div', null, t('解析设计文件…')));
 const header = h('div', { className: 'dshcv-tools' }, h('span', { className: 'dshcv-msg' }, state.info));
 if (state.mode === 'bitmap') {
 return h(
@@ -7101,7 +7296,7 @@ const blue = bitmap.rgba[at + 2];
 addMark({
 kind: 'spot',
 path: doc.path,
-label: '像素 (' + x + ', ' + y + ')',
+label: t('像素 ({x}, {y})', { x, y }),
 quote: 'rgb(' + red + ', ' + green + ', ' + blue + ')',
 pixel: [x, y],
 });
@@ -7161,7 +7356,7 @@ item.label,
 ),
 ),
 )
-: h('div', { className: 'dshcv-msg' }, '没有解析到图层或文本'),
+: h('div', { className: 'dshcv-msg' }, t('没有解析到图层或文本')),
 );
 }
 const PLY_SCALAR = {
@@ -7200,7 +7395,7 @@ if (!formatLine) throw new Error(t('PLY 缺少 format 行'));
 const format = formatLine;
 const binary = /binary_little_endian/i.test(format);
 if (/binary_big_endian/i.test(format)) throw new Error(t('暂不支持大端 PLY'));
-if (!binary && !/ascii/i.test(format)) throw new Error('未知的 PLY 编码：' + format);
+if (!binary && !/ascii/i.test(format)) throw new Error(t('未知的 PLY 编码：{format}', { format }));
 const elements = [];
 let current = null;
 for (const line of headerLines.slice(1)) {
@@ -7227,7 +7422,7 @@ let processed = 0;
 const readScalar = (type) => {
 const key = String(type || '').toLowerCase();
 const reader = PLY_SCALAR[key];
-if (!reader) throw new Error('未知的 PLY 属性类型：' + type);
+if (!reader) throw new Error(t('未知的 PLY 属性类型：{type}', { type }));
 const value = reader(view, cursor);
 cursor += PLY_BYTES[key];
 return value;
@@ -7789,7 +7984,7 @@ const describeMeasure = (mode, points) => {
 const round = (value) => (Math.abs(value) >= 100 ? value.toFixed(2) : Math.abs(value) >= 10 ? value.toFixed(3) : value.toFixed(4));
 if (mode === 'distance' && points.length === 2) {
 const [a, b] = points;
-return '距离 ' + round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
+return t('距离 {value}', { value: round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])) });
 }
 if (mode === 'angle' && points.length === 3) {
 const [a, b, c] = points;
@@ -7799,7 +7994,7 @@ const lu = Math.hypot(u[0], u[1], u[2]);
 const lv = Math.hypot(v[0], v[1], v[2]);
 if (!lu || !lv) return '';
 const cosine = Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (lu * lv)));
-return '夹角 ' + (Math.acos(cosine) * 180 / Math.PI).toFixed(1) + '°';
+return t('夹角 {value}°', { value: (Math.acos(cosine) * 180 / Math.PI).toFixed(1) });
 }
 return '';
 };
@@ -7858,13 +8053,12 @@ setState({
 status: 'ready',
 error: '',
 info:
-built.triangles.toLocaleString() +
-' 个三角形' +
+t('{count} 个三角形', { count: built.triangles.toLocaleString() }) +
 (built.reduced
-? '（已抽稀，原 ' + Math.floor(rawPositions.length / 9).toLocaleString() + (built.truncated ? t('，已达上限截断') : '') + '）'
+? t('（已抽稀，原 {raw}{truncated}）', { raw: Math.floor(rawPositions.length / 9).toLocaleString(), truncated: built.truncated ? t('，已达上限截断') : '' })
 : '') +
-(fromCache ? '（缓存）' : '') +
-(built.stats.watertightSkipped ? ' · 封闭性分析中' : ''),
+(fromCache ? t('（缓存）') : '') +
+(built.stats.watertightSkipped ? t(' · 封闭性分析中') : ''),
 stats: {
 triangles: built.triangles,
 vertices: positions.length / 3,
@@ -8455,7 +8649,7 @@ const hoverToken = useHoverMark(doc.path);
 React.useEffect(() => {
 repaintRef.current();
 }, [hoverToken && hoverToken.id]);
-if (state.status === 'failed') return h('div', { className: 'dshcv-empty' }, h('div', null, '无法预览该模型'), h('div', null, state.error));
+if (state.status === 'failed') return h('div', { className: 'dshcv-empty' }, h('div', null, t('无法预览该模型')), h('div', null, state.error));
 const stats = state.stats;
 const toggle = (key) => setOptions((previous) => Object.assign({}, previous, { [key]: !previous[key] }));
 return h(
@@ -8464,17 +8658,19 @@ return h(
 h(
 'div',
 { className: 'dshcv-tools' },
-h('span', { className: 'dshcv-msg' }, state.status === 'ready' ? state.info : '解析模型…'),
+h('span', { className: 'dshcv-msg' }, state.status === 'ready' ? state.info : t('解析模型…')),
 state.status === 'loading' && progress > 0 ? h('span', { className: 'dshcv-msg' }, Math.round(progress * 100) + '%') : null,
 stats
 ? h(
 'span',
-{ className: 'dshcv-msg', title: '包围盒尺寸 / 表面积 / 体积 / 封闭性' },
-'尺寸 ' + stats.size.map((value) => value.toFixed(2)).join(' × ') +
-' · 面积 ' + stats.area.toFixed(2) +
-' · 体积 ' + stats.volume.toFixed(2) +
-(stats.watertight === null ? (stats.watertightSkipped ? ' · 封闭性未分析' : '') : stats.watertight ? ' · 封闭' : ' · 有破面') +
-' · 顶点 ' + stats.vertices.toLocaleString(),
+{ className: 'dshcv-msg', title: t('包围盒尺寸 / 表面积 / 体积 / 封闭性') },
+t('尺寸 {size} · 面积 {area} · 体积 {volume}{closed} · 顶点 {vertices}', {
+size: stats.size.map((value) => value.toFixed(2)).join(' × '),
+area: stats.area.toFixed(2),
+volume: stats.volume.toFixed(2),
+closed: stats.watertight === null ? (stats.watertightSkipped ? t(' · 封闭性未分析') : '') : stats.watertight ? t(' · 封闭') : t(' · 有破面'),
+vertices: stats.vertices.toLocaleString(),
+}),
 )
 : null,
 h(
@@ -8526,7 +8722,7 @@ t('消隐'),
 ),
 h(
 'div',
-{ className: 'dshcv-seg', role: 'group', 'aria-label': '测量模式' },
+{ className: 'dshcv-seg', role: 'group', 'aria-label': t('测量模式') },
 h(
 'button',
 {
@@ -8553,7 +8749,7 @@ t('测角'),
 measure.result
 ? h(
 'span',
-{ className: 'dshcv-msg', title: '数值来自点击位置的世界坐标' },
+{ className: 'dshcv-msg', title: t('数值来自点击位置的世界坐标') },
 measure.result,
 )
 : null,
@@ -8577,9 +8773,9 @@ t('标注测量'),
 measure.points.length
 ? h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', onClick: () => setMeasure({ mode: measure.mode, points: [], result: '' }) }, '清除测量')
 : null,
-h('button', { type: 'button', className: 'dshcv-toggle dshcv-opt', 'aria-pressed': options.normals ? 'true' : 'false', title: '按法线方向着色', onClick: () => toggle('normals') }, '法线'),
-h('button', { type: 'button', className: 'dshcv-toggle dshcv-opt', 'aria-pressed': options.fog ? 'true' : 'false', title: '远近雾化', onClick: () => toggle('fog') }, '雾'),
-h('button', { type: 'button', className: 'dshcv-toggle dshcv-opt', 'aria-pressed': options.axes ? 'true' : 'false', title: '显示世界坐标轴', onClick: () => toggle('axes') }, '坐标轴'),
+h('button', { type: 'button', className: 'dshcv-toggle dshcv-opt', 'aria-pressed': options.normals ? 'true' : 'false', title: t('按法线方向着色'), onClick: () => toggle('normals') }, t('法线')),
+h('button', { type: 'button', className: 'dshcv-toggle dshcv-opt', 'aria-pressed': options.fog ? 'true' : 'false', title: t('远近雾化'), onClick: () => toggle('fog') }, t('雾')),
+h('button', { type: 'button', className: 'dshcv-toggle dshcv-opt', 'aria-pressed': options.axes ? 'true' : 'false', title: t('显示世界坐标轴'), onClick: () => toggle('axes') }, t('坐标轴')),
 diag.error
 ? h(
 'span',
@@ -8593,12 +8789,12 @@ title: t('WebGL 调用出错，画面可能不完整；按 ? 打开帮助可查�
 : debugRender()
 ? h(
 'span',
-{ className: 'dshcv-msg', title: '三角形数 · 线顶点数（调试）' },
+{ className: 'dshcv-msg', title: t('三角形数 · 线顶点数（调试）') },
 '△ ' + diag.triangles.toLocaleString() + ' · ‖ ' + diag.lineVertices.toLocaleString(),
 )
 : null,
 options.edges && options.faces && diag.lineVertices === 0 && diag.triangles > 0
-? h('span', { className: 'dshcv-msg', title: '面数超过 40 万时不生成描边，切到线框仍会显示全部边' }, '描边已省略')
+? h('span', { className: 'dshcv-msg', title: t('面数超过 40 万时不生成描边，切到线框仍会显示全部边') }, t('描边已省略'))
 : null,
 notice ? h('span', { className: 'dshcv-msg' }, notice) : null,
 ),
@@ -8659,13 +8855,13 @@ triangles: Math.round(soup.length / 9),
 addMark({
 kind: 'spot',
 path: doc.path,
-label: '三角面 #' + hit.triangle + (details.triangles ? '（共 ' + details.triangles.toLocaleString() + ' 面）' : ''),
+label: t('三角面 #{triangle}{faces}', { triangle: hit.triangle, faces: details.triangles ? t('（共 {count} 面）', { count: details.triangles.toLocaleString() }) : '' }),
 quote: hit.point.map((value) => value.toFixed(3)).join(', '),
 ...details,
 });
 },
 })),
-h('div', { className: 'dshcv-tools' }, h('span', { className: 'dshcv-msg' }, '左键旋转 · 右键/Shift 拖动平移 · 滚轮缩放 · 双击居中 · 1-5 前/后/右/左/顶 · 6 底 · 7 等轴测 · F 复位')),
+h('div', { className: 'dshcv-tools' }, h('span', { className: 'dshcv-msg' }, t('左键旋转 · 右键/Shift 拖动平移 · 滚轮缩放 · 双击居中 · 1-5 前/后/右/左/顶 · 6 底 · 7 等轴测 · F 复位'))),
 );
 }
 const MAX_PREVIEW_TRIANGLES = 800000;
@@ -8702,14 +8898,11 @@ reason: 'bytes',
 size,
 limit,
 estimatedTriangles: estimateTriangles(size),
-message:
-'模型 ' +
-formatBytes(size) +
-'，超过预览上限 ' +
-formatBytes(limit) +
-'（约 ' +
-estimateTriangles(size).toLocaleString() +
-' 个三角形）。请先简化或分块导出后再打开。',
+message: t('模型 {size}，超过预览上限 {limit}（约 {triangles} 个三角形）。请先简化或分块导出后再打开。', {
+size: formatBytes(size),
+limit: formatBytes(limit),
+triangles: estimateTriangles(size).toLocaleString(),
+}),
 };
 }
 return {
@@ -9132,7 +9325,7 @@ readTextPages(sessionId, doc.path, controller.signal, 40)
 if (cancelled) return;
 const entities = parseDxf(page.text);
 const shapes = dxfToShapes(entities);
-setState({ status: 'ready', error: '', shapes, info: entities.length + ' 个实体 · ' + shapes.length + ' 个可绘制元素' });
+setState({ status: 'ready', error: '', shapes, info: t('{entities} 个实体 · {shapes} 个可绘制元素', { entities: entities.length, shapes: shapes.length }) });
 })
 .catch((error) => {
 if (!cancelled) setState({ status: 'failed', error: errText(error), shapes: [], info: '' });
@@ -9243,8 +9436,8 @@ panY: value.panY + ny * extents.height * ratio,
 };
 });
 };
-if (state.status === 'failed') return h('div', { className: 'dshcv-empty' }, h('div', null, '无法读取该图纸'), h('div', null, state.error));
-if (state.status !== 'ready') return h('div', { className: 'dshcv-empty' }, h('div', null, '解析图纸…'));
+if (state.status === 'failed') return h('div', { className: 'dshcv-empty' }, h('div', null, t('无法读取该图纸')), h('div', null, state.error));
+if (state.status !== 'ready') return h('div', { className: 'dshcv-empty' }, h('div', null, t('解析图纸…')));
 const viewBox = [
 extents.x + zoom.panX,
 extents.y + zoom.panY,
@@ -9259,9 +9452,9 @@ h(
 'div',
 { className: 'dshcv-tools' },
 h('span', { className: 'dshcv-msg' }, state.info),
-h('button', { type: 'button', className: 'dshcv-btn', onClick: fit }, '适应窗口'),
-h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setZoom((value) => Object.assign({}, value, { scale: value.scale * 1.4 })) }, '放大'),
-h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setZoom((value) => Object.assign({}, value, { scale: Math.max(0.15, value.scale / 1.4) })) }, '缩小'),
+h('button', { type: 'button', className: 'dshcv-btn', onClick: fit }, t('适应窗口')),
+h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setZoom((value) => Object.assign({}, value, { scale: value.scale * 1.4 })) }, t('放大')),
+h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setZoom((value) => Object.assign({}, value, { scale: Math.max(0.15, value.scale / 1.4) })) }, t('缩小')),
 layers.length > 1
 ? h(
 'span',
@@ -9331,7 +9524,7 @@ renderShape(shape, index),
 ),
 ),
 ),
-h('div', { className: 'dshcv-tools' }, h('span', { className: 'dshcv-msg' }, '拖动平移 · 滚轮朝光标缩放 · 双击适应窗口')),
+h('div', { className: 'dshcv-tools' }, h('span', { className: 'dshcv-msg' }, t('拖动平移 · 滚轮朝光标缩放 · 双击适应窗口'))),
 );
 }
 function UnsupportedDoc(props) {
@@ -9341,7 +9534,7 @@ const extension = match ? match[1].toUpperCase() : t('该');
 return h(
 'div',
 { className: 'dshcv-empty' },
-h('div', null, extension + ' 需要专业内核，暂不支持预览'),
+h('div', null, t('{extension} 需要专业内核，暂不支持预览', { extension })),
 h('div', null, t('可导出为 .glb / .obj / .stl（三维）或 .dxf（二维图纸）后在面板中查看：')),
 h('code', null, doc.path),
 );
@@ -9482,12 +9675,10 @@ if (oversized) {
 setState({
 status: 'failed',
 url: '',
-error:
-'图片分辨率为 ' +
-Math.round(oversized / 1e6) +
-' 百万像素，超过预览上限（' +
-Math.round(MAX_IMAGE_PIXELS / 1e6) +
-' 百万像素）。可用图片编辑器缩小后查看。',
+error: t('图片分辨率为 {pixels} 百万像素，超过预览上限（{limit} 百万像素）。可用图片编辑器缩小后查看。', {
+pixels: Math.round(oversized / 1e6),
+limit: Math.round(MAX_IMAGE_PIXELS / 1e6),
+}),
 });
 devlog('image-too-large', ['pixels=' + oversized]);
 return;
@@ -9575,7 +9766,7 @@ return;
 }
 try {
 await navigator.clipboard.write([new ClipboardItem({ 'image/png': cropped.blob })]);
-flash('已复制 ' + cropped.width + ' × ' + cropped.height + ' 的图像');
+flash(t('已复制 {width} × {height} 的图像', { width: cropped.width, height: cropped.height }));
 } catch {
 setNotice(t('复制失败：当前环境不允许写剪贴板'));
 }
@@ -9614,10 +9805,10 @@ encoding: 'base64',
 });
 const payload = await response.json().catch(() => ({}));
 if (!response.ok) throw new Error(payload && payload.error ? payload.error : 'HTTP ' + response.status);
-flash('已保存 ' + cropped.width + ' × ' + cropped.height + ' 的裁剪');
+flash(t('已保存 {width} × {height} 的裁剪', { width: cropped.width, height: cropped.height }));
 setNotice('');
 } catch (error) {
-setNotice('保存失败：' + errText(error));
+setNotice(t('保存失败：{error}', { error: errText(error) }));
 }
 };
 const onImageClick = (event) => {
@@ -9640,7 +9831,7 @@ try {
 context.drawImage(image, 0, 0);
 setFrozenFrame(canvas.toDataURL('image/png'));
 } catch (error) {
-flash('无法冻结动图：' + errText(error));
+flash(t('无法冻结动图：{error}', { error: errText(error) }));
 }
 };
 const startSelect = (event) => {
@@ -9680,10 +9871,10 @@ window.addEventListener('pointermove', move);
 window.addEventListener('pointerup', up);
 };
 if (state.status === 'failed') {
-return h('div', { className: 'dshcv-empty' }, h('div', null, '无法读取图片'), h('div', null, state.error));
+return h('div', { className: 'dshcv-empty' }, h('div', null, t('无法读取图片')), h('div', null, state.error));
 }
 if (state.status !== 'ready') {
-return h('div', { className: 'dshcv-empty' }, h('div', null, state.status === 'loading' ? '读取中…' : state.error || '……'));
+return h('div', { className: 'dshcv-empty' }, h('div', null, state.status === 'loading' ? t('读取中…') : state.error || '……'));
 }
 return h(
 'div',
@@ -9691,12 +9882,12 @@ return h(
 h(
 'div',
 { style: { display: 'flex', gap: 8, alignItems: 'center', padding: '6px 12px', borderBottom: '1px solid var(--dsw-alias-border-l1)' } },
-h('button', { type: 'button', className: 'dshcv-toggle', 'aria-pressed': selecting ? 'true' : 'false', onClick: () => setSelecting(!selecting) }, selecting ? '框选中…' : '框选区域'),
+h('button', { type: 'button', className: 'dshcv-toggle', 'aria-pressed': selecting ? 'true' : 'false', onClick: () => setSelecting(!selecting) }, selecting ? t('框选中…') : t('框选区域')),
 h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setZoom(Math.max(0.25, zoom - 0.25)) }, '−'),
 h('span', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } }, Math.round(zoom * 100) + '%'),
 h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setZoom(Math.min(4, zoom + 0.25)) }, '+'),
 h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setZoom(1) }, '1:1'),
-h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setZoom(0.25) }, '适应'),
+h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setZoom(0.25) }, t('适应')),
 h(
 'button',
 {
@@ -9720,12 +9911,12 @@ className: 'dshcv-btn dshcv-opt',
 'data-kind': 'quiet',
 title: t('复制这个颜色的 HEX'),
 onClick: () => {
-copyText(hexOf(sample), '已复制 ' + hexOf(sample));
+copyText(hexOf(sample), t('已复制 {value}', { value: hexOf(sample) }));
 },
 },
 hexOf(sample),
 )
-: h('span', { className: 'dshcv-msg' }, 'Shift 悬停取样'),
+: h('span', { className: 'dshcv-msg' }, t('Shift 悬停取样')),
 sample
 ? h('span', { className: 'dshcv-msg dshcv-opt2' }, sample.x + ',' + sample.y + ' · a' + (sample.a / 255).toFixed(2))
 : null,
@@ -9767,7 +9958,7 @@ t('保存区域'),
 )
 : null,
 notice ? h('span', { className: 'dshcv-msg' }, notice) : null,
-layers.length ? h('span', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } }, layers.length + ' 个 SVG 图层') : null,
+layers.length ? h('span', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } }, t('{count} 个 SVG 图层', { count: layers.length })) : null,
 ),
 h(
 'div',
@@ -9906,7 +10097,7 @@ if (!error) return this.props.children;
 return h(
 'div',
 { className: 'dshcv-empty', style: { alignItems: 'flex-start', gap: '10px' } },
-h('div', { style: { fontSize: '13px' } }, '画布渲染出错，已隔离，界面其余部分不受影响'),
+h('div', { style: { fontSize: '13px' } }, t('画布渲染出错，已隔离，界面其余部分不受影响')),
 h(
 'div',
 { style: { font: '11px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace', maxWidth: '70ch', opacity: 0.85, overflowWrap: 'anywhere' } },
@@ -10432,7 +10623,7 @@ const to = Math.round(Math.max(start, end) * 10) / 10;
 const created = { kind: 'video', path: doc.path, start: from, end: to };
 if (Array.isArray(rect)) created.rect = rect;
 addMark(created);
-flash('已标注 ' + formatTime(from) + '–' + formatTime(to));
+flash(t('已标注 {from}–{to}', { from: formatTime(from), to: formatTime(to) }));
 };
 const hasIn = inPoint !== null;
 const hasOut = outPoint !== null;
@@ -10650,7 +10841,7 @@ return h(
 'div',
 { className: 'dshcv-empty' },
 h('div', null, t('这个视频浏览器放不了')),
-h('div', null, '.' + videoExtOf(doc.path) + ' 这类格式需要先转成 mp4，或用系统播放器打开。'),
+h('div', null, t('.{ext} 这类格式需要先转成 mp4，或用系统播放器打开。', { ext: videoExtOf(doc.path) })),
 quiet(state.note),
 externalButton,
 );
@@ -10666,7 +10857,7 @@ externalButton,
 );
 }
 if (state.status !== 'ready') {
-return h('div', { className: 'dshcv-empty' }, h('div', null, '加载中…'));
+return h('div', { className: 'dshcv-empty' }, h('div', null, t('加载中…')));
 }
 const ratio = duration ? Math.min(1, info.current / duration) : 0;
 const headPercent = timeToPercent(info.current);
@@ -10743,7 +10934,7 @@ onClick: play,
 hoverRegion && !marquee
 ? h('div', {
 className: 'dshcv-regionbox',
-title: '标注区域 ' + formatTime(hoverRegion.start),
+title: t('标注区域 {time}', { time: formatTime(hoverRegion.start) }),
 style: {
 left: hoverRegion.rect[0] * 100 + '%',
 top: hoverRegion.rect[1] * 100 + '%',
@@ -10768,9 +10959,9 @@ h(
 'div',
 { className: 'dshcv-videobar' },
 h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'primary', onClick: play }, info.playing ? '暂停' : '播放'),
-h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: '后退一帧（←）', onClick: () => step(-1) }, '−1f'),
-h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: '前进一帧（→）', onClick: () => step(1) }, '+1f'),
-h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: '播放速度', onClick: cycleRate }, info.rate + '×'),
+h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: t('后退一帧（←）'), onClick: () => step(-1) }, '−1f'),
+h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: t('前进一帧（→）'), onClick: () => step(1) }, '+1f'),
+h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: t('播放速度'), onClick: cycleRate }, info.rate + '×'),
 h('input', {
 type: 'text',
 className: 'dshcv-timeinput',
@@ -10797,7 +10988,7 @@ flash(t('时间格式不对：试试 12.4、01:23.4 或 01:02:03.5'));
 return;
 }
 if (duration && target > duration + 0.05) {
-flash('超出片长：最长 ' + formatTime(duration));
+flash(t('超出片长：最长 {time}', { time: formatTime(duration) }));
 return;
 }
 seekTo(target);
@@ -10817,8 +11008,8 @@ return h(
 type: 'button',
 className: 'dshcv-btn',
 'data-kind': 'primary',
-title: '跳转到 ' + formatTime(typed),
-'aria-label': '跳转到 ' + formatTime(typed),
+title: t('跳转到 {time}', { time: formatTime(typed) }),
+'aria-label': t('跳转到 {time}', { time: formatTime(typed) }),
 onPointerDown: (event) => {
 event.preventDefault();
 seekTo(typed);
@@ -10870,8 +11061,8 @@ onPointerLeave: onTrackLeave,
 onContextMenu: onTrackMenu,
 },
 h('div', { className: 'dshcv-trackfill', style: { width: headPercent + '%' } }),
-inPoint !== null ? h('div', { className: 'dshcv-inmark', style: { left: timeToPercent(inPoint) + '%' }, title: '入点 ' + formatTime(inPoint) }) : null,
-outPoint !== null ? h('div', { className: 'dshcv-outmark', style: { left: timeToPercent(outPoint) + '%' }, title: '出点 ' + formatTime(outPoint) }) : null,
+inPoint !== null ? h('div', { className: 'dshcv-inmark', style: { left: timeToPercent(inPoint) + '%' }, title: t('入点 {time}', { time: formatTime(inPoint) }) }) : null,
+outPoint !== null ? h('div', { className: 'dshcv-outmark', style: { left: timeToPercent(outPoint) + '%' }, title: t('出点 {time}', { time: formatTime(outPoint) }) }) : null,
 hasRange
 ? h('div', {
 className: 'dshcv-inoutband',
@@ -10932,7 +11123,7 @@ h(
 'div',
 { className: 'dshcv-videohint' },
 zoomed
-? '窗口 ' + formatTime(viewStart) + '–' + formatTime(viewEnd) + '（' + (span <= 1.5 ? t('帧级') : span.toFixed(1) + 's') + '）· Alt+滚轮 继续缩放或收回'
+? t('窗口 {from}–{to}（{scale}）· Alt+滚轮 继续缩放或收回', { from: formatTime(viewStart), to: formatTime(viewEnd), scale: span <= 1.5 ? t('帧级') : span.toFixed(1) + 's' })
 : t('拖动选段 → 标注区间；单击跳转；右键插入入/出点；Alt+滚轮 放大时间轴'),
 ),
 menuAt
@@ -10952,7 +11143,7 @@ putIn(info.current);
 setMenuAt(null);
 },
 },
-'插入入点（' + formatTime(info.current) + '）',
+t('插入入点（{time}）', { time: formatTime(info.current) }),
 ),
 h(
 'button',
@@ -10964,7 +11155,7 @@ putOut(info.current);
 setMenuAt(null);
 },
 },
-'插入出点（' + formatTime(info.current) + '）',
+t('插入出点（{time}）', { time: formatTime(info.current) }),
 ),
 h('div', { className: 'dshcv-menurule' }),
 h(
@@ -11176,7 +11367,7 @@ if (ctrl && event.key === 'Enter') {
 event.preventDefault();
 if (!store.marks.length) return;
 const result = sendMarks();
-setToast(result === 'ok' ? '已填入输入框' : result === 'copied' ? '已复制到剪贴板' : '发送失败');
+setToast(result === 'ok' ? t('已填入输入框') : result === 'copied' ? t('已复制到剪贴板') : t('发送失败'));
 setTimeout(() => setToast(''), 2200);
 if (autoClearAfterSend()) clearMarks();
 return;
@@ -11220,7 +11411,7 @@ window.addEventListener('pointerup', up);
 };
 const send = () => {
 const result = sendMarks();
-setToast(result === 'ok' ? '已填入输入框' : result === 'copied' ? '已复制到剪贴板' : '没有可发送的标注');
+setToast(result === 'ok' ? t('已填入输入框') : result === 'copied' ? t('已复制到剪贴板') : t('没有可发送的标注'));
 setTimeout(() => setToast(''), 2200);
 };
 const conversation = props.renderFactorySlot
@@ -11234,7 +11425,7 @@ hero: false,
 },
 { slots: { views: EmbeddedConversationView, widthControls: NoopWidthControls } },
 )
-: h('div', { className: 'dshcv-empty' }, h('div', null, '此窗口不支持嵌入对话'));
+: h('div', { className: 'dshcv-empty' }, h('div', null, t('此窗口不支持嵌入对话')));
 return h(
 'div',
 { className: 'dshcv-root', ref: panelRef },
@@ -11242,8 +11433,8 @@ h(Styles, { panel: true }),
 h(
 'div',
 { className: 'dshcv-head' },
-h('span', { className: 'dshcv-title' }, '画布'),
-h('span', { className: 'dshcv-path' }, active ? active.path : '未打开交付物'),
+h('span', { className: 'dshcv-title' }, t('画布')),
+h('span', { className: 'dshcv-path' }, active ? active.path : t('未打开交付物')),
 h('span', { className: 'dshcv-spacer' }),
 h(
 'button',
@@ -11288,7 +11479,7 @@ setMenuOpen(false);
 send();
 },
 },
-'发送标注 (' + pendingMarks().length + ')',
+t('发送标注 ({count})', { count: pendingMarks().length }),
 )
 : null,
 store.marks.length
@@ -11331,7 +11522,7 @@ setMenuOpen(false);
 setFollowHover(!followHover.on);
 },
 },
-(followHover.on ? t('关闭') : t('开启')) + '悬停跟随',
+t('{state}悬停跟随', { state: followHover.on ? t('关闭') : t('开启') }),
 )
 : null,
 store.marks.length
@@ -11378,7 +11569,7 @@ t('回到对话'),
 ),
 )
 : null,
-h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setPickerOpen(!pickerOpen) }, '打开'),
+h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setPickerOpen(!pickerOpen) }, t('打开')),
 store.marks.length
 ? h(
 'button',
@@ -11402,12 +11593,12 @@ className: 'dshcv-btn',
 onClick: send,
 title:
 doneCount
-? '已处理 ' + doneCount + ' 条不参与发送'
+? t('已处理 {count} 条不参与发送', { count: doneCount })
 : otherPaneMarks > 0
-? '把两个窗格的标注一起发送（其中 ' + otherPaneMarks + ' 条来自另一窗格）'
+? t('把两个窗格的标注一起发送（其中 {count} 条来自另一窗格）', { count: otherPaneMarks })
 : t('把全部标注发送到对话框'),
 },
-'发送标注 (' + pendingMarks().length + ')',
+t('发送标注 ({count})', { count: pendingMarks().length }),
 otherPaneMarks > 0
 ? h(
 'span',
@@ -11416,7 +11607,7 @@ className: 'dshcv-opt',
 style: { color: 'var(--dsw-alias-label-tertiary)', fontSize: '11px' },
 title: t('并排时另一个窗格里的标注会一起发送'),
 },
-'另有 ' + otherPaneMarks + ' 条在另一侧',
+t('另有 {count} 条在另一侧', { count: otherPaneMarks }),
 )
 : null,
 )
@@ -11427,7 +11618,7 @@ store.marks.length
 store.marks.length
 ? h(
 'button',
-{ type: 'button', className: 'dshcv-btn dshcv-opt', 'data-kind': 'quiet', title: '导出标注为 JSON', onClick: () => exportMarks() },
+{ type: 'button', className: 'dshcv-btn dshcv-opt', 'data-kind': 'quiet', title: t('导出标注为 JSON'), onClick: () => exportMarks() },
 t('导出'),
 )
 : null,
@@ -11455,7 +11646,7 @@ event.target.value = '';
 if (!picked) return;
 try {
 const result = await importMarks(picked);
-setToast(result.ok ? '已导入 ' + result.added + ' 条' + (result.updated ? '，更新 ' + result.updated + ' 条' : '') : result.reason);
+setToast(result.ok ? t('已导入 {added} 条{updated}', { added: result.added, updated: result.updated ? t('，更新 {count} 条', { count: result.updated }) : '' }) : result.reason);
 } catch (error) {
 setToast('导入失败：' + errText(error));
 }
@@ -11474,7 +11665,7 @@ onClick: toggleAutoClear,
 t('发后清空'),
 )
 : null,
-h('button', { type: 'button', className: 'dshcv-btn', onClick: () => closePanel.current() }, '回到对话'),
+h('button', { type: 'button', className: 'dshcv-btn', onClick: () => closePanel.current() }, t('回到对话')),
 ),
 h(
 'div',
@@ -11514,10 +11705,10 @@ store.docs.length
 ? h(
 'div',
 { className: 'dshcv-docs' },
-h('span', { className: 'dshcv-doccount', title: '已打开 ' + store.docs.length + ' 个交付物', 'aria-hidden': 'true' }, String(store.docs.length)),
+h('span', { className: 'dshcv-doccount', title: t('已打开 {count} 个交付物', { count: store.docs.length }), 'aria-hidden': 'true' }, String(store.docs.length)),
 h(
 'div',
-{ className: 'dshcv-doctabs', role: 'tablist', 'aria-label': '已打开的交付物' },
+{ className: 'dshcv-doctabs', role: 'tablist', 'aria-label': t('已打开的交付物') },
 store.docs.map((doc) =>
 h(
 'div',
@@ -11551,7 +11742,7 @@ node.scrollIntoView(false);
 basename(doc.path),
 ),
 splitState().on && doc.id === splitState().secondId
-? h('span', { className: 'dshcv-dtab-badge', title: '在第二窗格' }, '2')
+? h('span', { className: 'dshcv-dtab-badge', title: t('在第二窗格') }, '2')
 : null,
 h(
 'button',
@@ -11559,7 +11750,7 @@ h(
 type: 'button',
 className: 'dshcv-dtab-x',
 title: t('关闭该交付物'),
-'aria-label': '关闭 ' + basename(doc.path),
+'aria-label': t('关闭 {name}', { name: basename(doc.path) }),
 onClick: () => closeDoc(doc.id),
 },
 '×',
@@ -11587,7 +11778,7 @@ splitReady
 type: 'button',
 className: 'dshcv-btn',
 'data-kind': 'quiet',
-title: splitDir === 'column' ? '改为左右并排' : '改为上下并排',
+title: splitDir === 'column' ? t('改为左右并排') : t('改为上下并排'),
 onClick: () => setSplit({ dir: splitDir === 'column' ? 'row' : 'column' }),
 },
 splitDir === 'column' ? '↕' : '↔',
@@ -11650,7 +11841,7 @@ viewerFor(secondDoc()),
 h(
 'div',
 { className: 'dshcv-guidehead' },
-h('div', { className: 'dshcv-guidetitle' }, '画布 · 还没有打开交付物'),
+h('div', { className: 'dshcv-guidetitle' }, t('画布 · 还没有打开交付物')),
 h(
 'div',
 { className: 'dshcv-guidesub' },
@@ -11693,7 +11884,7 @@ t('　在下方标注里写意见 → 点「发送标注」，按编号写入输
 h(
 'div',
 { className: 'dshcv-guidefoot' },
-h('span', { className: 'dshcv-guidesec' }, '支持'),
+h('span', { className: 'dshcv-guidesec' }, t('支持')),
 h(
 'span',
 { className: 'dshcv-tags' },
@@ -11705,7 +11896,7 @@ h('span', { key: tag, className: 'dshcv-tag' }, tag),
 h(
 'div',
 { className: 'dshcv-guidefoot' },
-h('span', { className: 'dshcv-guidesec' }, '快捷键'),
+h('span', { className: 'dshcv-guidesec' }, t('快捷键')),
 h(
 'span',
 { className: 'dshcv-tags' },
@@ -11733,13 +11924,13 @@ h(MarksRail, {
 style: railHeight ? { flex: '0 0 ' + railHeight + 'px', maxHeight: 'none' } : undefined,
 }),
 ),
-h('div', { className: 'dshcv-split', onPointerDown: startDrag, title: '拖动调整宽度' }),
+h('div', { className: 'dshcv-split', onPointerDown: startDrag, title: t('拖动调整宽度') }),
 h(
 'div',
 { className: 'dshcv-conv', ref: convRef },
 h(
 React.Suspense,
-{ fallback: h('div', { className: 'dshcv-empty' }, '对话加载中…') },
+{ fallback: h('div', { className: 'dshcv-empty' }, t('对话加载中…')) },
 h(
 'div',
 {
@@ -11768,13 +11959,13 @@ h(
 className: 'dshcv-help',
 key: 'help',
 role: 'dialog',
-'aria-label': helpTab === 'settings' ? '帮助：设置' : '帮助：快捷键',
+'aria-label': helpTab === 'settings' ? t('帮助：设置') : t('帮助：快捷键'),
 'aria-modal': 'true',
 },
 h(
 'div',
 { className: 'dshcv-helphead' },
-h('span', null, helpTab === 'settings' ? '帮助 · 设置' : '帮助 · 快捷键'),
+h('span', null, helpTab === 'settings' ? t('帮助 · 设置') : t('帮助 · 快捷键')),
 h(
 'button',
 {
@@ -11790,7 +11981,7 @@ t('关闭'),
 ),
 h(
 'div',
-{ className: 'dshcv-tabs', role: 'tablist', 'aria-label': '帮助内容' },
+{ className: 'dshcv-tabs', role: 'tablist', 'aria-label': t('帮助内容') },
 h(
 'button',
 {
@@ -11859,9 +12050,9 @@ t('打开方式'),
 t('新产物自动打开'),
 autoOpenNew(),
 () => setAutoOpenNew(!autoOpenNew()),
-'模型产出新文件时切到画布并选中它；关闭后提示词也会改为不主动打开。' +
-'同一开关也出现在插件配置里' +
-(openPrefs.persisted === 'memory' ? '（当前配置不可写，仅本次运行有效）' : ''),
+t('模型产出新文件时切到画布并选中它；关闭后提示词也会改为不主动打开。同一开关也出现在插件配置里{memory}', {
+memory: openPrefs.persisted === 'memory' ? t('（当前配置不可写，仅本次运行有效）') : '',
+}),
 ),
 settingRow(t('打开方式'), t('记住路径'), pickerRemember(), togglePickerRemember, t('文件选择器下次回到上次目录')),
 settingRow(t('标注'), t('发送后清空'), autoClearAfterSend(), toggleAutoClear, t('发送标注后清空列表')),
@@ -11921,7 +12112,7 @@ onClick: onToggle,
 },
 label,
 ),
-h('span', { className: 'dshcv-settinghint' }, value ? '开' : '关'),
+h('span', { className: 'dshcv-settinghint' }, value ? t('开') : t('关')),
 );
 const copyDiagnostics = (flash) => {
 let text = '';

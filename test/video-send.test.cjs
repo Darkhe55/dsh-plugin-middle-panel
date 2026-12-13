@@ -1,5 +1,5 @@
 const { readSource } = require('./_source.cjs');
-globalThis.t = (value) => value;
+globalThis.t = (value, params) => String(value).replace(/\{(\w+)\}/g, (match, name) => (params && params[name] !== undefined ? String(params[name]) : match));
 // 视频标注必须能走完现有的发送流程：markToBlock → buildMarkdown → 发送。
 const fs = require('fs');
 const src = readSource();
@@ -12,7 +12,7 @@ const check = (ok, label, detail) => {
 
 // —— 1. 体积上限 ——
 check(/const LIMITS = \{[^}]*video: 256/.test(src), '视频单独给到 256MB 上限');
-check(/kind === 'video'\s*\n?\s*\? '视频 '/.test(src), '视频超限时给针对性提示');
+check(/kind === 'video'\s*\n?\s*\? t\('视频 \{size\} MB/.test(src), '视频超限时给针对性提示');
 check(/请先裁切，或用更低的码率重新导出/.test(src), '提示里给出可执行的建议');
 
 // —— 2. markToBlock 输出 ——

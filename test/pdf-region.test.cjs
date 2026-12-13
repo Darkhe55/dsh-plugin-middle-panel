@@ -27,7 +27,7 @@ check(body.includes('setPointerCapture'), '拖动时不丢指针');
 check(body.includes("kind: 'region',"), '生成区域标注');
 check(body.includes('norm: true,'), '坐标归一化，缩放不漂移');
 check(body.includes('page,'), '记录页码');
-check(body.includes("quote: '第 ' + page + ' 页区域',"), '引用里写明页码');
+check(body.includes("quote: t('第 {page} 页区域', { page }),"), '引用里写明页码');
 check(body.includes('if (w * h < 0.0008) return;'), '误点不生成区域');
 
 // —— 工具栏与提示 ——

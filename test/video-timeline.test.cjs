@@ -1,5 +1,5 @@
 const { readSource } = require('./_source.cjs');
-globalThis.t = (value) => value;
+globalThis.t = (value, params) => String(value).replace(/\{(\w+)\}/g, (match, name) => (params && params[name] !== undefined ? String(params[name]) : match));
 // 精确时间轴：四态按钮、入出点互斥、Alt+滚轮缩放窗口。
 const fs = require('fs');
 const src = readSource();
@@ -94,8 +94,8 @@ check(has('event.deltaY < 0 ? 1 / 1.4 : 1.4'), '滚轮方向决定放大/收回'
 check(has('const minSpan = Math.max(frame * 2, Math.min(1, fullSpan));'), '最小窗口 1 秒（帧级）');
 check(has("'data-frame': zoomed && span <= 1.5 ? '1' : '0'"), '帧级窗口标记');
 check(has('onContextMenu: onTrackMenu'), '时间轴有右键菜单');
-check(has("'插入入点（' + formatTime(info.current) + '）'"), '菜单插入入点用滑块位置');
-check(has("'插入出点（' + formatTime(info.current) + '）'"), '菜单插入出点用滑块位置');
+check(has("t('插入入点（{time}）', { time: formatTime(info.current) })"), '菜单插入入点用滑块位置');
+check(has("t('插入出点（{time}）', { time: formatTime(info.current) })"), '菜单插入出点用滑块位置');
 check(has('disabled: !hasIn && !hasOut'), '无入出点时清除项置灰');
 check(has('setInPoint(null);') && has('setOutPoint(null);'), '清除入出点是同一个动作');
 check(has('if (hasOut && next >= outPoint) setOutPoint(null);'), '设入点晚于出点时删掉出点');

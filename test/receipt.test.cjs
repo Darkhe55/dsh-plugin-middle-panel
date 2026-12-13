@@ -1,4 +1,5 @@
 const { readSource } = require('./_source.cjs');
+globalThis.t = (value, params) => String(value).replace(/\{(\w+)\}/g, (match, name) => (params && params[name] !== undefined ? String(params[name]) : match));
 // C3/C4: sending groups by file and skips the marks already ticked off.
 const fs = require('fs');
 const src = readSource();
