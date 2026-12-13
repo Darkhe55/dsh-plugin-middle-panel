@@ -8,6 +8,9 @@
 
 - `engines.dsh` 从 `>=0.2.2-rc.1 <0.3.0` 放宽到 `>=0.2.2-rc.1 <0.4.0`：当前运行的是 0.3.0-rc.1，旧范围把它排除在外；客户端改动对 0.2 与 0.3 同时成立（多传的槽属性在 0.2 被忽略、在 0.3 必需）。
 - **展开画布后右侧会话历史不显示**：0.3 的 `conversation.content` 工厂槽改成「必须声明变体 + 由调用方注入视图」。之前只传空对象，内容区于是渲染为空。现在按官方侧栏聊天的嵌入写法调用：`variant: 'embedded'`、`phase: 'active'`，并通过 `slots.views` 注入一个渲染 `conversation.session`（`view: 'chat'`）的视图组件；顺带让 `data-content-phase` 回到 `active`，输入框的层级规则也恢复生效。
+- **会话历史能显示但无法滚动**：0.3 的对话正文是 `.body{flex:1;min-height:0}` + 原生 `overflow-y:auto` 的滚动体，只有宿主是「定高的纵向 flex」时才会滚动——宿主的 `.root` 和官方侧栏聊天都是这样做。我们的容器原来是普通块级盒，`flex:1` 失效、正文被内容撑高，滚动体永远没有可滚动空间。现在 `.dshcv-convfill` 是 `display:flex; flex-direction:column; min-height:0`。
+- 顺带删掉了 0.2 时期为同一问题打的补丁：伪造 `data-conversation-composer-overlay`、把内层视图改成第二个滚动器并补 `padding`、改写 `--dsh-scrollbar-width`、自己接管 `[data-conversation-scroll]`。0.3 已经原生停靠输入框并滚动正文，这套补丁反而套了两层滚动器，让真正的滚动体动不了。
+- 与原版对齐的其余差异：补上原版必定提供的 `widthControls` 注入（空实现，面板自带分隔条）；变体 `embedded`、`views` 注入 chat 视图、阶段固定 `active`（嵌入形态不显示 hero）、不渲染 `conversation.header`——这三点与官方侧栏聊天的嵌入写法一致。
 - **点击「编辑 / 退出编辑」后会跳回顶部**：三种正文（渲染后的 Markdown、源码行、编辑器 textarea）各自是不同的滚动容器，切换时新容器总是从 0 开始。现在切换前记录**视口顶部的源码行**（渲染块与源码行都带 `data-line`，没有行信息时退回滚动比例），在 DOM 更新后用 `useLayoutEffect` 把同一行放回顶部；编辑、退出编辑、保存、重新读取四个出口都覆盖。
 - `test/conversation-embed.test.cjs`（10 条）与 `test/text-position.test.cjs`（15 条）钉住这两处契约。
 

@@ -4784,6 +4784,9 @@ function SplitDivider(props) {
 // `conversation.session` through the `views` injection, and the shipped sidebar chat
 // passes the same component. Hoisted to module scope so it is not a new type each render.
 const EmbeddedConversationView = (viewProps) => viewProps.renderSlot('conversation.session', { view: 'chat' });
+// The original always supplies the width handle; the panel has its own splitter, so a no-op
+// keeps the factory assembly complete without drawing a second handle.
+const NoopWidthControls = () => null;
 
 function CanvasPanel(props) {      useVersion();
       const ratioKey = 'dsh.canvas.ratio.' + (store.sessionId || 'none');
@@ -4962,172 +4965,10 @@ function CanvasPanel(props) {      useVersion();
         return () => observer.disconnect();
       }, []);
 
-      // Evidence from the live DOM: the seat sits *inside* the scroller as a
-      // normal flex child, and the shell's docking rule never matches because an
-      // embedded occurrence resolves `conversation.composer` to its
-      // `data-chain-overlay-fallback` entry. Restore that marker so the shipped
-      // CSS docks the seat, make the view area the scroller (the chat view gives
-      // up its own scrolling under [data-conversation-scroll]), keep its scroll
-      // bar clear of the composer, and follow the tail only while the reader is
-      // already at the bottom.
-      React.useEffect(() => {
-        const host = convRef.current;
-        if (!host) return undefined;
-        const mark = 'data-conversation-composer-overlay';
-        let seatObserver;
-        let contentObserver;
-        let area = null;
-        let following = true;
-        let anchor = 0;
-        // A scroll we did not originate is either the shell's own follow logic or
-        // layout settling; only a real gesture may end "follow the tail".
-        let userScrolledAt = 0;
-        const markUserScroll = () => {
-          userScrolledAt = Date.now();
-        };
-
-        const nearBottom = () => (area ? area.scrollHeight - area.scrollTop - area.clientHeight : 0) < 48;
-        const pinToBottom = () => {
-          if (!area) return;
-          area.scrollTop = area.scrollHeight;
-          anchor = area.scrollTop;
-        };
-
-        const onScroll = () => {
-          if (!area) return;
-          const distance = area.scrollHeight - area.scrollTop - area.clientHeight;
-          if (distance < 48) {
-            following = true;
-            anchor = area.scrollTop;
-            return;
-          }
-          // Ignore scrolls nobody asked for (the shell restoring position, the
-          // element being re-measured) instead of freezing the reader there.
-          if (Date.now() - userScrolledAt < 700) {
-            following = false;
-            anchor = area.scrollTop;
-          } else if (following) {
-            pinToBottom();
-          }
-        };
-
-        const onContent = () => {
-          if (!area) return;
-          if (following) {
-            pinToBottom();
-          } else if (Math.abs(area.scrollTop - anchor) > 1) {
-            // A reader who stopped mid-transcript keeps their place even while
-            // content streams in below.
-            area.scrollTop = anchor;
-          }
-        };
-
-        const scheduleContent = perFrame(onContent, 'content');
-
-        const attach = (next) => {
-          if (!next || !next.isConnected || next === area) return;
-          if (area) {
-            area.removeEventListener('scroll', onScroll);
-            area.removeEventListener('wheel', markUserScroll);
-            area.removeEventListener('touchstart', markUserScroll);
-            area.removeEventListener('pointerdown', markUserScroll);
-            area.removeEventListener('keydown', markUserScroll);
-          }
-          if (contentObserver) contentObserver.disconnect();
-          area = next;
-          area.addEventListener('scroll', onScroll, { passive: true });
-          area.addEventListener('wheel', markUserScroll, { passive: true });
-          area.addEventListener('touchstart', markUserScroll, { passive: true });
-          area.addEventListener('pointerdown', markUserScroll, { passive: true });
-          area.addEventListener('keydown', markUserScroll);
-          contentObserver = new MutationObserver(scheduleContent);
-          // Streamed text needs characterData, but the subtree stays on the scroller
-          // instead of the whole document.
-          contentObserver.observe(area, { childList: true, subtree: true, characterData: true });
-          following = true;
-          pinToBottom();
-        };
-
-        const apply = () => {
-          const scroller = host.querySelector('[data-conversation-scroll]');
-          const trunk = host.querySelector('[data-chain-overlay-fallback]');
-          if (!scroller || !trunk) return;
-          if (!trunk.hasAttribute(mark)) trunk.setAttribute(mark, '');
-          const seat = host.querySelector('[data-composer-seat]');
-          const view = host.querySelector('[data-conversation-scroll] > [data-slot="conversation.session"]');
-          const next = view && view.firstElementChild ? view.firstElementChild : null;
-          if (!seat || !next) return;
-          if (next.dataset.canvasScroller !== '1') {
-            next.dataset.canvasScroller = '1';
-            next.style.overflowY = 'auto';
-            next.style.overflowX = 'hidden';
-            next.style.minHeight = '0';
-            next.style.scrollbarGutter = 'stable';
-          }
-          const need = seat.offsetHeight;
-          if (need > 0 && next.dataset.canvasPad !== String(need)) {
-            next.dataset.canvasPad = String(need);
-            next.style.paddingBottom = need + 'px';
-          }
-          // The seat leaves room for the real scroll bar instead of covering it.
-          const bar = Math.max(0, next.offsetWidth - next.clientWidth);
-          scroller.style.setProperty('--dsh-scrollbar-width', bar + 'px');
-          next.style.setProperty('--dsh-scrollbar-width', bar + 'px');
-          attach(next);
-          if (!seatObserver && typeof ResizeObserver === 'function') {
-            seatObserver = makeObserver(ResizeObserver, () => {
-              const height = seat.offsetHeight;
-              if (height > 0) {
-                next.dataset.canvasPad = String(height);
-                next.style.paddingBottom = height + 'px';
-              }
-            });
-            seatObserver.observe(seat);
-          }
-        };
-        apply();
-        const timer = setTimeout(apply, 600);
-        // The host mutates on every streamed token, so the structural pass is coalesced
-        // to one per frame and skipped entirely when nothing it depends on moved.
-        const scheduleApply = perFrame((() => {
-          let lastScroller = null;
-          let lastNext = null;
-          let lastSeat = null;
-          let lastHeight = -1;
-          return () => {
-            const scroller = host.querySelector('[data-conversation-scroll]');
-            const seat = host.querySelector('[data-composer-seat]');
-            const view = scroller ? scroller.querySelector('[data-slot="conversation.session"]') : null;
-            const next = view && view.firstElementChild ? view.firstElementChild : null;
-            const height = seat ? seat.offsetHeight : 0;
-            if (scroller === lastScroller && next === lastNext && seat === lastSeat && Math.abs(height - lastHeight) <= 1) {
-              return;
-            }
-            lastScroller = scroller;
-            lastNext = next;
-            lastSeat = seat;
-            lastHeight = height;
-            apply();
-          };
-        })(), 'bridge');
-        const observer = new MutationObserver(scheduleApply);
-        observer.observe(host, { childList: true, subtree: true });
-        return () => {
-          scheduleApply.cancel();
-          scheduleContent.cancel();
-          observer.disconnect();
-          clearTimeout(timer);
-          if (seatObserver) seatObserver.disconnect();
-          if (contentObserver) contentObserver.disconnect();
-          if (area) {
-            area.removeEventListener('scroll', onScroll);
-            area.removeEventListener('wheel', markUserScroll);
-            area.removeEventListener('touchstart', markUserScroll);
-            area.removeEventListener('pointerdown', markUserScroll);
-            area.removeEventListener('keydown', markUserScroll);
-          }
-        };
-      }, []);
+      // DSH 0.3 docks the composer and scrolls the transcript by itself: the scroll body is a
+      // native `overflow-y:auto` flex item and the seat is sticky inside it. The old workaround
+      // (forcing the overlay marker, making the inner view a second scroller) is gone — it
+      // nested two scrollers and left the real one unable to move.
 
       React.useEffect(() => {
         const onKey = (event) => {
@@ -5238,7 +5079,7 @@ function CanvasPanel(props) {      useVersion();
               hero: false,
               ...(typeof props.openWorkspace === 'function' ? { onWorkspaceSelected: props.openWorkspace } : {}),
             },
-            { slots: { views: EmbeddedConversationView } },
+            { slots: { views: EmbeddedConversationView, widthControls: NoopWidthControls } },
           )
         : h('div', { className: 'dshcv-empty' }, h('div', null, '此窗口不支持嵌入对话'));
 

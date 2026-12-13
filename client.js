@@ -1988,7 +1988,7 @@ const CSS_PANEL = [
 '@container (max-width: 620px){ :is(.dshcv-tools,.dshcv-head):not(.dshcv-expanded) .dshcv-opt2{display:none} }',
 '.dshcv-conv{position:relative;z-index:0;isolation:isolate;flex:1 1 0;min-width:0;min-height:0;overflow:hidden}',
 '.dshcv-conv :has([data-composer-overlay]):not(:has([data-slot])){z-index:20;background:linear-gradient(180deg,transparent 0,var(--dsw-alias-bg-base) 36px)}',
-'.dshcv-convfill{position:absolute;inset:0;overflow:hidden}',
+'.dshcv-convfill{position:absolute;inset:0;overflow:hidden;display:flex;flex-direction:column;min-height:0}',
 '.dshcv-convfill>*{height:100%;min-height:0}',
 '.dshcv-split{flex:0 0 9px;cursor:col-resize;position:relative;background:transparent}',
 '.dshcv-split::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:1px;background:var(--dsw-alias-border-l1);transition:background-color .12s ease}',
@@ -10700,6 +10700,7 @@ setMenuAt(null);
 );
 }
 const EmbeddedConversationView = (viewProps) => viewProps.renderSlot('conversation.session', { view: 'chat' });
+const NoopWidthControls = () => null;
 function CanvasPanel(props) {      useVersion();
 const ratioKey = 'dsh.canvas.ratio.' + (store.sessionId || 'none');
 const [ratio, setRatio] = React.useState(() => {
@@ -10846,147 +10847,6 @@ observer.observe(element);
 return () => observer.disconnect();
 }, []);
 React.useEffect(() => {
-const host = convRef.current;
-if (!host) return undefined;
-const mark = 'data-conversation-composer-overlay';
-let seatObserver;
-let contentObserver;
-let area = null;
-let following = true;
-let anchor = 0;
-let userScrolledAt = 0;
-const markUserScroll = () => {
-userScrolledAt = Date.now();
-};
-const nearBottom = () => (area ? area.scrollHeight - area.scrollTop - area.clientHeight : 0) < 48;
-const pinToBottom = () => {
-if (!area) return;
-area.scrollTop = area.scrollHeight;
-anchor = area.scrollTop;
-};
-const onScroll = () => {
-if (!area) return;
-const distance = area.scrollHeight - area.scrollTop - area.clientHeight;
-if (distance < 48) {
-following = true;
-anchor = area.scrollTop;
-return;
-}
-if (Date.now() - userScrolledAt < 700) {
-following = false;
-anchor = area.scrollTop;
-} else if (following) {
-pinToBottom();
-}
-};
-const onContent = () => {
-if (!area) return;
-if (following) {
-pinToBottom();
-} else if (Math.abs(area.scrollTop - anchor) > 1) {
-area.scrollTop = anchor;
-}
-};
-const scheduleContent = perFrame(onContent, 'content');
-const attach = (next) => {
-if (!next || !next.isConnected || next === area) return;
-if (area) {
-area.removeEventListener('scroll', onScroll);
-area.removeEventListener('wheel', markUserScroll);
-area.removeEventListener('touchstart', markUserScroll);
-area.removeEventListener('pointerdown', markUserScroll);
-area.removeEventListener('keydown', markUserScroll);
-}
-if (contentObserver) contentObserver.disconnect();
-area = next;
-area.addEventListener('scroll', onScroll, { passive: true });
-area.addEventListener('wheel', markUserScroll, { passive: true });
-area.addEventListener('touchstart', markUserScroll, { passive: true });
-area.addEventListener('pointerdown', markUserScroll, { passive: true });
-area.addEventListener('keydown', markUserScroll);
-contentObserver = new MutationObserver(scheduleContent);
-contentObserver.observe(area, { childList: true, subtree: true, characterData: true });
-following = true;
-pinToBottom();
-};
-const apply = () => {
-const scroller = host.querySelector('[data-conversation-scroll]');
-const trunk = host.querySelector('[data-chain-overlay-fallback]');
-if (!scroller || !trunk) return;
-if (!trunk.hasAttribute(mark)) trunk.setAttribute(mark, '');
-const seat = host.querySelector('[data-composer-seat]');
-const view = host.querySelector('[data-conversation-scroll] > [data-slot="conversation.session"]');
-const next = view && view.firstElementChild ? view.firstElementChild : null;
-if (!seat || !next) return;
-if (next.dataset.canvasScroller !== '1') {
-next.dataset.canvasScroller = '1';
-next.style.overflowY = 'auto';
-next.style.overflowX = 'hidden';
-next.style.minHeight = '0';
-next.style.scrollbarGutter = 'stable';
-}
-const need = seat.offsetHeight;
-if (need > 0 && next.dataset.canvasPad !== String(need)) {
-next.dataset.canvasPad = String(need);
-next.style.paddingBottom = need + 'px';
-}
-const bar = Math.max(0, next.offsetWidth - next.clientWidth);
-scroller.style.setProperty('--dsh-scrollbar-width', bar + 'px');
-next.style.setProperty('--dsh-scrollbar-width', bar + 'px');
-attach(next);
-if (!seatObserver && typeof ResizeObserver === 'function') {
-seatObserver = makeObserver(ResizeObserver, () => {
-const height = seat.offsetHeight;
-if (height > 0) {
-next.dataset.canvasPad = String(height);
-next.style.paddingBottom = height + 'px';
-}
-});
-seatObserver.observe(seat);
-}
-};
-apply();
-const timer = setTimeout(apply, 600);
-const scheduleApply = perFrame((() => {
-let lastScroller = null;
-let lastNext = null;
-let lastSeat = null;
-let lastHeight = -1;
-return () => {
-const scroller = host.querySelector('[data-conversation-scroll]');
-const seat = host.querySelector('[data-composer-seat]');
-const view = scroller ? scroller.querySelector('[data-slot="conversation.session"]') : null;
-const next = view && view.firstElementChild ? view.firstElementChild : null;
-const height = seat ? seat.offsetHeight : 0;
-if (scroller === lastScroller && next === lastNext && seat === lastSeat && Math.abs(height - lastHeight) <= 1) {
-return;
-}
-lastScroller = scroller;
-lastNext = next;
-lastSeat = seat;
-lastHeight = height;
-apply();
-};
-})(), 'bridge');
-const observer = new MutationObserver(scheduleApply);
-observer.observe(host, { childList: true, subtree: true });
-return () => {
-scheduleApply.cancel();
-scheduleContent.cancel();
-observer.disconnect();
-clearTimeout(timer);
-if (seatObserver) seatObserver.disconnect();
-if (contentObserver) contentObserver.disconnect();
-if (area) {
-area.removeEventListener('scroll', onScroll);
-area.removeEventListener('wheel', markUserScroll);
-area.removeEventListener('touchstart', markUserScroll);
-area.removeEventListener('pointerdown', markUserScroll);
-area.removeEventListener('keydown', markUserScroll);
-}
-};
-}, []);
-React.useEffect(() => {
 const onKey = (event) => {
 if (!ownsKeyboard(event, panelRef.current)) return;
 const ctrl = event.ctrlKey || event.metaKey;
@@ -11086,7 +10946,7 @@ phase: 'active',
 hero: false,
 ...(typeof props.openWorkspace === 'function' ? { onWorkspaceSelected: props.openWorkspace } : {}),
 },
-{ slots: { views: EmbeddedConversationView } },
+{ slots: { views: EmbeddedConversationView, widthControls: NoopWidthControls } },
 )
 : h('div', { className: 'dshcv-empty' }, h('div', null, '此窗口不支持嵌入对话'));
 return h(

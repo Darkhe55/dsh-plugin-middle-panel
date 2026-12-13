@@ -25,7 +25,7 @@ check(viewAt > 0 && panelAt > viewAt, '视图组件定义在面板之外（避�
 check(src.includes("'conversation.content',"), '渲染 conversation.content 工厂槽');
 check(/variant:\s*'embedded'/.test(src), '声明 embedded 变体');
 check(/phase:\s*'active'/.test(src), '声明对话阶段（输入框与布局依赖它）');
-check(/slots:\s*\{\s*views:\s*EmbeddedConversationView\s*\}/.test(src), '把视图作为 slots.views 注入');
+check(/slots:\s*\{[^}]*views:\s*EmbeddedConversationView/.test(src), '把视图作为 slots.views 注入');
 check(src.includes('onWorkspaceSelected'), '工作区选择回调透传（存在时）');
 check(src.includes("'此窗口不支持嵌入对话'"), '缺少渲染助手时仍有明确提示');
 

@@ -2345,7 +2345,11 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       // Everything below is scoped to the hosted conversation. The composer keeps its own
       // stacking: message content never paints over the input, whatever z-index it carries.
       '.dshcv-conv :has([data-composer-overlay]):not(:has([data-slot])){z-index:20;background:linear-gradient(180deg,transparent 0,var(--dsw-alias-bg-base) 36px)}',
-      '.dshcv-convfill{position:absolute;inset:0;overflow:hidden}',
+      // The hosted conversation sizes its body as `flex:1; min-height:0` and expects a flex
+      // column host with a definite height (its own root and the shipped sidebar chat are
+      // exactly that). Without it the body grows to the content and the transcript cannot
+      // scroll inside the panel.
+      '.dshcv-convfill{position:absolute;inset:0;overflow:hidden;display:flex;flex-direction:column;min-height:0}',
       '.dshcv-convfill>*{height:100%;min-height:0}',
       '.dshcv-split{flex:0 0 9px;cursor:col-resize;position:relative;background:transparent}',
       '.dshcv-split::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:1px;background:var(--dsw-alias-border-l1);transition:background-color .12s ease}',
