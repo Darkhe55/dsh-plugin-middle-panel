@@ -98,10 +98,8 @@ for (const language of ['ja', 'es', 'fr', 'de', 'ru', 'pt']) {
   const file = fs
     .readdirSync(path.join(root, 'src', 'parts'))
     .find((name) => new RegExp('-locale-' + language + '\\.js$').test(name));
-  if (!file) {
-    console.log('注意 ' + language + ' 字典尚未提供（回退到英文）');
-    continue;
-  }
+  check(Boolean(file), language + ' 字典已提供');
+  if (!file) continue;
   const entries = readDict(file);
   const keys = Object.keys(entries).sort();
   check(keys.length === enKeys.length && keys.every((key, index) => key === enKeys[index]), language + ' 字典键集与英文一致', keys.length + ' / ' + enKeys.length);
