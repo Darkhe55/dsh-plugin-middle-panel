@@ -66,11 +66,12 @@ check(moduleScopeT.length === 0, '没有模块作用域的 t() 调用（避免�
 
 // —— 不能残留硬编码的中文界面文案 ——
 // Diagnostics (devlog/console), data attributes and storage keys stay as they are; everything a
-// reader can see goes through t().
+// reader can see goes through t(). Dictionary files are exempt by definition.
 const SKIP_LINES = ['devlog(', 'console.', 'dataset', 'localStorage', 'querySelector', 'data-', 'aria-hidden'];
+const isDictionary = (name) => /-locale-[a-z]{2}\.js$/.test(name);
 const rawUi = [];
 for (const file of fs.readdirSync(path.join(root, 'src', 'parts')).filter((name) => name.endsWith('.js'))) {
-  if (file === '06-locale-en.js') continue;
+  if (isDictionary(file)) continue;
   const lines = fs.readFileSync(path.join(root, 'src', 'parts', file), 'utf8').split(/\r?\n/);
   lines.forEach((line, index) => {
     if (line.trim().startsWith('//')) return;
@@ -84,6 +85,31 @@ for (const file of fs.readdirSync(path.join(root, 'src', 'parts')).filter((name)
   });
 }
 check(rawUi.length === 0, '没有残留的硬编码界面文案', rawUi.slice(0, 5).join(' | '));
+
+// —— 其它语言字典与英文键集一致 ——
+const readDict = (file) => {
+  const text = fs.readFileSync(path.join(root, 'src', 'parts', file), 'utf8');
+  const start = text.indexOf('{', text.indexOf('Object.assign'));
+  const body = text.slice(start + 1, text.lastIndexOf('}'));
+  return JSON.parse('{' + body.replace(/,\s*$/, '') + '}');
+};
+const enKeys = Object.keys(dictionary).sort();
+for (const language of ['ja', 'es', 'fr', 'de', 'ru', 'pt']) {
+  const file = '07-locale-' + language + '.js';
+  if (!fs.existsSync(path.join(root, 'src', 'parts', file))) {
+    console.log('注意 ' + language + ' 字典尚未提供（回退到英文）');
+    continue;
+  }
+  const entries = readDict(file);
+  const keys = Object.keys(entries).sort();
+  check(keys.length === enKeys.length && keys.every((key, index) => key === enKeys[index]), language + ' 字典键集与英文一致', keys.length + ' / ' + enKeys.length);
+  // Japanese legitimately uses CJK characters, so only the non-CJK languages are checked for
+  // leftover Chinese; all of them must be non-empty.
+  const bad = Object.values(entries).filter(
+    (value) => typeof value !== 'string' || !value.trim() || (language !== 'ja' && /[\u4e00-\u9fff]/.test(value)),
+  );
+  check(bad.length === 0, language + ' 字典没有空值或残留中文', String(bad.length));
+}
 
 // —— 构建产物 ——
 check(built.includes('Object.assign(CANVAS_DICTS.en, {'), '构建产物包含英文字典');

@@ -17,7 +17,7 @@ const CANVAS_LOCALES = ['zh', 'en', 'ja', 'es', 'fr', 'de', 'ru', 'pt'];
 const CANVAS_LOCALE_NS = 'canvas-panel';
 
 // Filled in per language; only languages with entries are registered.
-const CANVAS_DICTS = { en: {} };
+const CANVAS_DICTS = { en: {}, ja: {}, es: {}, fr: {}, de: {}, ru: {}, pt: {} };
 
 var canvasTranslate = null;
 
