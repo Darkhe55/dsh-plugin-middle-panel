@@ -43,15 +43,15 @@ check(concatenated.length === 0, '没有用 + 拼接 React 元素', concatenated
 check(/key: 'path', className: 'dshcv-mpath'/.test(src), '标注行路径是独立子节点');
 check(/shortenPath\(mark\.path\)/.test(src), '标注行使用路径而不是文件名');
 
-// 3) 主按钮必须自包含：字面量颜色，波纹在按钮自身，不用伪元素与自定义属性
+// 3) 主按钮用主题令牌着色，波纹在按钮自身，不用伪元素与自定义属性
 const lines = src.split('\n');
 const primaryRule = (src.match(/\.dshcv-btn\[data-kind="primary"\]\{[^}]*\}/) || [''])[0];
 check(Boolean(primaryRule), '存在主按钮规则');
-check(primaryRule.includes('background-color:rgba('), '底色是字面量 rgba');
+check(primaryRule.includes('background-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent)'), '底色取自品牌令牌（12%）');
 check(!primaryRule.includes('background-image:radial-gradient('), '波纹已移出按钮本体（由模糊层绘制）');
 check(!primaryRule.includes('animation:'), '动画在圆环层而不是按钮本体');
 check(!/var\(--dshcv-primary/.test(primaryRule || ''), '主按钮不依赖自定义属性');
-check(/rgba\(79,140,255,\.12\)/.test(primaryRule), '底色是淡蓝 12%');
+check(/var\(--dsw-alias-brand-primary\) 12%/.test(primaryRule), '底色是品牌令牌 12%');
 check(!/::before|::after/.test(primaryRule || ''), '主按钮本体不含伪元素');
 
 // 柔光层可以放在伪元素里，但按钮本体的底色/描边必须自足：

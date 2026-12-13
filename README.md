@@ -27,7 +27,7 @@ target: git+https://github.com/Darkhe55/dsh-plugin-middle-panel.git
 
 装完重启 DSH；界面没变化时按一次 `Ctrl+Shift+R` 硬刷新。
 
-要求：DSH `>=0.2.2-rc.1 <0.4.0`（含 0.3.x），Node `>=24.9.0`。运行时依赖只有 `@deepseek-ai/schemastery`——DSH 自带的那套 schema 库，用来声明本插件的配置项。
+要求：DSH `^0.3.0-rc.1`（0.3.x，含预发布版），Node `>=24.9.0`。运行时依赖只有 `@deepseek-ai/schemastery`——DSH 自带的那套 schema 库，用来声明本插件的配置项。
 
 ## 快速开始
 

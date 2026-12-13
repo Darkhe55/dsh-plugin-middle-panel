@@ -108,7 +108,7 @@ check(/\.dshcv-toggle\[aria-pressed="true"\]\{[^}]*border-radius:14px/.test(src)
 // 整条声明会被丢弃，按钮就变成"没有样式"的样子。
 const primaryRule = src.split('\n').find((line) => line.includes('data-kind="primary"]{'));
 check(Boolean(primaryRule), '存在主按钮规则');
-check(primaryRule.includes('background-color:rgba('), '主按钮底色是字面量 rgba');
+check(primaryRule.includes('background-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent)'), '主按钮底色取自品牌令牌（12%）');
 check(!primaryRule.includes('background-image:'), '圆环不在按钮本体的背景里');
 check(!primaryRule.includes('animation:'), '按钮本体不做动画（动画在圆环层）');
 check(!/var\(--dshcv-primary/.test(primaryRule), '主按钮不依赖自定义属性');

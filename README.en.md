@@ -27,7 +27,7 @@ target: git+https://github.com/Darkhe55/dsh-plugin-middle-panel.git
 
 Restart DSH afterwards; if the UI looks unchanged, hard-reload once with `Ctrl+Shift+R`.
 
-Requires DSH `>=0.2.2-rc.1 <0.4.0` (0.3.x included) and Node `>=24.9.0`. The only runtime dependency is `@deepseek-ai/schemastery`, the schema library DSH itself ships, used to declare the plugin config.
+Requires DSH `^0.3.0-rc.1` (0.3.x, prereleases included) and Node `>=24.9.0`. The only runtime dependency is `@deepseek-ai/schemastery`, the schema library DSH itself ships, used to declare the plugin config.
 
 ## Quick start
 

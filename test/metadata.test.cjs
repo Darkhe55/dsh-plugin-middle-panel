@@ -1,5 +1,7 @@
 // 展示元数据：详情页文档、图标、本地化与打包清单。DSH 详情页只渲染 meta 与一张图，
 // 不渲染插件运行时的开关，所以描述必须自己说清开关在哪。
+// 官方规范：每种受支持语言都应提供 meta.title / meta.description；meta.detail 可选，
+// 其它语言不写时沿语言回退链落到英文文档。
 const fs = require('fs');
 const path = require('path');
 
@@ -12,29 +14,39 @@ const check = (ok, label, detail) => {
 
 const readJson = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 const pkg = readJson('package.json');
-const en = readJson('locale/en.json').meta;
-const zh = readJson('locale/zh.json').meta;
+const localeFiles = fs.readdirSync(path.join(root, 'locale')).filter((name) => name.endsWith('.json')).sort();
+const metas = localeFiles.map((file) => [file, readJson('locale/' + file).meta]);
+const metaOf = (file) => metas.find(([name]) => name === file)[1];
+const en = metaOf('en.json');
+const zh = metaOf('zh.json');
 
-// 1) 两套语言都声明了标题、描述与详情文档
-for (const [label, meta] of [['en', en], ['zh', zh]]) {
-  check(typeof meta.title === 'string' && meta.title.length > 0, label + '：有标题');
-  check(typeof meta.description === 'string' && meta.description.length > 40, label + '：有描述');
-  check(typeof meta.detail === 'string' && meta.detail.endsWith('.md'), label + '：声明了详情文档', String(meta.detail));
+// 1) 每种语言都声明了标题与描述（DSH 的八种语言都有对应文件）
+const languages = ['en.json', 'zh.json', 'ja.json', 'es.json', 'fr.json', 'de.json', 'ru.json', 'pt.json'];
+for (const file of languages) {
+  check(localeFiles.includes(file), file + '：文件存在');
+  const meta = metaOf(file);
+  check(typeof meta.title === 'string' && meta.title.length > 0, file + '：有标题');
+  check(typeof meta.description === 'string' && meta.description.length > 40, file + '：有描述');
 }
+check(!/[\u4e00-\u9fff]/.test(en.description), '英文描述里没有中文标签');
+check(!/[\u4e00-\u9fff]/.test(en.title), '英文标题里没有中文');
 
-// 2) 详情文档存在、在包内、以 / 分隔
-for (const [label, meta] of [['en', en], ['zh', zh]]) {
+// 2) 声明了 meta.detail 的语言：路径合法、文档存在
+for (const [file, meta] of metas) {
+  if (meta.detail === undefined) continue;
+  check(typeof meta.detail === 'string' && meta.detail.endsWith('.md'), file + '：声明了详情文档', String(meta.detail));
   const target = path.join(root, meta.detail);
-  check(fs.existsSync(target), label + '：详情文档存在', meta.detail);
-  check(!meta.detail.includes('\\') && !meta.detail.startsWith('/') && !meta.detail.includes('..'), label + '：路径合法', meta.detail);
+  check(fs.existsSync(target), file + '：详情文档存在', meta.detail);
+  check(!meta.detail.includes('\\') && !meta.detail.startsWith('/') && !meta.detail.includes('..'), file + '：路径合法', meta.detail);
 }
 
 // 3) 详情文档只含一行图片，不含标题或说明文字
-for (const [label, meta] of [['en', en], ['zh', zh]]) {
+for (const [file, meta] of metas) {
+  if (meta.detail === undefined) continue;
   const lines = fs.readFileSync(path.join(root, meta.detail), 'utf8').split('\n').filter((line) => line.trim());
-  check(lines.length === 1, label + '：只有一行内容', String(lines.length));
-  check(/^!\[[^\]]+\]\([^)]+\.svg\)$/.test(lines[0] || ''), label + '：那一行是图片引用', String(lines[0]).slice(0, 60));
-  check(!/^#/m.test(lines[0] || ''), label + '：没有标题');
+  check(lines.length === 1, file + '：只有一行内容', String(lines.length));
+  check(/^!\[[^\]]+\]\([^)]+\.svg\)$/.test(lines[0] || ''), file + '：那一行是图片引用', String(lines[0]).slice(0, 60));
+  check(!/^#/m.test(lines[0] || ''), file + '：没有标题');
 }
 
 // 4) 图片存在且符合约束：640×300、无脚本、无字体、无文字
@@ -70,9 +82,10 @@ const shipped = (relative) =>
     if (clean === relative) return true;
     return clean.endsWith('/') && relative.startsWith(clean);
   });
-for (const [label, meta] of [['en', en], ['zh', zh]]) {
+for (const [file, meta] of metas) {
+  if (meta.detail === undefined) continue;
   const detail = String(meta.detail || '').replace(/^\.\//, '');
-  check(shipped(detail), label + '：详情文档随包发布', detail);
+  check(shipped(detail), file + '：详情文档随包发布', detail);
 }
 check(shipped('docs/preview.svg'), '预览图随包发布');
 check(pkg.files.some((item) => item.startsWith('locale/')), 'files 包含 locale');
