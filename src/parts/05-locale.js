@@ -43,7 +43,12 @@ function t(msgid, params) {
 const installLocale = (ctx) => {
   const locale = ctx && ctx.locale;
   if (!locale || typeof locale.register !== 'function' || typeof locale.bind !== 'function') return false;
-  for (const [language, dictionary] of Object.entries(CANVAS_DICTS)) {
+  // Chinese is the message id itself, but the service resolves the fallback chain (zh → en)
+  // before it falls back to the key — so an identity dictionary keeps the Chinese copy.
+  const chinese = {};
+  for (const key of Object.keys(CANVAS_DICTS.en)) chinese[key] = key;
+  const dictionaries = Object.assign({}, CANVAS_DICTS, { zh: chinese });
+  for (const [language, dictionary] of Object.entries(dictionaries)) {
     const entries = Object.entries(dictionary);
     if (!entries.length) continue;
     try {

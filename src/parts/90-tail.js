@@ -5066,8 +5066,12 @@ function CanvasPanel(props) {      useVersion();
         setTimeout(() => setToast(''), 2200);
       };
 
-      const conversation = props.renderFactorySlot
-        ? props.renderFactorySlot(
+      // A host-side change in the factory slot must not take the whole panel down: if the
+      // occurrence throws, fall back to a readable message and keep the rest of the panel.
+      let conversation = null;
+      if (props.renderFactorySlot) {
+        try {
+          conversation = props.renderFactorySlot(
             'conversation.content',
             {
               variant: 'embedded',
@@ -5076,8 +5080,13 @@ function CanvasPanel(props) {      useVersion();
               ...(typeof props.openWorkspace === 'function' ? { onWorkspaceSelected: props.openWorkspace } : {}),
             },
             { slots: { views: EmbeddedConversationView, widthControls: NoopWidthControls } },
-          )
-        : h('div', { className: 'dshcv-empty' }, h('div', null, t('此窗口不支持嵌入对话')));
+          );
+        } catch (error) {
+          devlog('conversation-failed', [String((error && error.message) || error)]);
+          conversation = null;
+        }
+      }
+      if (!conversation) conversation = h('div', { className: 'dshcv-empty' }, h('div', null, t('此窗口不支持嵌入对话')));
 
       return h(
         'div',
@@ -5836,7 +5845,11 @@ function CanvasPanel(props) {      useVersion();
         ctxRef = ctx;
         // Register the panel dictionaries before anything renders, so the first paint is already
         // in the reader's language.
-        installLocale(ctx);
+        try {
+          installLocale(ctx);
+        } catch (error) {
+          console.error("[canvas] locale setup failed:", error && error.message ? error.message : String(error));
+        }
         devlog('apply', [
           'layout=' + typeof ctx.get('layout'),
           'files=' + typeof ctx.get('remote.workspaceFiles'),

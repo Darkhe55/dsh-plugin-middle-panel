@@ -5122,7 +5122,10 @@ return substitute(translated === undefined ? source : translated, params);
 const installLocale = (ctx) => {
 const locale = ctx && ctx.locale;
 if (!locale || typeof locale.register !== 'function' || typeof locale.bind !== 'function') return false;
-for (const [language, dictionary] of Object.entries(CANVAS_DICTS)) {
+const chinese = {};
+for (const key of Object.keys(CANVAS_DICTS.en)) chinese[key] = key;
+const dictionaries = Object.assign({}, CANVAS_DICTS, { zh: chinese });
+for (const [language, dictionary] of Object.entries(dictionaries)) {
 const entries = Object.entries(dictionary);
 if (!entries.length) continue;
 try {
@@ -12779,8 +12782,10 @@ const result = sendMarks();
 setToast(result === 'ok' ? t('已填入输入框') : result === 'copied' ? t('已复制到剪贴板') : t('没有可发送的标注'));
 setTimeout(() => setToast(''), 2200);
 };
-const conversation = props.renderFactorySlot
-? props.renderFactorySlot(
+let conversation = null;
+if (props.renderFactorySlot) {
+try {
+conversation = props.renderFactorySlot(
 'conversation.content',
 {
 variant: 'embedded',
@@ -12789,8 +12794,13 @@ hero: false,
 ...(typeof props.openWorkspace === 'function' ? { onWorkspaceSelected: props.openWorkspace } : {}),
 },
 { slots: { views: EmbeddedConversationView, widthControls: NoopWidthControls } },
-)
-: h('div', { className: 'dshcv-empty' }, h('div', null, t('此窗口不支持嵌入对话')));
+);
+} catch (error) {
+devlog('conversation-failed', [String((error && error.message) || error)]);
+conversation = null;
+}
+}
+if (!conversation) conversation = h('div', { className: 'dshcv-empty' }, h('div', null, t('此窗口不支持嵌入对话')));
 return h(
 'div',
 { className: 'dshcv-root', ref: panelRef },
@@ -13524,7 +13534,11 @@ return {
 inject: ['slots', 'remote', 'remote.workspaceFiles', 'locale'],
 apply(ctx) {
 ctxRef = ctx;
+try {
 installLocale(ctx);
+} catch (error) {
+console.error("[canvas] locale setup failed:", error && error.message ? error.message : String(error));
+}
 devlog('apply', [
 'layout=' + typeof ctx.get('layout'),
 'files=' + typeof ctx.get('remote.workspaceFiles'),
