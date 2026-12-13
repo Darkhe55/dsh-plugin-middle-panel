@@ -1,4 +1,5 @@
 const { readSource } = require('./_source.cjs');
+globalThis.t = (value) => value;
 // 精确时间轴：四态按钮、入出点互斥、Alt+滚轮缩放窗口。
 const fs = require('fs');
 const src = readSource();

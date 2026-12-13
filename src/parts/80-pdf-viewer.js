@@ -358,7 +358,7 @@
           if (!found.length) {
             setSearchNote(
               textChars === 0
-                ? "这个 PDF 没有可搜索的文本层（可能是扫描件），需要 OCR 才能检索"
+                ? t('这个 PDF 没有可搜索的文本层（可能是扫描件），需要 OCR 才能检索')
                 : "没有找到「" + term + "」",
             );
           } else {
@@ -446,7 +446,7 @@
           h('input', {
             type: 'search',
             className: 'dshcv-searchinput',
-            placeholder: '搜索全文…',
+            placeholder: t('搜索全文…'),
             value: query,
             onChange: (event) => {
               const value = event.target.value;
@@ -483,7 +483,7 @@
               onClick: () =>
                 addMark({ kind: 'spot', path: doc.path, label: '第 ' + current + ' 页', quote: '', page: current }),
             },
-            '标记此页',
+            t('标记此页'),
           ),
           h(
             'button',
@@ -492,10 +492,10 @@
               className: 'dshcv-btn',
               'data-kind': markMode ? 'primary' : 'quiet',
               'aria-pressed': markMode,
-              title: markMode ? '退出框选' : '在页面上拖出一块区域并标注',
+              title: markMode ? t('退出框选') : t('在页面上拖出一块区域并标注'),
               onClick: () => setMarkMode((on) => !on),
             },
-            markMode ? '退出框选' : '框选标注',
+            markMode ? t('退出框选') : t('框选标注'),
           ),
           selection
             ? h(
@@ -504,10 +504,10 @@
                   type: 'button',
                   className: 'dshcv-btn',
                   'data-kind': 'primary',
-                  title: '把选中的文字标注下来（引用原文）',
+                  title: t('把选中的文字标注下来（引用原文）'),
                   onClick: markSelection,
                 },
-                '标注选中文字',
+                t('标注选中文字'),
               )
             : null,
         ),
@@ -520,7 +520,7 @@
                   h('input', {
                     type: 'password',
                     className: 'dshcv-searchinput',
-                    placeholder: unlock.wrong ? '密码错误，请重试' : '密码',
+                    placeholder: unlock.wrong ? t('密码错误，请重试') : t('密码'),
                     value: unlockInput,
                     onChange: (event) => setUnlockInput(event.target.value),
                     onKeyDown: (event) => {

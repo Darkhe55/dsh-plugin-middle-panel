@@ -1,4 +1,5 @@
 const { readSource } = require('./_source.cjs');
+globalThis.t = (value) => value;
 // 视频标注必须能走完现有的发送流程：markToBlock → buildMarkdown → 发送。
 const fs = require('fs');
 const src = readSource();

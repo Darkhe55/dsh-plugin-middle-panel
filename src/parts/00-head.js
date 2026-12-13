@@ -1525,7 +1525,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       }
       const other = store.docs.find((doc) => doc.id !== store.activeId);
       if (!other) {
-        flash('再打开一个交付物，就能并排对比');
+        flash(t('再打开一个交付物，就能并排对比'));
         return;
       }
       mutate({ split: Object.assign({}, state, { on: true, secondId: other.id }), splitFocus: 'a' });
@@ -1584,10 +1584,10 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
               key: 'where',
               type: 'button',
               className: 'dshcv-timecode',
-              title: '跳到这一时刻',
+              title: t('跳到这一时刻'),
               onClick: () => seekVideoMark(mark),
             },
-            timeLabel(mark) + (Array.isArray(mark.rect) ? ' · 画面区域' : ''),
+            timeLabel(mark) + (Array.isArray(mark.rect) ? t(' · 画面区域') : ''),
           )
         : markWhere(mark);
 
@@ -1868,8 +1868,8 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       const h = values[3];
       const centerX = x + w / 2;
       const centerY = y + h / 2;
-      const column = centerX < 0.34 ? '左' : centerX > 0.66 ? '右' : '中';
-      const row = centerY < 0.34 ? '上' : centerY > 0.66 ? '下' : '中';
+      const column = centerX < 0.34 ? t('左') : centerX > 0.66 ? t('右') : t('中');
+      const row = centerY < 0.34 ? t('上') : centerY > 0.66 ? t('下') : t('中');
       const anchor = row === '中' && column === '中' ? '中部' : row + column;
       return (
         anchor +
@@ -1893,13 +1893,13 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
         : mark.kind === 'paragraph'
           ? '第 ' + mark.paragraph + ' 段'
           : mark.kind === 'spot'
-            ? mark.label || '选取'
+            ? mark.label || t('选取')
             : mark.kind === 'element'
               ? '元素 `' + mark.selector + '`'
               : mark.kind === 'layer'
                 ? '图层 `' + mark.selector + '`'
                 : mark.kind === 'video'
-? timeLabel(mark) + (Array.isArray(mark.rect) ? ' · 画面区域' : '')
+? timeLabel(mark) + (Array.isArray(mark.rect) ? t(' · 画面区域') : '')
   : mark.text && Array.isArray(mark.bands)
     ? '第 ' + (mark.page || 1) + ' 页 · 引用文字（' + mark.bands.length + ' 行）'
   : mark.norm && Array.isArray(mark.rect)
@@ -1924,7 +1924,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
         if (typeof mark.triangles === 'number') bits.push('该模型共 ' + Number(mark.triangles).toLocaleString() + ' 个三角面');
         if (bits.length) lines.push('   > ' + bits.join(' · '));
       }
-      lines.push('   意见：' + (mark.note && mark.note.trim() ? mark.note.trim() : '（未填写，请按引用判断）'));
+      lines.push('   意见：' + (mark.note && mark.note.trim() ? mark.note.trim() : t('（未填写，请按引用判断）')));
       return lines.join('\n');
     };
 
@@ -1990,7 +1990,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
     // Marks live in localStorage, so a review is otherwise tied to this install.
     // Exporting writes a small JSON document that can be versioned or handed over.
     const exportMarks = () => {
-      if (!store.marks.length) return '空标注';
+      if (!store.marks.length) return t('空标注');
       const payload = {
         kind: 'dsh-canvas-marks',
         version: 1,
@@ -2023,10 +2023,10 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       try {
         payload = JSON.parse(text);
       } catch {
-        return { ok: false, reason: '不是有效的 JSON' };
+        return { ok: false, reason: t('不是有效的 JSON') };
       }
       const incoming = Array.isArray(payload) ? payload : payload && Array.isArray(payload.marks) ? payload.marks : null;
-      if (!incoming) return { ok: false, reason: '文件里没有 marks 数组' };
+      if (!incoming) return { ok: false, reason: t('文件里没有 marks 数组') };
       let added = 0;
       let updated = 0;
       for (const raw of incoming) {
@@ -2049,7 +2049,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
 
     const sendMarks = () => {
       const text = buildMarkdown();
-      if (!text) return '空标注';
+      if (!text) return t('空标注');
       const actions = store.actions;
       if (actions && typeof actions.captureInsertion === 'function' && typeof actions.insertText === 'function') {
         try {
@@ -2663,7 +2663,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
                 selectPanel(PANEL_KEY);
               },
             },
-            '查看',
+            t('查看'),
           ),
         ),
       );
@@ -2713,7 +2713,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
 
       React.useEffect(() => {
         if (!sessionId) {
-          setState({ path: '', status: 'failed', entries: [], error: '等待会话…' });
+          setState({ path: '', status: 'failed', entries: [], error: t('等待会话…') });
           return;
         }
         // Resume where the last pick ended, but only while the switch is on.
@@ -2764,10 +2764,10 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
               // label stays constant instead of switching to a tick.
               className: 'dshcv-toggle',
               'aria-pressed': remember ? 'true' : 'false',
-              title: remember ? '下次打开回到这个目录（点击关闭）' : '记住当前目录，下次打开直接回到这里',
+              title: remember ? t('下次打开回到这个目录（点击关闭）') : t('记住当前目录，下次打开直接回到这里'),
               onClick: toggleRemember,
             },
-            '记住路径',
+            t('记住路径'),
           ),
         ),
         h(
@@ -2845,7 +2845,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
             h(
               'span',
               { key, className: 'dshcv-imgchip', title: image ? image[2] : '' },
-              (image && image[1] ? image[1] : '图片') + ' · ' + (image ? image[2] : ''),
+              (image && image[1] ? image[1] : t('图片')) + ' · ' + (image ? image[2] : ''),
             ),
           );
         } else if (token.startsWith('*')) nodes.push(h('em', { key }, token.slice(1, -1)));
@@ -3461,7 +3461,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
         h(
           'div',
           { className: 'dshcv-difhead' },
-          h('span', null, props.title || '差异'),
+          h('span', null, props.title || t('差异')),
           h('span', { className: 'dshcv-msg' }, '+' + diff.added + ' / -' + diff.removed),
           h('span', { className: 'dshcv-spacer' }),
           h('button', { type: 'button', className: 'dshcv-btn', onClick: props.onClose }, '关闭'),
@@ -3922,13 +3922,13 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
 
       const save = async (force) => {
         if (!state.absolutePath) {
-          setMessage('未取得文件绝对路径，无法保存');
+          setMessage(t('未取得文件绝对路径，无法保存'));
           return;
         }
         setSaving(true);
         setConflict(null);
-        if (!state.version && !state.size) setMessage('缺少版本信息，本次保存无法检测外部改动');
-        else setMessage('保存中…');
+        if (!state.version && !state.size) setMessage(t('缺少版本信息，本次保存无法检测外部改动'));
+        else setMessage(t('保存中…'));
         try {
           const response = await fetch(saveUrl(), {
             method: 'POST',
@@ -3947,7 +3947,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
           const payload = await response.json().catch(() => ({}));
           if (response.status === 409) {
             setConflict({ mtimeMs: payload && payload.mtimeMs ? payload.mtimeMs : 0, size: payload && payload.size ? payload.size : 0 });
-            setMessage('文件已被外部修改');
+            setMessage(t('文件已被外部修改'));
             return;
           }
           if (!response.ok) throw new Error(payload && payload.error ? payload.error : 'HTTP ' + response.status);
@@ -3962,9 +3962,9 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
           );
           rememberPosition();
           setEditing(false);
-          setMessage('已保存');
+          setMessage(t('已保存'));
         } catch (error) {
-          setMessage(netText(error, '保存'));
+          setMessage(netText(error, t('保存')));
         } finally {
           setSaving(false);
         }
@@ -3983,7 +3983,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       };
 
       const compareWithBaseline = () => {
-        setDiffState({ left: baseline, right: draft, title: '与打开时的内容对比' });
+        setDiffState({ left: baseline, right: draft, title: t('与打开时的内容对比') });
       };
 
       // Pull the current disk text and diff it against the draft; used from the
@@ -3991,7 +3991,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       const compareWithDisk = async () => {
         try {
           const page = await readTextPages(sessionId, doc.path, undefined, pageBudget);
-          setDiffState({ left: page.text || '', right: draft, title: '磁盘内容 ← → 我的修改' });
+          setDiffState({ left: page.text || '', right: draft, title: t('磁盘内容 ← → 我的修改') });
         } catch (error) {
           setMessage('无法读取磁盘内容：' + errText(error));
         }
@@ -4001,7 +4001,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
         setConflict(null);
         rememberPosition();
         setEditing(false);
-        setMessage('已重新读取');
+        setMessage(t('已重新读取'));
         setReloadTick((value) => value + 1);
       };
 
@@ -4012,9 +4012,9 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
         return h(
           'div',
           { className: 'dshcv-empty' },
-          h('div', null, missing ? '文件不存在或已被移动' : '无法读取该文件'),
+          h('div', null, missing ? t('文件不存在或已被移动') : t('无法读取该文件')),
           h('div', null, state.error || ''),
-          missing ? h('div', null, '标签还指向旧位置；把它关掉即可，不会影响磁盘上的文件。') : null,
+          missing ? h('div', null, t('标签还指向旧位置；把它关掉即可，不会影响磁盘上的文件。')) : null,
           h(
             'div',
             { style: { display: 'flex', gap: 8, marginTop: 8, justifyContent: 'center' } },
@@ -4042,7 +4042,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
               else beginEdit();
             },
           },
-          editing ? '退出编辑' : '编辑',
+          editing ? t('退出编辑') : t('编辑'),
         ),
         isMarkdown
           ? h(
@@ -4050,14 +4050,14 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
               {
                 type: 'button',
                 className: 'dshcv-btn',
-                title: rendered ? '显示 Markdown 原文' : '显示渲染结果',
+                title: rendered ? t('显示 Markdown 原文') : t('显示渲染结果'),
                 onMouseDown: (event) => event.preventDefault(),
                 onClick: () => {
                   rememberPosition();
                   setRendered(!rendered);
                 },
               },
-              rendered ? '原文' : '渲染',
+              rendered ? t('原文') : t('渲染'),
             )
           : null,
         h('span', { className: 'dshcv-spacer' }),
@@ -4069,7 +4069,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
                 type: 'search',
                 className: 'dshcv-searchinput',
                 value: searchQuery,
-                placeholder: '查找…',
+                placeholder: t('查找…'),
                 onChange: (event) => {
                   setSearchQuery(event.target.value);
                   setSearchIndex(0);
@@ -4088,7 +4088,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
                   'data-kind': 'quiet',
                   'data-icon': '1',
                   disabled: !searchHits.length,
-                  title: '上一个匹配（Shift+Enter）',
+                  title: t('上一个匹配（Shift+Enter）'),
                   onClick: () => stepSearch(-1),
                 },
                 '‹',
@@ -4096,7 +4096,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
               h(
                 'span',
                 { className: 'dshcv-msg' },
-                searchHits.length ? Math.max(0, searchIndex) + 1 + '/' + searchHits.length : '无匹配',
+                searchHits.length ? Math.max(0, searchIndex) + 1 + '/' + searchHits.length : t('无匹配'),
               ),
               h(
                 'button',
@@ -4106,7 +4106,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
                   'data-kind': 'quiet',
                   'data-icon': '1',
                   disabled: !searchHits.length,
-                  title: '下一个匹配（Enter）',
+                  title: t('下一个匹配（Enter）'),
                   onClick: () => stepSearch(1),
                 },
                 '›',
@@ -4119,10 +4119,10 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
               {
                 type: 'button',
                 className: 'dshcv-btn',
-                title: '文件超过一次读取量，点击继续加载',
+                title: t('文件超过一次读取量，点击继续加载'),
                 onClick: () => setPageBudget((value) => value + 12),
               },
-              '已截断 · 继续加载',
+              t('已截断 · 继续加载'),
             )
           : null,
         message ? h('span', { className: 'dshcv-msg' }, message) : null,
@@ -4130,28 +4130,28 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
           ? h(
               'button',
               { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: '回到上一个快照', onClick: undoDraft },
-              '撤销',
+              t('撤销'),
             )
           : null,
         editing && draft !== baseline
           ? h(
               'button',
               { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: '丢弃修改，恢复打开时的内容', onClick: () => setDraft(baseline) },
-              '回滚',
+              t('回滚'),
             )
           : null,
         editing
           ? h(
               'button',
               { type: 'button', className: 'dshcv-btn dshcv-opt', 'data-kind': 'quiet', title: '与打开时的内容逐行对比', onClick: compareWithBaseline },
-              '对比',
+              t('对比'),
             )
           : null,
         editing
           ? h(
               'button',
               { type: 'button', className: 'dshcv-btn', 'data-kind': 'primary', disabled: saving, onClick: () => save(false)  },
-              saving ? '保存中…' : '保存',
+              saving ? t('保存中…') : t('保存'),
             )
           : null,
       );
@@ -4320,21 +4320,22 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard
           .writeText(value)
-          .then(() => flash(label || '已复制'))
+          .then(() => flash(label || t('已复制')))
           .catch(() => {
             fallback();
-            flash(label || '已复制');
+            flash(label || t('已复制'));
           });
         return;
       }
       fallback();
-      flash(label || '已复制');
+      flash(label || t('已复制'));
     };
 
     const copyMark = (mark) => copyText(markToBlock(mark), '已复制第 ' + mark.n + ' 条');
 
     // ---- comment templates ----
-    const DEFAULT_TEMPLATES = ['这段太啰嗦，请精简', '改成主动语态', '术语前后不一致，请统一', '补上异常分支'];
+    // Produced per use: a module-scope t() would run before the locale part is evaluated.
+    const defaultTemplates = () => [t('这段太啰嗦，请精简'), t('改成主动语态'), t('术语前后不一致，请统一'), t('补上异常分支')];
     const loadTemplates = () => {
       try {
         const raw = localStorage.getItem('dsh.canvas.templates');
@@ -4345,7 +4346,9 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       } catch {
         /* storage is best effort */
       }
-      return DEFAULT_TEMPLATES.slice();
+      // No stored list: the caller falls back to defaultTemplates() at render time, which
+    // follows the active language. Returning the defaults here would freeze them in Chinese.
+    return [];
     };
     const saveTemplates = (list) => {
       store.templates = list;
@@ -4476,7 +4479,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
             {
               type: 'button',
               className: 'dshcv-badge' + (mark.done ? ' dshcv-badge-done' : ''),
-              title: mark.done ? '已处理，点击撤销' : '标记为已处理',
+              title: mark.done ? t('已处理，点击撤销') : t('标记为已处理'),
               onClick: () => toggleDone(mark.id),
             },
             mark.done ? '✓' : String(mark.n),
@@ -4503,7 +4506,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
             mark.quote ? h('div', { className: 'dshcv-quote' }, mark.quote.split('\n').slice(0, 3).join('\n')) : null,
             h('input', {
               className: 'dshcv-note',
-              placeholder: '写修改意见，发送时按编号带上',
+              placeholder: t('写修改意见，发送时按编号带上'),
               value: mark.note || '',
               onChange: (event) => setMarkNote(mark.id, event.target.value),
             }),
@@ -4516,7 +4519,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
                   type: 'button',
                   className: 'dshcv-btn',
                   'data-kind': 'quiet',
-                  title: '插入常用意见',
+                  title: t('插入常用意见'),
                   'data-menu-trigger': mark.id,
                   onClick: (event) => {
                     if (menuFor === mark.id) {
@@ -4537,7 +4540,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
                     setMenuFor(mark.id);
                   },
                 },
-                '常用意见',
+                t('常用意见'),
               ),
               menuFor === mark.id
                 ? h(
@@ -4557,25 +4560,25 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
                             onClick: () => {
                               const current = (mark.note || '').trim();
                               if (!current) return;
-                              saveTemplates((store.templates || DEFAULT_TEMPLATES).concat([current]).slice(-30));
+                              saveTemplates((store.templates || defaultTemplates()).concat([current]).slice(-30));
                               setMenuFor(null);
                             },
                           },
-                          '＋ 把当前意见存为模板',
+                          t('＋ 把当前意见存为模板'),
                         )
                       : null,
                     (mark.note || '').trim() ? h('div', { className: 'dshcv-template-rule' }) : null,
                     h(
                       'div',
                       { className: 'dshcv-template-list' },
-                      (store.templates || DEFAULT_TEMPLATES).map((template, index) =>
+                      (store.templates || defaultTemplates()).map((template, index) =>
                         h(
                           'div',
                           { key: 'tpl' + index, className: 'dshcv-template-row' },
                           h(
                             'span',
                             { className: 'dshcv-template-tag' },
-                            '已存',
+                            t('已存'),
                           ),
                           h(
                             'button',
@@ -4597,8 +4600,8 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
                               type: 'button',
                               className: 'dshcv-btn dshcv-template-remove',
                               'data-kind': 'quiet',
-                              title: '删除这条模板',
-                              onClick: () => saveTemplates((store.templates || DEFAULT_TEMPLATES).filter((item) => item !== template)),
+                              title: t('删除这条模板'),
+                              onClick: () => saveTemplates((store.templates || defaultTemplates()).filter((item) => item !== template)),
                             },
                             '×',
                           ),
@@ -4615,7 +4618,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
               type: 'button',
               className: 'dshcv-btn',
               'data-kind': 'quiet',
-              title: '复制这一条的 Markdown',
+              title: t('复制这一条的 Markdown'),
               onClick: () => copyMark(mark),
             },
             '⧉',
@@ -4626,7 +4629,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
               type: 'button',
               className: 'dshcv-btn',
               'data-kind': 'quiet',
-              title: '只把这一条发送到对话框',
+              title: t('只把这一条发送到对话框'),
               onClick: () => sendOneMark(mark),
             },
             '↗',
@@ -4637,7 +4640,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
               type: 'button',
               className: 'dshcv-btn',
               'data-kind': 'quiet',
-              title: '删除标记',
+              title: t('删除标记'),
               onClick: () => removeMark(mark.id),
             },
             '×',
@@ -4668,7 +4671,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
                   className: 'dshcv-chip',
                   'aria-pressed': railScope.mode === 'active' ? 'true' : 'false',
                   disabled: !activeCount,
-                  title: activeCount ? '只看当前文件的标注' : '当前文件还没有标注',
+                  title: activeCount ? t('只看当前文件的标注') : t('当前文件还没有标注'),
                   onClick: () => setRailScope('active'),
                 },
                 basename(activePath) + ' ' + activeCount,
@@ -4678,7 +4681,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
             type: 'search',
             className: 'dshcv-searchinput',
             value: query,
-            placeholder: '搜索标注（跨文件）',
+            placeholder: t('搜索标注（跨文件）'),
             style: { flex: '1 1 auto', minWidth: '80px' },
             onChange: (event) => {
               const value = event.target.value;
@@ -4972,7 +4975,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
         h(
           'button',
           { type: 'button', className: 'dshcv-btn', title: '暂停 / 继续（Alt+S）', onClick: anim.paused ? onResume : onPause },
-          anim.paused ? '继续' : '暂停',
+          anim.paused ? t('继续') : t('暂停'),
         ),
         anim.paused
           ? h('input', {
@@ -4992,7 +4995,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
             ? Math.round(current) + ' ms / ' + Math.round(span) + ' ms' + (anim.raf ? ' · JS 帧 ' + anim.raf : '')
             : anim.count || anim.raf
               ? (anim.count || 0) + ' 个动画' + (anim.raf ? ' · JS 帧 ' + anim.raf : '')
-              : '无动画',
+              : t('无动画'),
         ),
         injectScriptAllowed()
           ? null
@@ -5004,7 +5007,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
                 type: 'button',
                 className: 'dshcv-btn',
                 'data-icon': '1',
-                title: '后退一帧（JS 帧无法回退）',
+                title: t('后退一帧（JS 帧无法回退）'),
                 disabled: !canBack,
                 onClick: () => step(-16),
               },
@@ -5018,7 +5021,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
                 type: 'button',
                 className: 'dshcv-btn',
                 'data-icon': '1',
-                title: onStep ? '前进一帧（含一个 JS 帧）' : '前进一帧',
+                title: onStep ? t('前进一帧（含一个 JS 帧）') : t('前进一帧'),
                 disabled: !canForward,
                 onClick: () => step(16),
               },
@@ -5081,7 +5084,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
 
       React.useEffect(() => {
         if (!sessionId) {
-          setState({ status: 'idle', url: '', error: '等待会话…' });
+          setState({ status: 'idle', url: '', error: t('等待会话…') });
           return undefined;
         }
         const controller = new AbortController();
@@ -5296,7 +5299,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
 
       React.useEffect(() => {
         if (!sessionId) {
-          setState({ status: 'idle', url: '', error: '等待会话…' });
+          setState({ status: 'idle', url: '', error: t('等待会话…') });
           return undefined;
         }
         const controller = new AbortController();
@@ -5314,7 +5317,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
             // never runs in this origin even if a bypass exists.
             const markup = sanitizeSvg(text);
             if (!markup) {
-              setState({ status: 'failed', url: '', error: '无法解析 SVG' });
+              setState({ status: 'failed', url: '', error: t('无法解析 SVG') });
               return;
             }
             const html = buildSvgDocument(markup);
@@ -5409,7 +5412,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
           ? h(
               'div',
               { className: 'dshcv-msg', style: { padding: '4px 2px 8px' } },
-              '选择器未注入：右上角菜单里的「注入脚本」开关是关闭状态，打开后悬停元素才能选中。',
+              t('选择器未注入：右上角菜单里的「注入脚本」开关是关闭状态，打开后悬停元素才能选中。'),
             )
           : null,
         h('iframe', {
@@ -5426,7 +5429,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
     // take effect, and progress can be reported.
     const yieldFrame = () => new Promise((resolve) => setTimeout(resolve, 0));
     const checkAbort = (options) => {
-      if (options && options.signal && options.signal.aborted) throw new Error('已取消');
+      if (options && options.signal && options.signal.aborted) throw new Error(t('已取消'));
     };
     const reportProgress = (options, fraction) => {
       if (options && typeof options.onProgress === 'function') options.onProgress(Math.max(0, Math.min(1, fraction)));
@@ -5445,7 +5448,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
           break;
         }
       }
-      if (eocd < 0) throw new Error('不是有效的 zip 容器');
+      if (eocd < 0) throw new Error(t('不是有效的 zip 容器'));
       const count = view.getUint16(eocd + 10, true);
       let cursor = view.getUint32(eocd + 16, true);
       const entries = [];
@@ -5676,9 +5679,9 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
         const extension = match ? match[1].toLowerCase() : '';
         readBytesFile(sessionId, doc.path, controller.signal)
           .then(async (bytes) => {
-            if (!bytes) throw new Error('读取不到文件内容');
+            if (!bytes) throw new Error(t('读取不到文件内容'));
             if (['doc', 'xls', 'ppt', 'odt', 'ods', 'odp'].includes(extension)) {
-              throw new Error('旧版 Office / OpenDocument 暂不支持预览，请先另存为 .docx / .xlsx / .pptx');
+              throw new Error(t('旧版 Office / OpenDocument 暂不支持预览，请先另存为 .docx / .xlsx / .pptx'));
             }
             const zip = await openZip(bytes);
             if (extension === 'docx') {
@@ -5737,7 +5740,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
                         : ' dshcv-dim'
                       : ''),
                   'data-para': index + 1,
-                  title: line.trim() ? '点击标注这一段' : undefined,
+                  title: line.trim() ? t('点击标注这一段') : undefined,
                   onClick: line.trim()
                     ? () => addMark({ kind: 'paragraph', path: doc.path, paragraph: index + 1, quote: line.trim().slice(0, 240) })
                     : undefined,
@@ -5785,7 +5788,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
                     : ' dshcv-dim'
                   : ''),
               'data-slide': index + 1,
-              title: '点击标注这一页',
+              title: t('点击标注这一页'),
               onClick: () =>
                 addMark({
                   kind: 'spot',

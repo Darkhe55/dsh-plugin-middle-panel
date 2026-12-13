@@ -21,9 +21,9 @@ check(/role: 'dialog'/.test(block), '带 dialog 语义');
 check(/'aria-label': helpTab === 'settings' \?/.test(block), '无障碍标签跟随当前页');
 
 // 关闭按钮
-check(/'aria-label': '关闭帮助'/.test(block), '关闭按钮有无障碍标签');
+check(/'aria-label': t\('关闭帮助'\)/.test(block), '关闭按钮有无障碍标签');
 check(/onClick: \(\) => setHelpOpen\(false\)/.test(block), '按钮真的关闭帮助');
-check(/'关闭',/.test(block), '按钮有可见文字');
+check(/t\('关闭'\),/.test(block), '按钮有可见文字');
 
 // 遮罩
 check(/className: 'dshcv-helpbackdrop'/.test(block), '有背景遮罩');

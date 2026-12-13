@@ -1,4 +1,5 @@
 const { readSource } = require('./_source.cjs');
+globalThis.t = (value) => value;
 // A 3D mark must carry enough to find the same face again.
 const fs = require('fs');
 const src = readSource();

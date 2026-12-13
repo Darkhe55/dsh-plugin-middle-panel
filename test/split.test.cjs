@@ -1,4 +1,5 @@
 const { readSource } = require('./_source.cjs');
+globalThis.t = (value) => value;
 // P1: the split view is a view over two documents — state, focus, and the template.
 const fs = require('fs');
 const src = readSource();

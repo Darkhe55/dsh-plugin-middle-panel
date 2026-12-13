@@ -10,5 +10,5 @@
           h(EmbeddedPdfDoc, props),
         );
       }
-      return h(PdfCanvasDoc, Object.assign({}, props, { onFail: (error) => setFallback(error || 'pdf.js 不可用') }));
+      return h(PdfCanvasDoc, Object.assign({}, props, { onFail: (error) => setFallback(error || t('pdf.js 不可用')) }));
     }

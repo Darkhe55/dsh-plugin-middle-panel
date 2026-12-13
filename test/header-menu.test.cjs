@@ -11,7 +11,7 @@ const check = (ok, label, detail) => {
 
 // —— 触发方式 ——
 check(/const \[menuOpen, setMenuOpen\] = React\.useState\(false\)/.test(src), '有菜单开关状态');
-check(/className: 'dshcv-btn dshcv-more',\s*\n\s*title: '更多操作'/.test(src), '⋯ 按钮语义为"更多操作"');
+check(/className: 'dshcv-btn dshcv-more',\s*\n\s*title: t\('更多操作'\)/.test(src), '⋯ 按钮语义为"更多操作"');
 check(/'aria-haspopup': 'menu'/.test(src), '按钮声明为菜单触发器');
 check(/'aria-expanded': menuOpen \? 'true' : 'false'/.test(src), '按钮反映展开状态');
 check(/onClick: \(\) => setMenuOpen\(\(value\) => !value\)/.test(src), '点击切换菜单');
@@ -25,7 +25,7 @@ check(/'发送标注 \(' \+ pendingMarks\(\)\.length \+ '\)'/.test(src), '含发
 check(/'导出标注 JSON'/.test(src), '含导出');
 check(/'导入标注 JSON'/.test(src), '含导入');
 check(/'清空标注'/.test(src), '含清空');
-check(/\(followHover\.on \? '关闭' : '开启'\) \+ '悬停跟随'/.test(src), '含悬停跟随开关');
+check(/\(followHover\.on \? t\('关闭'\) : t\('开启'\)\) \+ '悬停跟随'/.test(src), '含悬停跟随开关');
 check(/'帮助与键位'/.test(src), '含帮助');
 check(/'回到对话'/.test(src), '含回到对话');
 

@@ -36,7 +36,7 @@ check(/const toggleRemember = \(\) =>/.test(src), '有切换函数');
 check(/if \(next\) writePickerPath\(sessionId, state\.path \|\| ''\)/.test(src), '打开开关时立刻记录当前目录');
 check(/'aria-pressed': remember \? 'true' : 'false'/.test(src), '开关有无障碍状态');
 check(/className: 'dshcv-toggle'/.test(src), '沿用红绿开关样式');
-check(/'记住路径',/.test(src), '标签固定，状态由颜色表达');
+check(/t\('记住路径'\),/.test(src), '标签固定，状态由颜色表达');
 check(/\.dshcv-tools>\.dshcv-toggle\{flex:0 0 auto;margin-left:auto\}/.test(src), '开关固定在工具栏右侧');
 
 if (failures) {

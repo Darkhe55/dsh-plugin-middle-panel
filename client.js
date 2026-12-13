@@ -1274,7 +1274,7 @@ return;
 }
 const other = store.docs.find((doc) => doc.id !== store.activeId);
 if (!other) {
-flash('再打开一个交付物，就能并排对比');
+flash(t('再打开一个交付物，就能并排对比'));
 return;
 }
 mutate({ split: Object.assign({}, state, { on: true, secondId: other.id }), splitFocus: 'a' });
@@ -1324,10 +1324,10 @@ mark.kind === 'video'
 key: 'where',
 type: 'button',
 className: 'dshcv-timecode',
-title: '跳到这一时刻',
+title: t('跳到这一时刻'),
 onClick: () => seekVideoMark(mark),
 },
-timeLabel(mark) + (Array.isArray(mark.rect) ? ' · 画面区域' : ''),
+timeLabel(mark) + (Array.isArray(mark.rect) ? t(' · 画面区域') : ''),
 )
 : markWhere(mark);
 const CODE_LANG = {
@@ -1582,8 +1582,8 @@ const w = values[2];
 const h = values[3];
 const centerX = x + w / 2;
 const centerY = y + h / 2;
-const column = centerX < 0.34 ? '左' : centerX > 0.66 ? '右' : '中';
-const row = centerY < 0.34 ? '上' : centerY > 0.66 ? '下' : '中';
+const column = centerX < 0.34 ? t('左') : centerX > 0.66 ? t('右') : t('中');
+const row = centerY < 0.34 ? t('上') : centerY > 0.66 ? t('下') : t('中');
 const anchor = row === '中' && column === '中' ? '中部' : row + column;
 return (
 anchor +
@@ -1606,13 +1606,13 @@ mark.kind === 'text'
 : mark.kind === 'paragraph'
 ? '第 ' + mark.paragraph + ' 段'
 : mark.kind === 'spot'
-? mark.label || '选取'
+? mark.label || t('选取')
 : mark.kind === 'element'
 ? '元素 `' + mark.selector + '`'
 : mark.kind === 'layer'
 ? '图层 `' + mark.selector + '`'
 : mark.kind === 'video'
-? timeLabel(mark) + (Array.isArray(mark.rect) ? ' · 画面区域' : '')
+? timeLabel(mark) + (Array.isArray(mark.rect) ? t(' · 画面区域') : '')
 : mark.text && Array.isArray(mark.bands)
 ? '第 ' + (mark.page || 1) + ' 页 · 引用文字（' + mark.bands.length + ' 行）'
 : mark.norm && Array.isArray(mark.rect)
@@ -1633,7 +1633,7 @@ if (mark.place) bits.push('位于模型 ' + mark.place);
 if (typeof mark.triangles === 'number') bits.push('该模型共 ' + Number(mark.triangles).toLocaleString() + ' 个三角面');
 if (bits.length) lines.push('   > ' + bits.join(' · '));
 }
-lines.push('   意见：' + (mark.note && mark.note.trim() ? mark.note.trim() : '（未填写，请按引用判断）'));
+lines.push('   意见：' + (mark.note && mark.note.trim() ? mark.note.trim() : t('（未填写，请按引用判断）')));
 return lines.join('\n');
 };
 const buildMarkdown = () => {
@@ -1687,7 +1687,7 @@ persist();
 return result;
 };
 const exportMarks = () => {
-if (!store.marks.length) return '空标注';
+if (!store.marks.length) return t('空标注');
 const payload = {
 kind: 'dsh-canvas-marks',
 version: 1,
@@ -1717,10 +1717,10 @@ let payload;
 try {
 payload = JSON.parse(text);
 } catch {
-return { ok: false, reason: '不是有效的 JSON' };
+return { ok: false, reason: t('不是有效的 JSON') };
 }
 const incoming = Array.isArray(payload) ? payload : payload && Array.isArray(payload.marks) ? payload.marks : null;
-if (!incoming) return { ok: false, reason: '文件里没有 marks 数组' };
+if (!incoming) return { ok: false, reason: t('文件里没有 marks 数组') };
 let added = 0;
 let updated = 0;
 for (const raw of incoming) {
@@ -1742,7 +1742,7 @@ return { ok: true, added, updated };
 };
 const sendMarks = () => {
 const text = buildMarkdown();
-if (!text) return '空标注';
+if (!text) return t('空标注');
 const actions = store.actions;
 if (actions && typeof actions.captureInsertion === 'function' && typeof actions.insertText === 'function') {
 try {
@@ -2270,7 +2270,7 @@ openDoc({ path, view: args && args.view });
 selectPanel(PANEL_KEY);
 },
 },
-'查看',
+t('查看'),
 ),
 ),
 );
@@ -2312,7 +2312,7 @@ setState({ path: '', status: 'failed', entries: [], error: errText(error) });
 };
 React.useEffect(() => {
 if (!sessionId) {
-setState({ path: '', status: 'failed', entries: [], error: '等待会话…' });
+setState({ path: '', status: 'failed', entries: [], error: t('等待会话…') });
 return;
 }
 const resume = remember ? readPickerPath(sessionId) : '';
@@ -2355,10 +2355,10 @@ h(
 type: 'button',
 className: 'dshcv-toggle',
 'aria-pressed': remember ? 'true' : 'false',
-title: remember ? '下次打开回到这个目录（点击关闭）' : '记住当前目录，下次打开直接回到这里',
+title: remember ? t('下次打开回到这个目录（点击关闭）') : t('记住当前目录，下次打开直接回到这里'),
 onClick: toggleRemember,
 },
-'记住路径',
+t('记住路径'),
 ),
 ),
 h(
@@ -2419,7 +2419,7 @@ nodes.push(
 h(
 'span',
 { key, className: 'dshcv-imgchip', title: image ? image[2] : '' },
-(image && image[1] ? image[1] : '图片') + ' · ' + (image ? image[2] : ''),
+(image && image[1] ? image[1] : t('图片')) + ' · ' + (image ? image[2] : ''),
 ),
 );
 } else if (token.startsWith('*')) nodes.push(h('em', { key }, token.slice(1, -1)));
@@ -2954,7 +2954,7 @@ return h(
 h(
 'div',
 { className: 'dshcv-difhead' },
-h('span', null, props.title || '差异'),
+h('span', null, props.title || t('差异')),
 h('span', { className: 'dshcv-msg' }, '+' + diff.added + ' / -' + diff.removed),
 h('span', { className: 'dshcv-spacer' }),
 h('button', { type: 'button', className: 'dshcv-btn', onClick: props.onClose }, '关闭'),
@@ -3363,13 +3363,13 @@ setMessage('');
 };
 const save = async (force) => {
 if (!state.absolutePath) {
-setMessage('未取得文件绝对路径，无法保存');
+setMessage(t('未取得文件绝对路径，无法保存'));
 return;
 }
 setSaving(true);
 setConflict(null);
-if (!state.version && !state.size) setMessage('缺少版本信息，本次保存无法检测外部改动');
-else setMessage('保存中…');
+if (!state.version && !state.size) setMessage(t('缺少版本信息，本次保存无法检测外部改动'));
+else setMessage(t('保存中…'));
 try {
 const response = await fetch(saveUrl(), {
 method: 'POST',
@@ -3388,7 +3388,7 @@ force: force === true,
 const payload = await response.json().catch(() => ({}));
 if (response.status === 409) {
 setConflict({ mtimeMs: payload && payload.mtimeMs ? payload.mtimeMs : 0, size: payload && payload.size ? payload.size : 0 });
-setMessage('文件已被外部修改');
+setMessage(t('文件已被外部修改'));
 return;
 }
 if (!response.ok) throw new Error(payload && payload.error ? payload.error : 'HTTP ' + response.status);
@@ -3403,9 +3403,9 @@ size: payload && payload.size ? payload.size : state.size,
 );
 rememberPosition();
 setEditing(false);
-setMessage('已保存');
+setMessage(t('已保存'));
 } catch (error) {
-setMessage(netText(error, '保存'));
+setMessage(netText(error, t('保存')));
 } finally {
 setSaving(false);
 }
@@ -3422,12 +3422,12 @@ return next;
 });
 };
 const compareWithBaseline = () => {
-setDiffState({ left: baseline, right: draft, title: '与打开时的内容对比' });
+setDiffState({ left: baseline, right: draft, title: t('与打开时的内容对比') });
 };
 const compareWithDisk = async () => {
 try {
 const page = await readTextPages(sessionId, doc.path, undefined, pageBudget);
-setDiffState({ left: page.text || '', right: draft, title: '磁盘内容 ← → 我的修改' });
+setDiffState({ left: page.text || '', right: draft, title: t('磁盘内容 ← → 我的修改') });
 } catch (error) {
 setMessage('无法读取磁盘内容：' + errText(error));
 }
@@ -3436,7 +3436,7 @@ const reloadFromDisk = () => {
 setConflict(null);
 rememberPosition();
 setEditing(false);
-setMessage('已重新读取');
+setMessage(t('已重新读取'));
 setReloadTick((value) => value + 1);
 };
 if (state.status === 'failed') {
@@ -3444,9 +3444,9 @@ const missing = /no entry|enoent|not found|does not exist|不存在|找不到/i.
 return h(
 'div',
 { className: 'dshcv-empty' },
-h('div', null, missing ? '文件不存在或已被移动' : '无法读取该文件'),
+h('div', null, missing ? t('文件不存在或已被移动') : t('无法读取该文件')),
 h('div', null, state.error || ''),
-missing ? h('div', null, '标签还指向旧位置；把它关掉即可，不会影响磁盘上的文件。') : null,
+missing ? h('div', null, t('标签还指向旧位置；把它关掉即可，不会影响磁盘上的文件。')) : null,
 h(
 'div',
 { style: { display: 'flex', gap: 8, marginTop: 8, justifyContent: 'center' } },
@@ -3472,7 +3472,7 @@ if (editing) cancelEdit();
 else beginEdit();
 },
 },
-editing ? '退出编辑' : '编辑',
+editing ? t('退出编辑') : t('编辑'),
 ),
 isMarkdown
 ? h(
@@ -3480,14 +3480,14 @@ isMarkdown
 {
 type: 'button',
 className: 'dshcv-btn',
-title: rendered ? '显示 Markdown 原文' : '显示渲染结果',
+title: rendered ? t('显示 Markdown 原文') : t('显示渲染结果'),
 onMouseDown: (event) => event.preventDefault(),
 onClick: () => {
 rememberPosition();
 setRendered(!rendered);
 },
 },
-rendered ? '原文' : '渲染',
+rendered ? t('原文') : t('渲染'),
 )
 : null,
 h('span', { className: 'dshcv-spacer' }),
@@ -3499,7 +3499,7 @@ h('input', {
 type: 'search',
 className: 'dshcv-searchinput',
 value: searchQuery,
-placeholder: '查找…',
+placeholder: t('查找…'),
 onChange: (event) => {
 setSearchQuery(event.target.value);
 setSearchIndex(0);
@@ -3518,7 +3518,7 @@ className: 'dshcv-btn',
 'data-kind': 'quiet',
 'data-icon': '1',
 disabled: !searchHits.length,
-title: '上一个匹配（Shift+Enter）',
+title: t('上一个匹配（Shift+Enter）'),
 onClick: () => stepSearch(-1),
 },
 '‹',
@@ -3526,7 +3526,7 @@ onClick: () => stepSearch(-1),
 h(
 'span',
 { className: 'dshcv-msg' },
-searchHits.length ? Math.max(0, searchIndex) + 1 + '/' + searchHits.length : '无匹配',
+searchHits.length ? Math.max(0, searchIndex) + 1 + '/' + searchHits.length : t('无匹配'),
 ),
 h(
 'button',
@@ -3536,7 +3536,7 @@ className: 'dshcv-btn',
 'data-kind': 'quiet',
 'data-icon': '1',
 disabled: !searchHits.length,
-title: '下一个匹配（Enter）',
+title: t('下一个匹配（Enter）'),
 onClick: () => stepSearch(1),
 },
 '›',
@@ -3549,10 +3549,10 @@ state.truncated
 {
 type: 'button',
 className: 'dshcv-btn',
-title: '文件超过一次读取量，点击继续加载',
+title: t('文件超过一次读取量，点击继续加载'),
 onClick: () => setPageBudget((value) => value + 12),
 },
-'已截断 · 继续加载',
+t('已截断 · 继续加载'),
 )
 : null,
 message ? h('span', { className: 'dshcv-msg' }, message) : null,
@@ -3560,28 +3560,28 @@ editing
 ? h(
 'button',
 { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: '回到上一个快照', onClick: undoDraft },
-'撤销',
+t('撤销'),
 )
 : null,
 editing && draft !== baseline
 ? h(
 'button',
 { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: '丢弃修改，恢复打开时的内容', onClick: () => setDraft(baseline) },
-'回滚',
+t('回滚'),
 )
 : null,
 editing
 ? h(
 'button',
 { type: 'button', className: 'dshcv-btn dshcv-opt', 'data-kind': 'quiet', title: '与打开时的内容逐行对比', onClick: compareWithBaseline },
-'对比',
+t('对比'),
 )
 : null,
 editing
 ? h(
 'button',
 { type: 'button', className: 'dshcv-btn', 'data-kind': 'primary', disabled: saving, onClick: () => save(false)  },
-saving ? '保存中…' : '保存',
+saving ? t('保存中…') : t('保存'),
 )
 : null,
 );
@@ -3729,18 +3729,18 @@ document.body.removeChild(area);
 if (navigator.clipboard && navigator.clipboard.writeText) {
 navigator.clipboard
 .writeText(value)
-.then(() => flash(label || '已复制'))
+.then(() => flash(label || t('已复制')))
 .catch(() => {
 fallback();
-flash(label || '已复制');
+flash(label || t('已复制'));
 });
 return;
 }
 fallback();
-flash(label || '已复制');
+flash(label || t('已复制'));
 };
 const copyMark = (mark) => copyText(markToBlock(mark), '已复制第 ' + mark.n + ' 条');
-const DEFAULT_TEMPLATES = ['这段太啰嗦，请精简', '改成主动语态', '术语前后不一致，请统一', '补上异常分支'];
+const defaultTemplates = () => [t('这段太啰嗦，请精简'), t('改成主动语态'), t('术语前后不一致，请统一'), t('补上异常分支')];
 const loadTemplates = () => {
 try {
 const raw = localStorage.getItem('dsh.canvas.templates');
@@ -3750,7 +3750,7 @@ if (Array.isArray(parsed)) return parsed.filter((item) => typeof item === 'strin
 }
 } catch {
 }
-return DEFAULT_TEMPLATES.slice();
+return [];
 };
 const saveTemplates = (list) => {
 store.templates = list;
@@ -3863,7 +3863,7 @@ h(
 {
 type: 'button',
 className: 'dshcv-badge' + (mark.done ? ' dshcv-badge-done' : ''),
-title: mark.done ? '已处理，点击撤销' : '标记为已处理',
+title: mark.done ? t('已处理，点击撤销') : t('标记为已处理'),
 onClick: () => toggleDone(mark.id),
 },
 mark.done ? '✓' : String(mark.n),
@@ -3890,7 +3890,7 @@ markPlace(mark),
 mark.quote ? h('div', { className: 'dshcv-quote' }, mark.quote.split('\n').slice(0, 3).join('\n')) : null,
 h('input', {
 className: 'dshcv-note',
-placeholder: '写修改意见，发送时按编号带上',
+placeholder: t('写修改意见，发送时按编号带上'),
 value: mark.note || '',
 onChange: (event) => setMarkNote(mark.id, event.target.value),
 }),
@@ -3903,7 +3903,7 @@ h(
 type: 'button',
 className: 'dshcv-btn',
 'data-kind': 'quiet',
-title: '插入常用意见',
+title: t('插入常用意见'),
 'data-menu-trigger': mark.id,
 onClick: (event) => {
 if (menuFor === mark.id) {
@@ -3924,7 +3924,7 @@ rail: rectOf(rail),
 setMenuFor(mark.id);
 },
 },
-'常用意见',
+t('常用意见'),
 ),
 menuFor === mark.id
 ? h(
@@ -3942,25 +3942,25 @@ className: 'dshcv-btn dshcv-template-save',
 onClick: () => {
 const current = (mark.note || '').trim();
 if (!current) return;
-saveTemplates((store.templates || DEFAULT_TEMPLATES).concat([current]).slice(-30));
+saveTemplates((store.templates || defaultTemplates()).concat([current]).slice(-30));
 setMenuFor(null);
 },
 },
-'＋ 把当前意见存为模板',
+t('＋ 把当前意见存为模板'),
 )
 : null,
 (mark.note || '').trim() ? h('div', { className: 'dshcv-template-rule' }) : null,
 h(
 'div',
 { className: 'dshcv-template-list' },
-(store.templates || DEFAULT_TEMPLATES).map((template, index) =>
+(store.templates || defaultTemplates()).map((template, index) =>
 h(
 'div',
 { key: 'tpl' + index, className: 'dshcv-template-row' },
 h(
 'span',
 { className: 'dshcv-template-tag' },
-'已存',
+t('已存'),
 ),
 h(
 'button',
@@ -3982,8 +3982,8 @@ h(
 type: 'button',
 className: 'dshcv-btn dshcv-template-remove',
 'data-kind': 'quiet',
-title: '删除这条模板',
-onClick: () => saveTemplates((store.templates || DEFAULT_TEMPLATES).filter((item) => item !== template)),
+title: t('删除这条模板'),
+onClick: () => saveTemplates((store.templates || defaultTemplates()).filter((item) => item !== template)),
 },
 '×',
 ),
@@ -4000,7 +4000,7 @@ h(
 type: 'button',
 className: 'dshcv-btn',
 'data-kind': 'quiet',
-title: '复制这一条的 Markdown',
+title: t('复制这一条的 Markdown'),
 onClick: () => copyMark(mark),
 },
 '⧉',
@@ -4011,7 +4011,7 @@ h(
 type: 'button',
 className: 'dshcv-btn',
 'data-kind': 'quiet',
-title: '只把这一条发送到对话框',
+title: t('只把这一条发送到对话框'),
 onClick: () => sendOneMark(mark),
 },
 '↗',
@@ -4022,7 +4022,7 @@ h(
 type: 'button',
 className: 'dshcv-btn',
 'data-kind': 'quiet',
-title: '删除标记',
+title: t('删除标记'),
 onClick: () => removeMark(mark.id),
 },
 '×',
@@ -4052,7 +4052,7 @@ type: 'button',
 className: 'dshcv-chip',
 'aria-pressed': railScope.mode === 'active' ? 'true' : 'false',
 disabled: !activeCount,
-title: activeCount ? '只看当前文件的标注' : '当前文件还没有标注',
+title: activeCount ? t('只看当前文件的标注') : t('当前文件还没有标注'),
 onClick: () => setRailScope('active'),
 },
 basename(activePath) + ' ' + activeCount,
@@ -4062,7 +4062,7 @@ h('input', {
 type: 'search',
 className: 'dshcv-searchinput',
 value: query,
-placeholder: '搜索标注（跨文件）',
+placeholder: t('搜索标注（跨文件）'),
 style: { flex: '1 1 auto', minWidth: '80px' },
 onChange: (event) => {
 const value = event.target.value;
@@ -4307,7 +4307,7 @@ return h(
 h(
 'button',
 { type: 'button', className: 'dshcv-btn', title: '暂停 / 继续（Alt+S）', onClick: anim.paused ? onResume : onPause },
-anim.paused ? '继续' : '暂停',
+anim.paused ? t('继续') : t('暂停'),
 ),
 anim.paused
 ? h('input', {
@@ -4327,7 +4327,7 @@ anim.paused
 ? Math.round(current) + ' ms / ' + Math.round(span) + ' ms' + (anim.raf ? ' · JS 帧 ' + anim.raf : '')
 : anim.count || anim.raf
 ? (anim.count || 0) + ' 个动画' + (anim.raf ? ' · JS 帧 ' + anim.raf : '')
-: '无动画',
+: t('无动画'),
 ),
 injectScriptAllowed()
 ? null
@@ -4339,7 +4339,7 @@ anim.paused
 type: 'button',
 className: 'dshcv-btn',
 'data-icon': '1',
-title: '后退一帧（JS 帧无法回退）',
+title: t('后退一帧（JS 帧无法回退）'),
 disabled: !canBack,
 onClick: () => step(-16),
 },
@@ -4353,7 +4353,7 @@ anim.paused
 type: 'button',
 className: 'dshcv-btn',
 'data-icon': '1',
-title: onStep ? '前进一帧（含一个 JS 帧）' : '前进一帧',
+title: onStep ? t('前进一帧（含一个 JS 帧）') : t('前进一帧'),
 disabled: !canForward,
 onClick: () => step(16),
 },
@@ -4405,7 +4405,7 @@ return () => window.removeEventListener('keydown', onKey, true);
 }, []);
 React.useEffect(() => {
 if (!sessionId) {
-setState({ status: 'idle', url: '', error: '等待会话…' });
+setState({ status: 'idle', url: '', error: t('等待会话…') });
 return undefined;
 }
 const controller = new AbortController();
@@ -4586,7 +4586,7 @@ post('spot', { selector: hoverSelector });
 }, [hoverSelector, state.status]);
 React.useEffect(() => {
 if (!sessionId) {
-setState({ status: 'idle', url: '', error: '等待会话…' });
+setState({ status: 'idle', url: '', error: t('等待会话…') });
 return undefined;
 }
 const controller = new AbortController();
@@ -4602,7 +4602,7 @@ if (bytes) text = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
 if (cancelled) return;
 const markup = sanitizeSvg(text);
 if (!markup) {
-setState({ status: 'failed', url: '', error: '无法解析 SVG' });
+setState({ status: 'failed', url: '', error: t('无法解析 SVG') });
 return;
 }
 const html = buildSvgDocument(markup);
@@ -4688,7 +4688,7 @@ picker === 'missing'
 ? h(
 'div',
 { className: 'dshcv-msg', style: { padding: '4px 2px 8px' } },
-'选择器未注入：右上角菜单里的「注入脚本」开关是关闭状态，打开后悬停元素才能选中。',
+t('选择器未注入：右上角菜单里的「注入脚本」开关是关闭状态，打开后悬停元素才能选中。'),
 )
 : null,
 h('iframe', {
@@ -4703,7 +4703,7 @@ style: { flex: '1 1 auto', minHeight: 0, width: '100%', border: '0', background:
 }
 const yieldFrame = () => new Promise((resolve) => setTimeout(resolve, 0));
 const checkAbort = (options) => {
-if (options && options.signal && options.signal.aborted) throw new Error('已取消');
+if (options && options.signal && options.signal.aborted) throw new Error(t('已取消'));
 };
 const reportProgress = (options, fraction) => {
 if (options && typeof options.onProgress === 'function') options.onProgress(Math.max(0, Math.min(1, fraction)));
@@ -4718,7 +4718,7 @@ eocd = index;
 break;
 }
 }
-if (eocd < 0) throw new Error('不是有效的 zip 容器');
+if (eocd < 0) throw new Error(t('不是有效的 zip 容器'));
 const count = view.getUint16(eocd + 10, true);
 let cursor = view.getUint32(eocd + 16, true);
 const entries = [];
@@ -4937,9 +4937,9 @@ const match = /\.([a-z0-9]+)$/i.exec(doc.path);
 const extension = match ? match[1].toLowerCase() : '';
 readBytesFile(sessionId, doc.path, controller.signal)
 .then(async (bytes) => {
-if (!bytes) throw new Error('读取不到文件内容');
+if (!bytes) throw new Error(t('读取不到文件内容'));
 if (['doc', 'xls', 'ppt', 'odt', 'ods', 'odp'].includes(extension)) {
-throw new Error('旧版 Office / OpenDocument 暂不支持预览，请先另存为 .docx / .xlsx / .pptx');
+throw new Error(t('旧版 Office / OpenDocument 暂不支持预览，请先另存为 .docx / .xlsx / .pptx'));
 }
 const zip = await openZip(bytes);
 if (extension === 'docx') {
@@ -4997,7 +4997,7 @@ className:
 : ' dshcv-dim'
 : ''),
 'data-para': index + 1,
-title: line.trim() ? '点击标注这一段' : undefined,
+title: line.trim() ? t('点击标注这一段') : undefined,
 onClick: line.trim()
 ? () => addMark({ kind: 'paragraph', path: doc.path, paragraph: index + 1, quote: line.trim().slice(0, 240) })
 : undefined,
@@ -5045,7 +5045,7 @@ className:
 : ' dshcv-dim'
 : ''),
 'data-slide': index + 1,
-title: '点击标注这一页',
+title: t('点击标注这一页'),
 onClick: () =>
 addMark({
 kind: 'spot',
@@ -5111,6 +5111,292 @@ column,
 }),
 );
 }
+const CANVAS_LOCALES = ['zh', 'en', 'ja', 'es', 'fr', 'de', 'ru', 'pt'];
+const CANVAS_LOCALE_NS = 'canvas-panel';
+const CANVAS_DICTS = { en: {} };
+var canvasTranslate = null;
+function substitute(template, params) {
+if (!params) return template;
+return String(template).replace(/\{(\w+)\}/g, (match, name) => (params[name] === undefined ? match : String(params[name])));
+}
+function t(msgid, params) {
+const source = String(msgid);
+if (!canvasTranslate) return substitute(source, params);
+let translated;
+try {
+translated = canvasTranslate(source);
+} catch (error) {
+translated = source;
+}
+return substitute(translated === undefined ? source : translated, params);
+}
+const installLocale = (ctx) => {
+const locale = ctx && ctx.locale;
+if (!locale || typeof locale.register !== 'function' || typeof locale.bind !== 'function') return false;
+for (const [language, dictionary] of Object.entries(CANVAS_DICTS)) {
+const entries = Object.entries(dictionary);
+if (!entries.length) continue;
+try {
+locale.register(CANVAS_LOCALE_NS, language, dictionary);
+} catch (error) {
+console.error('[canvas] locale register failed:', language, error && error.message ? error.message : String(error));
+}
+}
+canvasTranslate = locale.bind(CANVAS_LOCALE_NS);
+if (typeof locale.subscribe === 'function' && typeof ctx.effect === 'function') {
+ctx.effect(() => locale.subscribe(() => notify()), 'canvas: locale switch');
+}
+return true;
+};
+Object.assign(CANVAS_DICTS.en, {
+"中": "Center",
+"等待会话…": "Waiting for the session…",
+"退出框选": "Stop selecting",
+"已复制": "Copied",
+" · 画面区域": " · region",
+"保存": "Save",
+"保存中…": "Saving…",
+"标记此页": "Mark this page",
+"标注": "Annotate",
+"打开方式": "How to open",
+"打开工作区文件": "Open a workspace file",
+"关闭": "Close",
+"记住路径": "Remember path",
+"空标注": "Empty annotation",
+"框选标注": "Region annotation",
+"上": "Top",
+"下": "Bottom",
+"先框选一块区域": "Select a region first",
+"选取": "Select",
+"右": "Right",
+"在页面上拖出一块区域并标注": "Drag a region on the page and annotate it",
+"暂停": "Pause",
+"诊断信息已复制": "Diagnostics copied",
+"左": "Left",
+"　点左上「打开工作区文件」，或由模型工具打开；同一文件只保留一个标签。": "Use \"Open a workspace file\" at the top left, or let the model open one; a file keeps a single tab.",
+"　文本划选行、HTML 点选元素、图片框选区域、表格点选单元格、三维点选三角面、DXF 点选图元、PSD 点取样像素。": "Select text lines, click HTML elements, drag a region on images, pick table cells, click 3D triangles, DXF entities or PSD pixels.",
+"　在下方标注里写意见 → 点「发送标注」，按编号写入输入框；「清空」从 1 重新编号。": "Write a note on an annotation, then \"Send annotations\" to insert them numbered into the composer; \"Clear\" restarts numbering at 1.",
+"，已达上限截断": ", truncated at the limit",
+"? 全部键位": "? all shortcuts",
+"（未填写，请按引用判断）": "(no note — judge from the quote)",
+"＋ 把当前意见存为模板": "+ Save this note as a template",
+"3MF 里没有找到 .model 文件": "No .model file inside the 3MF",
+"把框选区域保存为 <文件名>.crop.png": "Save the region as <name>.crop.png",
+"把框选区域复制为 PNG": "Copy the region as PNG",
+"把全部标注发送到对话框": "Send all annotations to the composer",
+"把选中的文字标注下来（引用原文）": "Annotate the selected text (quote it)",
+"帮助与键位": "Help and shortcuts",
+"保存区域": "Save region",
+"边": "Edge",
+"编辑": "Edit",
+"标尺": "Ruler",
+"标记出点": "Mark out-point",
+"标记此刻": "Mark here",
+"标记区间": "Mark range",
+"标记入点": "Mark in-point",
+"标记为已处理": "Mark as done",
+"标记整份文档": "Mark the whole document",
+"标签还指向旧位置；把它关掉即可，不会影响磁盘上的文件。": "The tab still points at the old location; closing it leaves the file on disk untouched.",
+"标注测量": "Annotate measurement",
+"标注选中文字": "Annotate selection",
+"并排对比（再按一次收起）": "Compare side by side (press again to collapse)",
+"并排对比（Alt+\\\\\\\\）": "Compare side by side (Alt+\\)",
+"并排时另一个窗格里的标注会一起发送": "Annotations from the other pane are sent too",
+"并排时先退出并排": "Leave side-by-side first",
+"播放": "Play",
+"补上异常分支": "Add the missing error branch",
+"不是有效的 JSON": "Not valid JSON",
+"不是有效的 zip 容器": "Not a valid zip container",
+"测角": "Angle",
+"测距": "Distance",
+"测量": "Measure",
+"插入常用意见": "Insert a saved note",
+"查看": "View",
+"查找…": "Find…",
+"差异": "Diff",
+"常用意见": "Saved notes",
+"撤销": "Undo",
+"程序链接失败": "Linking the program failed",
+"磁盘内容 ← → 我的修改": "On disk ← → my edits",
+"打开": "Open",
+"当前环境不支持 WebGL": "WebGL is unavailable here",
+"当前文件还没有标注": "No annotations in this file yet",
+"当前运行时不支持内置 PDF 预览": "This runtime cannot preview PDFs inline",
+"导出": "Export",
+"导出标注 JSON": "Export annotations as JSON",
+"导入": "Import",
+"导入标注 JSON": "Import annotations from JSON",
+"导入标注 JSON（相同位置复用原编号）": "Import annotations (same spot reuses its number)",
+"等待会话连接后即可打开文件…": "Waiting for the session to connect…",
+"点击标注这一段": "Annotate this paragraph",
+"点击标注这一项": "Annotate this item",
+"点击标注这一页": "Annotate this page",
+"点两处测量距离": "Click two points to measure",
+"点两处量像素距离": "Click two points for a pixel distance",
+"点三处测量夹角（中间点为顶点）": "Click three points to measure the angle (middle is the vertex)",
+"调整两侧比例": "Adjust the split",
+"读取不到文件内容": "Could not read the file",
+"对比": "Compare",
+"发后清空": "Clear after sending",
+"发送": "Send",
+"发送标注后清空列表": "Clear the list after sending",
+"发送标注后自动清空列表（Ctrl+Enter 也能发送）": "Clear the list after sending (Ctrl+Enter also sends)",
+"发送后清空": "Clear after sending",
+"复位取景（Shift+F 也复位视角）": "Reset the view (Shift+F resets the camera)",
+"复制区域": "Copy region",
+"复制失败，可在控制台执行 __dshCanvasReport()": "Copy failed; run __dshCanvasReport() in the console",
+"复制失败：当前环境不允许写剪贴板": "Copy failed: the clipboard is not writable here",
+"复制这个颜色的 HEX": "Copy this colour as HEX",
+"复制这一条的 Markdown": "Copy this entry as Markdown",
+"复制诊断信息": "Copy diagnostics",
+"该": "this ",
+"该 .ai 不含 PDF 兼容数据（可能是纯 EPS），请另存为 PDF 后再预览": "This .ai has no PDF-compatible data (likely plain EPS); save it as PDF to preview",
+"该设计格式是私有封装，暂不支持解析，请导出为 PNG / PDF / .psd": "This design format is a private container; export it as PNG / PDF / .psd",
+"改成主动语态": "Use the active voice",
+"跟随": "Follow",
+"更多操作": "More",
+"关闭帮助": "Close help",
+"关闭帮助（Esc 或 ?）": "Close help (Esc or ?)",
+"关闭当前标签": "Close this tab",
+"关闭该交付物": "Close this deliverable",
+"关闭所有标签": "Close all tabs",
+"后": "Back",
+"后退 / 前进一帧（Shift 为 100ms）": "Previous / next frame (Shift: 100 ms)",
+"后退一帧（JS 帧无法回退）": "Previous frame (JS frames cannot step back)",
+"画布": "Canvas",
+"画布面板": "Canvas panel",
+"画布面板 / Canvas panel": "Canvas panel",
+"回到对话": "Back to the conversation",
+"回滚": "Revert",
+"或让模型调用 canvas 工具，打开的文件会自动出现在这里": "Or let the model call the canvas tool; opened files appear here",
+"记住当前目录，下次打开直接回到这里": "Remember this folder for the next open",
+"继续": "Continue",
+"继续播放动图": "Resume the animation",
+"仅在线框模式下可用：隐藏被面挡住的边": "Wireframe only: hide edges behind faces",
+"旧版 Office / OpenDocument 暂不支持预览，请先另存为 .docx / .xlsx / .pptx": "Legacy Office / OpenDocument cannot be previewed; save as .docx / .xlsx / .pptx",
+"开启": "On",
+"看快捷键": "Shortcuts",
+"可导出为 .glb / .obj / .stl（三维）或 .dxf（二维图纸）后在面板中查看：": "Export as .glb / .obj / .stl (3D) or .dxf (2D drawing) to view it here:",
+"可能是缺少这种编码的解码器；换成 mp4（H.264）通常就能放，也可以用系统播放器打开。": "The decoder for this codec may be missing; mp4 (H.264) usually plays, or open it with the system player.",
+"快捷键": "Shortcuts",
+"框选画面": "Select region",
+"没能调起播放器，可以手动从文件夹打开": "Could not launch the player; open the file from its folder",
+"没有解析到三角形，可能格式不受支持或模型为空": "No triangles parsed; the format may be unsupported or the model empty",
+"密码": "Password",
+"密码错误，请重试": "Wrong password, try again",
+"面": "Face",
+"前": "Front",
+"前 / 后 / 右 / 左 / 顶 / 底 / 等轴测": "Front / back / right / left / top / bottom / isometric",
+"前进一帧": "Next frame",
+"前进一帧（含一个 JS 帧）": "Next frame (includes one JS frame)",
+"切换标签（加 Shift 反向）": "Switch tabs (Shift reverses)",
+"清除入出点": "Clear in/out points",
+"清空标注": "Clear annotations",
+"缺少版本信息，本次保存无法检测外部改动": "No version info; this save cannot detect outside changes",
+"删除标记": "Delete mark",
+"删除这条模板": "Delete this template",
+"上一个匹配（Shift+Enter）": "Previous match (Shift+Enter)",
+"设置": "Settings",
+"时间格式不对：试试 12.4、01:23.4 或 01:02:03.5": "Bad time format: try 12.4, 01:23.4 or 01:02:03.5",
+"视频还在准备，稍等一下再点": "The video is still preparing; try again in a moment",
+"视频时长还没读取出来，稍等一下再点": "Duration is not known yet; try again in a moment",
+"输入时间后回车跳转：12.4 / 01:23.4 / 01:02:03.5": "Type a time and press Enter: 12.4 / 01:23.4 / 01:02:03.5",
+"术语前后不一致，请统一": "Inconsistent terminology; make it consistent",
+"搜索标注（跨文件）": "Search annotations (all files)",
+"搜索全文…": "Search the text…",
+"跳到这一时刻": "Jump to this moment",
+"跳转": "Go",
+"跳转到指定时间": "Jump to a time",
+"图片": "Image",
+"退出编辑": "Exit editing",
+"退出框选，恢复滚动": "Stop selecting and scroll again",
+"拖动调整比例 · 双击复位": "Drag to resize · double-click to reset",
+"拖动调整标注区高度（双击复位）": "Drag to resize the annotation area (double-click resets)",
+"拖动选段 → 标注区间；单击跳转；右键插入入/出点；Alt+滚轮 放大时间轴": "Drag to mark a range; click to jump; right-click to set in/out; Alt+wheel zooms the timeline",
+"未取得文件绝对路径，无法保存": "No absolute path for this file; cannot save",
+"文件不存在或已被移动": "The file is missing or has moved",
+"文件超过一次读取量，点击继续加载": "The file is larger than one read; click to load more",
+"文件里没有 marks 数组": "No marks array in the file",
+"文件选择器下次回到上次目录": "The file picker returns to the last folder",
+"文件已被外部修改": "The file changed outside the panel",
+"无动画": "No animation",
+"无法编码图像": "Cannot encode the image",
+"无法读取该文件": "Cannot read this file",
+"无法解析 SVG": "Cannot parse the SVG",
+"无匹配": "No matches",
+"下次打开回到这个目录（点击关闭）": "Reopens in this folder (click to turn off)",
+"下一个匹配（Enter）": "Next match (Enter)",
+"显示 / 隐藏本帮助": "Show / hide this help",
+"显示 Markdown 原文": "Show the Markdown source",
+"显示该图层": "Show this layer",
+"显示全部工具": "Show all tools",
+"显示三角边": "Show triangle edges",
+"显示三角形 / 绘制计数": "Triangles / draw calls",
+"显示实体面（关掉后只看线框）": "Show solid faces (off: wireframe only)",
+"显示渲染结果": "Show the rendered result",
+"消隐": "Hide faces",
+"写修改意见，发送时按编号带上": "Write a change request; it is sent numbered",
+"新产物自动打开": "Open new deliverables automatically",
+"需要 .glb（或内嵌 data URI 的 .gltf）；外部 .bin 无法读取": "Needs .glb (or a .gltf with embedded data URI); external .bin cannot be read",
+"悬停标注时自动滚动到对应内容": "Scroll to the content when hovering an annotation",
+"悬停标注行时高亮画布中的位置": "Highlight the canvas position when hovering a row",
+"悬停高亮": "Hover highlight",
+"选择器未注入：右上角菜单里的「注入脚本」开关是关闭状态，打开后悬停元素才能选中。": "Picker not injected: turn on \"Inject script\" in the top-right menu to select elements by hover.",
+"渲染": "Render",
+"渲染调试计数": "Render debug counters",
+"页码": "Page number",
+"页数未知（压缩流）": "Page count unknown (compressed stream)",
+"已保存": "Saved",
+"已处理，点击撤销": "Done — click to undo",
+"已存": "Saved",
+"已交给系统播放器": "Handed to the system player",
+"已截断 · 继续加载": "Truncated · load more",
+"已取消": "Cancelled",
+"已重新读取": "Reloaded",
+"隐藏被挡住的边（关闭则透视显示整个线架）": "Hide edges behind faces (off: see the whole wireframe)",
+"隐藏该图层": "Hide this layer",
+"用入点与出点生成区间标注": "Mark the in–out range",
+"用系统播放器打开": "Open with the system player",
+"与打开时的内容对比": "Compare with the version you opened",
+"预览": "Preview",
+"原文": "Source",
+"再打开一个交付物，就能并排对比": "Open another deliverable to compare side by side",
+"在并排的两个窗格里切换焦点": "Switch focus between the panes",
+"在出点处打点": "Mark at the out-point",
+"在当前位置打点": "Mark at the current position",
+"在入点处打点": "Mark at the in-point",
+"在暂停画面上框选一块区域": "Drag a region on the paused frame",
+"在这里预览文件并逐处标注；每条标注自动编号，可一次性写回对话。": "Preview files here and annotate them one by one; each note is numbered and can go back to the chat in one message.",
+"暂不支持大端 PLY": "Big-endian PLY is not supported yet",
+"暂停 / 继续（单手，悬停面板即可）": "Pause / resume (hover the panel)",
+"暂停动图（停在当前帧）": "Pause the animation (hold this frame)",
+"这次没能跳到那个位置，再点一次试试": "That jump did not take; try again",
+"这段太啰嗦，请精简": "This part is wordy; tighten it",
+"这个 PDF 没有可搜索的文本层（可能是扫描件），需要 OCR 才能检索": "This PDF has no searchable text layer (likely a scan); OCR is needed",
+"这个视频浏览器放不了": "This video cannot play in the browser",
+"这个视频没能打开": "This video could not be opened",
+"这是点云数据，三维面片查看器暂不显示": "Point-cloud data; the mesh viewer does not show it",
+"着色器编译失败": "Shader compilation failed",
+"帧级": "Frame level",
+"诊断": "Diagnostics",
+"整份 PDF": "Whole PDF",
+"正在保存…": "Saving…",
+"正在打开系统播放器…": "Opening the system player…",
+"知道了": "Got it",
+"只把这一条发送到对话框": "Send just this one to the composer",
+"只看当前文件的标注": "Only this file",
+"逐帧步进（备用，Shift 为 100ms）": "Frame stepping (fallback; Shift: 100 ms)",
+"注入标注脚本": "Inject the picker script",
+"Alt+A/D 逐帧": "Alt+A/D frame stepping",
+"Alt+S 暂停/继续": "Alt+S pause/resume",
+"Ctrl+F 搜索": "Ctrl+F search",
+"HTML 预览内是否运行点选脚本": "Run the picker script inside the HTML preview",
+"OFF 头部缺失": "OFF header missing",
+"pdf.js 不可用": "pdf.js unavailable",
+"PLY 缺少 format 行": "PLY is missing its format line",
+"PLY 头部缺失（找不到 end_header）": "PLY header missing (no end_header)",
+"WebGL 调用出错，画面可能不完整；按 ? 打开帮助可查看渲染计数": "WebGL call failed; the view may be incomplete. Press ? for help and render counters",
+});
 let pdfjsPromise = null;
 const VENDOR_PREFIX = '/dsh-canvas/vendor/pdfjs/';
 const VENDOR_EXACT = '/dsh-canvas/vendor?f=';
@@ -6105,7 +6391,7 @@ if (searchToken.current !== token) return;
 if (!found.length) {
 setSearchNote(
 textChars === 0
-? "这个 PDF 没有可搜索的文本层（可能是扫描件），需要 OCR 才能检索"
+? t('这个 PDF 没有可搜索的文本层（可能是扫描件），需要 OCR 才能检索')
 : "没有找到「" + term + "」",
 );
 } else {
@@ -6183,7 +6469,7 @@ h('button', { type: 'button', className: 'dshcv-btn', title: '放大（Ctrl+滚�
 h('input', {
 type: 'search',
 className: 'dshcv-searchinput',
-placeholder: '搜索全文…',
+placeholder: t('搜索全文…'),
 value: query,
 onChange: (event) => {
 const value = event.target.value;
@@ -6219,7 +6505,7 @@ className: 'dshcv-btn',
 onClick: () =>
 addMark({ kind: 'spot', path: doc.path, label: '第 ' + current + ' 页', quote: '', page: current }),
 },
-'标记此页',
+t('标记此页'),
 ),
 h(
 'button',
@@ -6228,10 +6514,10 @@ type: 'button',
 className: 'dshcv-btn',
 'data-kind': markMode ? 'primary' : 'quiet',
 'aria-pressed': markMode,
-title: markMode ? '退出框选' : '在页面上拖出一块区域并标注',
+title: markMode ? t('退出框选') : t('在页面上拖出一块区域并标注'),
 onClick: () => setMarkMode((on) => !on),
 },
-markMode ? '退出框选' : '框选标注',
+markMode ? t('退出框选') : t('框选标注'),
 ),
 selection
 ? h(
@@ -6240,10 +6526,10 @@ selection
 type: 'button',
 className: 'dshcv-btn',
 'data-kind': 'primary',
-title: '把选中的文字标注下来（引用原文）',
+title: t('把选中的文字标注下来（引用原文）'),
 onClick: markSelection,
 },
-'标注选中文字',
+t('标注选中文字'),
 )
 : null,
 ),
@@ -6256,7 +6542,7 @@ h('div', { className: 'dshcv-pdfunlocktitle' }, '该 PDF 已加密，请输入�
 h('input', {
 type: 'password',
 className: 'dshcv-searchinput',
-placeholder: unlock.wrong ? '密码错误，请重试' : '密码',
+placeholder: unlock.wrong ? t('密码错误，请重试') : t('密码'),
 value: unlockInput,
 onChange: (event) => setUnlockInput(event.target.value),
 onKeyDown: (event) => {
@@ -6342,7 +6628,7 @@ h('div', { className: 'dshcv-msg', style: { padding: '4px 2px 8px' } }, '已回�
 h(EmbeddedPdfDoc, props),
 );
 }
-return h(PdfCanvasDoc, Object.assign({}, props, { onFail: (error) => setFallback(error || 'pdf.js 不可用') }));
+return h(PdfCanvasDoc, Object.assign({}, props, { onFail: (error) => setFallback(error || t('pdf.js 不可用')) }));
 }
 const MAX_CANVAS_PIXELS = 4096 * 1024;
 function EmbeddedPdfDoc(props) {
@@ -6456,7 +6742,7 @@ if (navigator.pdfViewerEnabled === false) {
 return h(
 'div',
 { className: 'dshcv-empty' },
-h('div', null, '当前运行时不支持内置 PDF 预览'),
+h('div', null, t('当前运行时不支持内置 PDF 预览')),
 h('div', null, '文件已读取（' + Math.round(state.size / 1024) + ' KB），可用系统阅读器打开：'),
 h('code', null, doc.path),
 );
@@ -6470,14 +6756,14 @@ h(
 h(
 'span',
 { className: 'dshcv-msg' },
-Math.round(state.size / 1024) + ' KB · ' + (state.pages ? '共 ' + state.pages + ' 页' : '页数未知（压缩流）'),
+Math.round(state.size / 1024) + ' KB · ' + (state.pages ? '共 ' + state.pages + ' 页' : t('页数未知（压缩流）')),
 ),
 h('input', {
 type: 'number',
 min: 1,
 max: state.pages || 9999,
 value: page,
-title: '页码',
+title: t('页码'),
 style: { width: '58px' },
 className: 'dshcv-searchinput',
 onChange: (event) => setPage(Math.max(1, Math.min(Number(event.target.value) || 1, state.pages || 9999))),
@@ -6491,16 +6777,16 @@ className: 'dshcv-btn',
 onClick: () =>
 addMark({ kind: 'spot', path: doc.path, label: '第 ' + page + ' 页', quote: '', page }),
 },
-'标记此页',
+t('标记此页'),
 ),
 h(
 'button',
 {
 type: 'button',
 className: 'dshcv-btn',
-onClick: () => addMark({ kind: 'spot', path: doc.path, label: '整份 PDF', quote: '' }),
+onClick: () => addMark({ kind: 'spot', path: doc.path, label: t('整份 PDF'), quote: '' }),
 },
-'标记整份文档',
+t('标记整份文档'),
 ),
 h(
 'button',
@@ -6509,14 +6795,14 @@ type: 'button',
 className: 'dshcv-btn',
 'data-kind': markMode ? 'primary' : 'quiet',
 'aria-pressed': markMode,
-title: markMode ? '退出框选，恢复滚动' : '在页面上拖出一块区域并标注',
+title: markMode ? t('退出框选，恢复滚动') : t('在页面上拖出一块区域并标注'),
 onClick: () => {
 setMarkMode((on) => !on);
 setDrag(null);
 pressRef.current = null;
 },
 },
-markMode ? '退出框选' : '框选标注',
+markMode ? t('退出框选') : t('框选标注'),
 ),
 ),
 h(
@@ -6737,7 +7023,7 @@ return;
 if (extension === 'ai') {
 const head = new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(0, 5));
 if (head !== '%PDF-') {
-throw new Error('该 .ai 不含 PDF 兼容数据（可能是纯 EPS），请另存为 PDF 后再预览');
+throw new Error(t('该 .ai 不含 PDF 兼容数据（可能是纯 EPS），请另存为 PDF 后再预览'));
 }
 const url = createObjectUrl(new Blob([bytes], { type: 'application/pdf' }));
 if (cancelled) {
@@ -6756,7 +7042,7 @@ if (cancelled) return;
 setState({ status: 'ready', error: '', mode: 'outline', bitmap: null, outline, info: outline.length + ' 个图层/文本' });
 return;
 }
-throw new Error('该设计格式是私有封装，暂不支持解析，请导出为 PNG / PDF / .psd');
+throw new Error(t('该设计格式是私有封装，暂不支持解析，请导出为 PNG / PDF / .psd'));
 })
 .catch((error) => {
 if (!cancelled) setState({ status: 'failed', error: errText(error), mode: '', bitmap: null, outline: [], info: '' });
@@ -6865,7 +7151,7 @@ hoverSpot && hoverSpot.kind === 'spot'
 : 'dshcv-dim'
 : undefined,
 style: { cursor: 'pointer' },
-title: '点击标注这一项',
+title: t('点击标注这一项'),
 onClick: () =>
 addMark({ kind: 'spot', path: doc.path, label: item.label, quote: item.path, outlineIndex: index }),
 },
@@ -6906,14 +7192,14 @@ headerStop = index;
 break;
 }
 }
-if (headerStop < 0) throw new Error('PLY 头部缺失（找不到 end_header）');
+if (headerStop < 0) throw new Error(t('PLY 头部缺失（找不到 end_header）'));
 const head = decoder.decode(bytes.subarray(0, headerStop));
 const headerLines = head.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 const formatLine = headerLines.find((line) => /^format\b/i.test(line)) || '';
-if (!formatLine) throw new Error('PLY 缺少 format 行');
+if (!formatLine) throw new Error(t('PLY 缺少 format 行'));
 const format = formatLine;
 const binary = /binary_little_endian/i.test(format);
-if (/binary_big_endian/i.test(format)) throw new Error('暂不支持大端 PLY');
+if (/binary_big_endian/i.test(format)) throw new Error(t('暂不支持大端 PLY'));
 if (!binary && !/ascii/i.test(format)) throw new Error('未知的 PLY 编码：' + format);
 const elements = [];
 let current = null;
@@ -7021,7 +7307,7 @@ const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
 const lines = text.split(/\r?\n/);
 let cursor = 0;
 while (cursor < lines.length && !/^\s*(?:[NC]*OFF)\b/i.test(lines[cursor])) cursor += 1;
-if (cursor >= lines.length) throw new Error('OFF 头部缺失');
+if (cursor >= lines.length) throw new Error(t('OFF 头部缺失'));
 const flavour = ((lines[cursor].match(/([NC]*)OFF/i) || ['', ''])[1] || '').toUpperCase();
 cursor += 1;
 const nextNumbers = () => {
@@ -7063,7 +7349,7 @@ return { positions: new Float32Array(soup), colors: colors.length ? new Float32A
 const parse3mf = async (bytes) => {
 const zip = await openZip(bytes);
 const modelEntry = zip.entries.find((entry) => /3D\/.*\.model$/i.test(entry.name)) || zip.entries.find((entry) => /\.model$/i.test(entry.name));
-if (!modelEntry) throw new Error('3MF 里没有找到 .model 文件');
+if (!modelEntry) throw new Error(t('3MF 里没有找到 .model 文件'));
 const xml = parseXml(new TextDecoder('utf-8', { fatal: false }).decode(await zip.read(modelEntry)));
 const vertices = Array.from(xml.getElementsByTagName('vertex')).map((node) => [
 Number(node.getAttribute('x')) || 0,
@@ -7381,7 +7667,7 @@ binary = new Uint8Array(raw.length);
 for (let index = 0; index < raw.length; index += 1) binary[index] = raw.charCodeAt(index);
 }
 }
-if (!json || !binary) throw new Error('需要 .glb（或内嵌 data URI 的 .gltf）；外部 .bin 无法读取');
+if (!json || !binary) throw new Error(t('需要 .glb（或内嵌 data URI 的 .gltf）；外部 .bin 无法读取'));
 const readAccessor = (accessorIndex) => {
 const accessor = json.accessors[accessorIndex];
 const bufferView = json.bufferViews[accessor.bufferView];
@@ -7575,7 +7861,7 @@ info:
 built.triangles.toLocaleString() +
 ' 个三角形' +
 (built.reduced
-? '（已抽稀，原 ' + Math.floor(rawPositions.length / 9).toLocaleString() + (built.truncated ? '，已达上限截断' : '') + '）'
+? '（已抽稀，原 ' + Math.floor(rawPositions.length / 9).toLocaleString() + (built.truncated ? t('，已达上限截断') : '') + '）'
 : '') +
 (fromCache ? '（缓存）' : '') +
 (built.stats.watertightSkipped ? ' · 封闭性分析中' : ''),
@@ -7620,7 +7906,7 @@ rawPositions = mesh.positions;
 }
 if (!rawPositions || rawPositions.length < 9) {
 throw new Error(
-mesh && mesh.points ? '这是点云数据，三维面片查看器暂不显示' : '没有解析到三角形，可能格式不受支持或模型为空',
+mesh && mesh.points ? t('这是点云数据，三维面片查看器暂不显示') : t('没有解析到三角形，可能格式不受支持或模型为空'),
 );
 }
 const built = await buildModelPreview(rawPositions, {
@@ -7687,7 +7973,7 @@ if (!canvas || !positions) return undefined;
 const gl = canvas.getContext('webgl', { antialias: true, alpha: true });
 if (gl) count('webglContexts', 1);
 if (!gl) {
-setState((previous) => Object.assign({}, previous, { status: 'failed', error: '当前环境不支持 WebGL' }));
+setState((previous) => Object.assign({}, previous, { status: 'failed', error: t('当前环境不支持 WebGL') }));
 return undefined;
 }
 try {
@@ -7702,7 +7988,7 @@ const shader = gl.createShader(type);
 createdShaders.push(shader);
 gl.shaderSource(shader, source);
 gl.compileShader(shader);
-if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) || '着色器编译失败');
+if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) || t('着色器编译失败'));
 return shader;
 };
 const link = (vertexSource, fragmentSource) => {
@@ -7711,7 +7997,7 @@ createdPrograms.push(program);
 gl.attachShader(program, compile(gl.VERTEX_SHADER, vertexSource));
 gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragmentSource));
 gl.linkProgram(program);
-if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || '程序链接失败');
+if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || t('程序链接失败'));
 return program;
 };
 const solid = link(
@@ -8196,7 +8482,7 @@ h(
 {
 type: 'button',
 className: 'dshcv-btn dshcv-more',
-title: '显示全部工具',
+title: t('显示全部工具'),
 onClick: (event) => {
 const row = event.currentTarget.parentElement;
 if (row) row.classList.toggle('dshcv-expanded');
@@ -8210,10 +8496,10 @@ h(
 type: 'button',
 className: 'dshcv-toggle',
 'aria-pressed': options.faces ? 'true' : 'false',
-title: '显示实体面（关掉后只看线框）',
+title: t('显示实体面（关掉后只看线框）'),
 onClick: () => toggle('faces'),
 },
-'面',
+t('面'),
 ),
 h(
 'button',
@@ -8221,10 +8507,10 @@ h(
 type: 'button',
 className: 'dshcv-toggle',
 'aria-pressed': options.edges ? 'true' : 'false',
-title: '显示三角边',
+title: t('显示三角边'),
 onClick: () => toggle('edges'),
 },
-'边',
+t('边'),
 ),
 h(
 'button',
@@ -8233,10 +8519,10 @@ type: 'button',
 className: 'dshcv-toggle',
 'aria-pressed': options.hiddenLine ? 'true' : 'false',
 disabled: options.faces,
-title: options.faces ? '仅在线框模式下可用：隐藏被面挡住的边' : '隐藏被挡住的边（关闭则透视显示整个线架）',
+title: options.faces ? t('仅在线框模式下可用：隐藏被面挡住的边') : t('隐藏被挡住的边（关闭则透视显示整个线架）'),
 onClick: () => toggle('hiddenLine'),
 },
-'消隐',
+t('消隐'),
 ),
 h(
 'div',
@@ -8247,10 +8533,10 @@ h(
 type: 'button',
 className: 'dshcv-btn',
 'aria-pressed': measure.mode === 'distance' ? 'true' : 'false',
-title: '点两处测量距离',
+title: t('点两处测量距离'),
 onClick: () => setMeasure({ mode: measure.mode === 'distance' ? '' : 'distance', points: [], result: '' }),
 },
-'测距',
+t('测距'),
 ),
 h(
 'button',
@@ -8258,10 +8544,10 @@ h(
 type: 'button',
 className: 'dshcv-btn',
 'aria-pressed': measure.mode === 'angle' ? 'true' : 'false',
-title: '点三处测量夹角（中间点为顶点）',
+title: t('点三处测量夹角（中间点为顶点）'),
 onClick: () => setMeasure({ mode: measure.mode === 'angle' ? '' : 'angle', points: [], result: '' }),
 },
-'测角',
+t('测角'),
 ),
 ),
 measure.result
@@ -8281,11 +8567,11 @@ onClick: () =>
 addMark({
 kind: 'spot',
 path: doc.path,
-label: measure.result || '测量',
+label: measure.result || t('测量'),
 quote: measure.points.map((point) => point.map((value) => value.toFixed(3)).join(', ')).join('  →  '),
 }),
 },
-'标注测量',
+t('标注测量'),
 )
 : null,
 measure.points.length
@@ -8300,7 +8586,7 @@ diag.error
 {
 className: 'dshcv-msg',
 style: { color: 'var(--dsw-alias-warning,#c28b00)' },
-title: 'WebGL 调用出错，画面可能不完整；按 ? 打开帮助可查看渲染计数',
+title: t('WebGL 调用出错，画面可能不完整；按 ? 打开帮助可查看渲染计数'),
 },
 'GL ' + diag.error,
 )
@@ -8356,9 +8642,9 @@ const delta = value - middle[axis];
 return delta < -span * 0.18 ? -1 : delta > span * 0.18 ? 1 : 0;
 };
 const axisWord = (() => {
-const x = ['左', '中', '右'][side(centroid[0], 0) + 1];
-const y = ['下', '中', '上'][side(centroid[1], 1) + 1];
-const z = ['后', '中', '前'][side(centroid[2], 2) + 1];
+const x = [t('左'), t('中'), t('右')][side(centroid[0], 0) + 1];
+const y = [t('下'), t('中'), t('上')][side(centroid[1], 1) + 1];
+const z = [t('后'), t('中'), t('前')][side(centroid[2], 2) + 1];
 return x + '·' + y + '·' + z;
 })();
 Object.assign(details, {
@@ -8988,7 +9274,7 @@ key: layer,
 type: 'button',
 className: 'dshcv-chip',
 'data-on': hidden.has(layer) ? '0' : '1',
-title: hidden.has(layer) ? '显示该图层' : '隐藏该图层',
+title: hidden.has(layer) ? t('显示该图层') : t('隐藏该图层'),
 onClick: () =>
 setHidden((value) => {
 const next = new Set(value);
@@ -9051,12 +9337,12 @@ h('div', { className: 'dshcv-tools' }, h('span', { className: 'dshcv-msg' }, '�
 function UnsupportedDoc(props) {
 const { doc } = props;
 const match = /\.([a-z0-9]+)$/i.exec(doc.path);
-const extension = match ? match[1].toUpperCase() : '该';
+const extension = match ? match[1].toUpperCase() : t('该');
 return h(
 'div',
 { className: 'dshcv-empty' },
 h('div', null, extension + ' 需要专业内核，暂不支持预览'),
-h('div', null, '可导出为 .glb / .obj / .stl（三维）或 .dxf（二维图纸）后在面板中查看：'),
+h('div', null, t('可导出为 .glb / .obj / .stl（三维）或 .dxf（二维图纸）后在面板中查看：')),
 h('code', null, doc.path),
 );
 }
@@ -9181,7 +9467,7 @@ node.scrollTop = pending.top;
 });
 React.useEffect(() => {
 if (!sessionId) {
-setState({ status: 'idle', url: '', error: '等待会话…' });
+setState({ status: 'idle', url: '', error: t('等待会话…') });
 return undefined;
 }
 const controller = new AbortController();
@@ -9284,20 +9570,20 @@ return blob ? { blob, width, height } : null;
 const copyCrop = async () => {
 const cropped = await cropBlob();
 if (!cropped) {
-setNotice('先框选一块区域');
+setNotice(t('先框选一块区域'));
 return;
 }
 try {
 await navigator.clipboard.write([new ClipboardItem({ 'image/png': cropped.blob })]);
 flash('已复制 ' + cropped.width + ' × ' + cropped.height + ' 的图像');
 } catch {
-setNotice('复制失败：当前环境不允许写剪贴板');
+setNotice(t('复制失败：当前环境不允许写剪贴板'));
 }
 };
 const saveCrop = async () => {
 const cropped = await cropBlob();
 if (!cropped) {
-setNotice('先框选一块区域');
+setNotice(t('先框选一块区域'));
 return;
 }
 const base64 = await new Promise((resolve) => {
@@ -9310,10 +9596,10 @@ reader.onerror = () => resolve('');
 reader.readAsDataURL(cropped.blob);
 });
 if (!base64) {
-setNotice('无法编码图像');
+setNotice(t('无法编码图像'));
 return;
 }
-setNotice('正在保存…');
+setNotice(t('正在保存…'));
 try {
 const response = await fetch(saveUrl(), {
 method: 'POST',
@@ -9417,10 +9703,10 @@ h(
 type: 'button',
 className: 'dshcv-toggle',
 'aria-pressed': ruler.on ? 'true' : 'false',
-title: '点两处量像素距离',
+title: t('点两处量像素距离'),
 onClick: () => setRuler({ on: !ruler.on, points: [] }),
 },
-'标尺',
+t('标尺'),
 ),
 ruler.points.length === 2
 ? h('span', { className: 'dshcv-msg' }, 'Δ ' + rulerDistance + ' px')
@@ -9432,7 +9718,7 @@ sample
 type: 'button',
 className: 'dshcv-btn dshcv-opt',
 'data-kind': 'quiet',
-title: '复制这个颜色的 HEX',
+title: t('复制这个颜色的 HEX'),
 onClick: () => {
 copyText(hexOf(sample), '已复制 ' + hexOf(sample));
 },
@@ -9449,11 +9735,11 @@ animatedImage && state.status === "ready"
 {
 type: 'button',
 className: 'dshcv-btn',
-title: frozenFrame ? '继续播放动图' : '暂停动图（停在当前帧）',
+title: frozenFrame ? t('继续播放动图') : t('暂停动图（停在当前帧）'),
 'aria-pressed': Boolean(frozenFrame),
 onClick: () => (frozenFrame ? setFrozenFrame(null) : freezeFrame()),
 },
-frozenFrame ? '播放' : '暂停',
+frozenFrame ? t('播放') : t('暂停'),
 )
 : null,
 marquee
@@ -9462,10 +9748,10 @@ marquee
 {
 type: 'button',
 className: 'dshcv-btn',
-title: '把框选区域复制为 PNG',
+title: t('把框选区域复制为 PNG'),
 onClick: () => copyCrop(),
 },
-'复制区域',
+t('复制区域'),
 )
 : null,
 marquee
@@ -9474,10 +9760,10 @@ marquee
 {
 type: 'button',
 className: 'dshcv-btn',
-title: '把框选区域保存为 <文件名>.crop.png',
+title: t('把框选区域保存为 <文件名>.crop.png'),
 onClick: () => saveCrop(),
 },
-'保存区域',
+t('保存区域'),
 )
 : null,
 notice ? h('span', { className: 'dshcv-msg' }, notice) : null,
@@ -9640,7 +9926,7 @@ mutate({ docs: [], activeId: undefined });
 this.setState({ error: null });
 },
 },
-'关闭所有标签',
+t('关闭所有标签'),
 ),
 ),
 );
@@ -9768,8 +10054,8 @@ className: 'dshcv-divider',
 role: 'separator',
 tabIndex: 0,
 'aria-orientation': props.dir === 'column' ? 'horizontal' : 'vertical',
-'aria-label': '调整两侧比例',
-title: '拖动调整比例 · 双击复位',
+'aria-label': t('调整两侧比例'),
+title: t('拖动调整比例 · 双击复位'),
 onPointerDown,
 onDoubleClick: () => setSplit({ ratio: 0.5 }),
 onKeyDown: (event) => {
@@ -9894,11 +10180,11 @@ const rate = Number(fps) > 0 ? Number(fps) : 30;
 const hasIn = inPoint !== null && inPoint !== undefined;
 const hasOut = outPoint !== null && outPoint !== undefined;
 if (hasIn && hasOut && Math.round((outPoint - inPoint) * rate) >= 1) {
-return { kind: 'range', label: '标记区间', start: inPoint, end: outPoint };
+return { kind: 'range', label: t('标记区间'), start: inPoint, end: outPoint };
 }
-if (hasIn) return { kind: 'point', label: '标记入点', start: inPoint, end: inPoint };
-if (hasOut) return { kind: 'point', label: '标记出点', start: outPoint, end: outPoint };
-return { kind: 'now', label: '标记此刻' };
+if (hasIn) return { kind: 'point', label: t('标记入点'), start: inPoint, end: inPoint };
+if (hasOut) return { kind: 'point', label: t('标记出点'), start: outPoint, end: outPoint };
+return { kind: 'now', label: t('标记此刻') };
 };
 const zoomWindow = (start, span, duration, anchor, factor, minSpan) => {
 const total = Number(duration) || 0;
@@ -10079,7 +10365,7 @@ devlog('seek-failed', [
 'ready=' + String(node.readyState),
 'seekable=' + formatTime(seekable),
 ]);
-flashLong('这次没能跳到那个位置，再点一次试试');
+flashLong(t('这次没能跳到那个位置，再点一次试试'));
 return;
 }
 node.currentTime = target;
@@ -10173,12 +10459,12 @@ const markLabel = action.label;
 const onTrackDown = (event) => {
 if (event.button !== 0) return;
 if (!duration) {
-flash('视频时长还没读取出来，稍等一下再点');
+flash(t('视频时长还没读取出来，稍等一下再点'));
 return;
 }
 const element = video();
 if (element && element.readyState >= 1 && element.seekable && element.seekable.length === 0) {
-flash('视频还在准备，稍等一下再点');
+flash(t('视频还在准备，稍等一下再点'));
 }
 event.preventDefault();
 setMenuAt(null);
@@ -10350,20 +10636,20 @@ type: 'button',
 className: 'dshcv-btn',
 style: { marginTop: '10px' },
 onClick: () => {
-setState((current) => Object.assign({}, current, { note: '正在打开系统播放器…' }));
+setState((current) => Object.assign({}, current, { note: t('正在打开系统播放器…') }));
 openExternally(sessionId, doc.path).then((ok) => {
-setState((current) => Object.assign({}, current, { note: ok ? '已交给系统播放器' : '没能调起播放器，可以手动从文件夹打开' }));
+setState((current) => Object.assign({}, current, { note: ok ? t('已交给系统播放器') : t('没能调起播放器，可以手动从文件夹打开') }));
 });
 },
 },
-'用系统播放器打开',
+t('用系统播放器打开'),
 );
 const quiet = (message) => (message ? h('div', { style: { marginTop: '6px', fontSize: '12px', opacity: '.75' } }, message) : null);
 if (state.status === 'unsupported') {
 return h(
 'div',
 { className: 'dshcv-empty' },
-h('div', null, '这个视频浏览器放不了'),
+h('div', null, t('这个视频浏览器放不了')),
 h('div', null, '.' + videoExtOf(doc.path) + ' 这类格式需要先转成 mp4，或用系统播放器打开。'),
 quiet(state.note),
 externalButton,
@@ -10373,8 +10659,8 @@ if (state.status === 'failed') {
 return h(
 'div',
 { className: 'dshcv-empty' },
-h('div', null, '这个视频没能打开'),
-h('div', null, '可能是缺少这种编码的解码器；换成 mp4（H.264）通常就能放，也可以用系统播放器打开。'),
+h('div', null, t('这个视频没能打开')),
+h('div', null, t('可能是缺少这种编码的解码器；换成 mp4（H.264）通常就能放，也可以用系统播放器打开。')),
 quiet(state.note),
 externalButton,
 );
@@ -10491,9 +10777,9 @@ className: 'dshcv-timeinput',
 inputMode: 'decimal',
 spellCheck: false,
 value: timeDraft,
-title: '输入时间后回车跳转：12.4 / 01:23.4 / 01:02:03.5',
+title: t('输入时间后回车跳转：12.4 / 01:23.4 / 01:02:03.5'),
 placeholder: formatTime(info.current),
-'aria-label': '跳转到指定时间',
+'aria-label': t('跳转到指定时间'),
 onFocus: () => setTimeDraft(formatTime(info.current)),
 onChange: (event) => setTimeDraft(event.target.value),
 onBlur: () => setTimeDraft(''),
@@ -10507,7 +10793,7 @@ if (event.key !== 'Enter') return;
 event.preventDefault();
 const target = parseTime(timeDraft);
 if (!Number.isFinite(target)) {
-flash('时间格式不对：试试 12.4、01:23.4 或 01:02:03.5');
+flash(t('时间格式不对：试试 12.4、01:23.4 或 01:02:03.5'));
 return;
 }
 if (duration && target > duration + 0.05) {
@@ -10539,7 +10825,7 @@ seekTo(typed);
 setTimeDraft('');
 },
 },
-'跳转',
+t('跳转'),
 );
 })(),
 h('span', { style: { flex: '1 1 auto' } }),
@@ -10549,14 +10835,14 @@ h(
 type: 'button',
 className: 'dshcv-toggle dshcv-opt',
 'aria-pressed': boxing ? 'true' : 'false',
-title: '在暂停画面上框选一块区域',
+title: t('在暂停画面上框选一块区域'),
 onClick: () => {
 const node = video();
 if (node) node.pause();
 setBoxing((value) => !value);
 },
 },
-'框选画面',
+t('框选画面'),
 ),
 h(
 'button',
@@ -10564,7 +10850,7 @@ h(
 type: 'button',
 className: 'dshcv-btn',
 'data-kind': hasRange ? 'primary' : 'default',
-title: hasRange ? '用入点与出点生成区间标注' : hasIn ? '在入点处打点' : hasOut ? '在出点处打点' : '在当前位置打点',
+title: hasRange ? t('用入点与出点生成区间标注') : hasIn ? t('在入点处打点') : hasOut ? t('在出点处打点') : t('在当前位置打点'),
 onClick: markButton,
 },
 markLabel,
@@ -10646,8 +10932,8 @@ h(
 'div',
 { className: 'dshcv-videohint' },
 zoomed
-? '窗口 ' + formatTime(viewStart) + '–' + formatTime(viewEnd) + '（' + (span <= 1.5 ? '帧级' : span.toFixed(1) + 's') + '）· Alt+滚轮 继续缩放或收回'
-: '拖动选段 → 标注区间；单击跳转；右键插入入/出点；Alt+滚轮 放大时间轴',
+? '窗口 ' + formatTime(viewStart) + '–' + formatTime(viewEnd) + '（' + (span <= 1.5 ? t('帧级') : span.toFixed(1) + 's') + '）· Alt+滚轮 继续缩放或收回'
+: t('拖动选段 → 标注区间；单击跳转；右键插入入/出点；Alt+滚轮 放大时间轴'),
 ),
 menuAt
 ? h(
@@ -10693,7 +10979,7 @@ setOutPoint(null);
 setMenuAt(null);
 },
 },
-'清除入出点',
+t('清除入出点'),
 ),
 )
 : null,
@@ -10964,7 +11250,7 @@ h(
 {
 type: 'button',
 className: 'dshcv-btn dshcv-more',
-title: '更多操作',
+title: t('更多操作'),
 'aria-haspopup': 'menu',
 'aria-expanded': menuOpen ? 'true' : 'false',
 'data-active': menuOpen ? '1' : '0',
@@ -10987,7 +11273,7 @@ setMenuOpen(false);
 setPickerOpen(true);
 },
 },
-'打开工作区文件',
+t('打开工作区文件'),
 h('span', { className: 'dshcv-menukey' }, ''),
 ),
 store.marks.length
@@ -11017,7 +11303,7 @@ setMenuOpen(false);
 exportMarks();
 },
 },
-'导出标注 JSON',
+t('导出标注 JSON'),
 )
 : null,
 h(
@@ -11031,7 +11317,7 @@ setMenuOpen(false);
 if (importInputRef.current) importInputRef.current.click();
 },
 },
-'导入标注 JSON',
+t('导入标注 JSON'),
 ),
 store.marks.length
 ? h(
@@ -11045,7 +11331,7 @@ setMenuOpen(false);
 setFollowHover(!followHover.on);
 },
 },
-(followHover.on ? '关闭' : '开启') + '悬停跟随',
+(followHover.on ? t('关闭') : t('开启')) + '悬停跟随',
 )
 : null,
 store.marks.length
@@ -11060,7 +11346,7 @@ setMenuOpen(false);
 clearMarks();
 },
 },
-'清空标注',
+t('清空标注'),
 )
 : null,
 h('div', { className: 'dshcv-menurule' }),
@@ -11075,7 +11361,7 @@ setMenuOpen(false);
 setHelpOpen(true);
 },
 },
-'帮助与键位',
+t('帮助与键位'),
 ),
 h(
 'button',
@@ -11088,7 +11374,7 @@ setMenuOpen(false);
 closePanel.current();
 },
 },
-'回到对话',
+t('回到对话'),
 ),
 )
 : null,
@@ -11100,10 +11386,10 @@ store.marks.length
 type: 'button',
 className: 'dshcv-toggle dshcv-opt',
 'aria-pressed': followHover.on ? 'true' : 'false',
-title: '悬停标注时自动滚动到对应内容',
+title: t('悬停标注时自动滚动到对应内容'),
 onClick: () => setFollowHover(!followHover.on),
 },
-'跟随',
+t('跟随'),
 )
 : null,
 store.marks.length
@@ -11119,7 +11405,7 @@ doneCount
 ? '已处理 ' + doneCount + ' 条不参与发送'
 : otherPaneMarks > 0
 ? '把两个窗格的标注一起发送（其中 ' + otherPaneMarks + ' 条来自另一窗格）'
-: '把全部标注发送到对话框',
+: t('把全部标注发送到对话框'),
 },
 '发送标注 (' + pendingMarks().length + ')',
 otherPaneMarks > 0
@@ -11128,7 +11414,7 @@ otherPaneMarks > 0
 {
 className: 'dshcv-opt',
 style: { color: 'var(--dsw-alias-label-tertiary)', fontSize: '11px' },
-title: '并排时另一个窗格里的标注会一起发送',
+title: t('并排时另一个窗格里的标注会一起发送'),
 },
 '另有 ' + otherPaneMarks + ' 条在另一侧',
 )
@@ -11142,7 +11428,7 @@ store.marks.length
 ? h(
 'button',
 { type: 'button', className: 'dshcv-btn dshcv-opt', 'data-kind': 'quiet', title: '导出标注为 JSON', onClick: () => exportMarks() },
-'导出',
+t('导出'),
 )
 : null,
 h(
@@ -11151,12 +11437,12 @@ h(
 type: 'button',
 className: 'dshcv-btn dshcv-opt',
 'data-kind': 'quiet',
-title: '导入标注 JSON（相同位置复用原编号）',
+title: t('导入标注 JSON（相同位置复用原编号）'),
 onClick: () => {
 if (importInputRef.current) importInputRef.current.click();
 },
 },
-'导入',
+t('导入'),
 ),
 h('input', {
 ref: importInputRef,
@@ -11182,10 +11468,10 @@ store.marks.length
 type: 'button',
 className: 'dshcv-toggle dshcv-opt',
 'aria-pressed': sendPrefs.autoClear ? 'true' : 'false',
-title: '发送标注后自动清空列表（Ctrl+Enter 也能发送）',
+title: t('发送标注后自动清空列表（Ctrl+Enter 也能发送）'),
 onClick: toggleAutoClear,
 },
-'发后清空',
+t('发后清空'),
 )
 : null,
 h('button', { type: 'button', className: 'dshcv-btn', onClick: () => closePanel.current() }, '回到对话'),
@@ -11220,7 +11506,7 @@ className: 'dshcv-btn',
 'data-kind': 'quiet',
 onClick: () => mutate({ storageIssue: '' }),
 },
-'知道了',
+t('知道了'),
 ),
 )
 : null,
@@ -11272,7 +11558,7 @@ h(
 {
 type: 'button',
 className: 'dshcv-dtab-x',
-title: '关闭该交付物',
+title: t('关闭该交付物'),
 'aria-label': '关闭 ' + basename(doc.path),
 onClick: () => closeDoc(doc.id),
 },
@@ -11288,7 +11574,7 @@ type: 'button',
 className: 'dshcv-btn',
 'data-kind': splitState().on ? 'primary' : 'default',
 'aria-pressed': splitState().on ? 'true' : 'false',
-title: '并排对比（Alt+\\）',
+title: t('并排对比（Alt+\\\\\\\\）'),
 style: { marginLeft: 'auto' },
 onClick: toggleSplit,
 },
@@ -11368,7 +11654,7 @@ h('div', { className: 'dshcv-guidetitle' }, '画布 · 还没有打开交付物'
 h(
 'div',
 { className: 'dshcv-guidesub' },
-'在这里预览文件并逐处标注；每条标注自动编号，可一次性写回对话。',
+t('在这里预览文件并逐处标注；每条标注自动编号，可一次性写回对话。'),
 ),
 ),
 h(
@@ -11377,31 +11663,31 @@ h(
 h(
 'button',
 { type: 'button', className: 'dshcv-btn', 'data-kind': 'primary', onClick: () => setPickerOpen(true)  },
-'打开工作区文件',
+t('打开工作区文件'),
 ),
 h(
 'span',
 { className: 'dshcv-guidehint' },
 store.sessionId
-? '或让模型调用 canvas 工具，打开的文件会自动出现在这里'
-: '等待会话连接后即可打开文件…',
+? t('或让模型调用 canvas 工具，打开的文件会自动出现在这里')
+: t('等待会话连接后即可打开文件…'),
 ),
 ),
 h(
 'ol',
 { className: 'dshcv-steps' },
-h('li', null, h('b', null, '打开'), '　点左上「打开工作区文件」，或由模型工具打开；同一文件只保留一个标签。'),
+h('li', null, h('b', null, t('打开')), t('　点左上「打开工作区文件」，或由模型工具打开；同一文件只保留一个标签。')),
 h(
 'li',
 null,
-h('b', null, '选取'),
-'　文本划选行、HTML 点选元素、图片框选区域、表格点选单元格、三维点选三角面、DXF 点选图元、PSD 点取样像素。',
+h('b', null, t('选取')),
+t('　文本划选行、HTML 点选元素、图片框选区域、表格点选单元格、三维点选三角面、DXF 点选图元、PSD 点取样像素。'),
 ),
 h(
 'li',
 null,
-h('b', null, '发送'),
-'　在下方标注里写意见 → 点「发送标注」，按编号写入输入框；「清空」从 1 重新编号。',
+h('b', null, t('发送')),
+t('　在下方标注里写意见 → 点「发送标注」，按编号写入输入框；「清空」从 1 重新编号。'),
 ),
 ),
 h(
@@ -11423,7 +11709,7 @@ h('span', { className: 'dshcv-guidesec' }, '快捷键'),
 h(
 'span',
 { className: 'dshcv-tags' },
-['Alt+S 暂停/继续', 'Alt+A/D 逐帧', 'Ctrl+F 搜索', '? 全部键位'].map((tag) =>
+[t('Alt+S 暂停/继续'), t('Alt+A/D 逐帧'), t('Ctrl+F 搜索'), t('? 全部键位')].map((tag) =>
 h('span', { key: tag, className: 'dshcv-tag' }, tag),
 ),
 ),
@@ -11432,7 +11718,7 @@ h('span', { key: tag, className: 'dshcv-tag' }, tag),
 store.marks.length
 ? h('div', {
 className: 'dshcv-hsplit',
-title: '拖动调整标注区高度（双击复位）',
+title: t('拖动调整标注区高度（双击复位）'),
 onPointerDown: startRailDrag,
 onDoubleClick: () => {
 setRailHeight(0);
@@ -11495,11 +11781,11 @@ h(
 type: 'button',
 className: 'dshcv-btn',
 'data-kind': 'quiet',
-title: '关闭帮助（Esc 或 ?）',
-'aria-label': '关闭帮助',
+title: t('关闭帮助（Esc 或 ?）'),
+'aria-label': t('关闭帮助'),
 onClick: () => setHelpOpen(false),
 },
-'关闭',
+t('关闭'),
 ),
 ),
 h(
@@ -11518,7 +11804,7 @@ tabIndex: helpTab === 'keys' ? 0 : -1,
 onClick: () => setHelpTab('keys'),
 onKeyDown: (event) => moveHelpTab(event, helpTab, setHelpTab),
 },
-'快捷键',
+t('快捷键'),
 ),
 h(
 'button',
@@ -11533,7 +11819,7 @@ tabIndex: helpTab === 'settings' ? 0 : -1,
 onClick: () => setHelpTab('settings'),
 onKeyDown: (event) => moveHelpTab(event, helpTab, setHelpTab),
 },
-'设置',
+t('设置'),
 ),
 ),
 h(
@@ -11546,17 +11832,17 @@ id: 'dshcv-help-panel-keys',
 hidden: helpTab !== 'keys',
 },
 [
-['Alt+S', '暂停 / 继续（单手，悬停面板即可）'],
-['Alt+A / Alt+D', '后退 / 前进一帧（Shift 为 100ms）'],
-['← →', '逐帧步进（备用，Shift 为 100ms）'],
-['F', '复位取景（Shift+F 也复位视角）'],
-['1-7', '前 / 后 / 右 / 左 / 顶 / 底 / 等轴测'],
-['Ctrl+Tab', '切换标签（加 Shift 反向）'],
-['Alt+W', '关闭当前标签'],
-['Alt+\\', '并排对比（再按一次收起）'],
-['Alt+1 / Alt+2', '在并排的两个窗格里切换焦点'],
-['Esc', '并排时先退出并排'],
-['?', '显示 / 隐藏本帮助'],
+['Alt+S', t('暂停 / 继续（单手，悬停面板即可）')],
+['Alt+A / Alt+D', t('后退 / 前进一帧（Shift 为 100ms）')],
+['← →', t('逐帧步进（备用，Shift 为 100ms）')],
+['F', t('复位取景（Shift+F 也复位视角）')],
+['1-7', t('前 / 后 / 右 / 左 / 顶 / 底 / 等轴测')],
+['Ctrl+Tab', t('切换标签（加 Shift 反向）')],
+['Alt+W', t('关闭当前标签')],
+['Alt+\\', t('并排对比（再按一次收起）')],
+['Alt+1 / Alt+2', t('在并排的两个窗格里切换焦点')],
+['Esc', t('并排时先退出并排')],
+['?', t('显示 / 隐藏本帮助')],
 ].map(([key, label]) => h('div', { key }, h('kbd', null, key), label)),
 ),
 h(
@@ -11569,31 +11855,31 @@ id: 'dshcv-help-panel-settings',
 hidden: helpTab !== 'settings',
 },
 settingRow(
-'打开方式',
-'新产物自动打开',
+t('打开方式'),
+t('新产物自动打开'),
 autoOpenNew(),
 () => setAutoOpenNew(!autoOpenNew()),
 '模型产出新文件时切到画布并选中它；关闭后提示词也会改为不主动打开。' +
 '同一开关也出现在插件配置里' +
 (openPrefs.persisted === 'memory' ? '（当前配置不可写，仅本次运行有效）' : ''),
 ),
-settingRow('打开方式', '记住路径', pickerRemember(), togglePickerRemember, '文件选择器下次回到上次目录'),
-settingRow('标注', '发送后清空', autoClearAfterSend(), toggleAutoClear, '发送标注后清空列表'),
-settingRow('标注', '悬停高亮', followHoverOn(), () => setFollowHover(!followHoverOn()), '悬停标注行时高亮画布中的位置'),
-settingRow('预览', '注入标注脚本', injectScriptAllowed(), toggleInjectScript, 'HTML 预览内是否运行点选脚本'),
-settingRow('诊断', '渲染调试计数', debugRender(), toggleDebugRender, '显示三角形 / 绘制计数'),
+settingRow(t('打开方式'), t('记住路径'), pickerRemember(), togglePickerRemember, t('文件选择器下次回到上次目录')),
+settingRow(t('标注'), t('发送后清空'), autoClearAfterSend(), toggleAutoClear, t('发送标注后清空列表')),
+settingRow(t('标注'), t('悬停高亮'), followHoverOn(), () => setFollowHover(!followHoverOn()), t('悬停标注行时高亮画布中的位置')),
+settingRow(t('预览'), t('注入标注脚本'), injectScriptAllowed(), toggleInjectScript, t('HTML 预览内是否运行点选脚本')),
+settingRow(t('诊断'), t('渲染调试计数'), debugRender(), toggleDebugRender, t('显示三角形 / 绘制计数')),
 h(
 'div',
 { style: { marginTop: '10px', display: 'flex', gap: '8px' } },
 h(
 'button',
 { type: 'button', className: 'dshcv-btn', onClick: () => copyDiagnostics(setFlash) },
-'复制诊断信息',
+t('复制诊断信息'),
 ),
 h(
 'button',
 { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', onClick: () => setHelpTab('keys') },
-'看快捷键',
+t('看快捷键'),
 ),
 ),
 ),
@@ -11650,7 +11936,7 @@ if (files.length >= 0) {
 try {
 if (navigator.clipboard && navigator.clipboard.writeText) {
 navigator.clipboard.writeText(text).then(
-() => flash('诊断信息已复制'),
+() => flash(t('诊断信息已复制')),
 () => fallbackCopy(text, flash),
 );
 return;
@@ -11670,18 +11956,19 @@ document.body.appendChild(area);
 area.select();
 document.execCommand('copy');
 document.body.removeChild(area);
-flash('诊断信息已复制');
+flash(t('诊断信息已复制'));
 } catch {
-flash('复制失败，可在控制台执行 __dshCanvasReport()');
+flash(t('复制失败，可在控制台执行 __dshCanvasReport()'));
 }
 };
 const GuardedPanel = guardPanel(CanvasPanel);
 const GuardedBridge = guardPanel(Bridge);
 const GuardedToolCard = guardPanel(CanvasToolCard);
 return {
-inject: ['slots', 'remote', 'remote.workspaceFiles'],
+inject: ['slots', 'remote', 'remote.workspaceFiles', 'locale'],
 apply(ctx) {
 ctxRef = ctx;
+installLocale(ctx);
 devlog('apply', [
 'layout=' + typeof ctx.get('layout'),
 'files=' + typeof ctx.get('remote.workspaceFiles'),
@@ -11707,8 +11994,8 @@ h(
 type: 'button',
 className: 'dshcv-btn',
 'data-kind': 'quiet',
-title: '画布面板 / Canvas panel',
-'aria-label': '画布面板',
+title: t('画布面板 / Canvas panel'),
+'aria-label': t('画布面板'),
 onClick: () => selectPanel(PANEL_KEY),
 },
 h(
@@ -11724,7 +12011,7 @@ style: { flex: '0 0 auto' },
 h('rect', { x: 2.25, y: 2.75, width: 11.5, height: 10.5, rx: 2.25, stroke: 'currentColor', strokeWidth: 1.4 }),
 h('path', { d: 'M6.6 3.2v9.6', stroke: 'currentColor', strokeWidth: 1.4 }),
 ),
-'画布',
+t('画布'),
 ),
 );
 },

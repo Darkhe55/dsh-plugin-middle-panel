@@ -34,7 +34,7 @@ check(has('hoverBase.current = target;'), '落定位置同步到基准');
 check(has('const typed = parseTime(timeDraft);'), '按钮用解析结果');
 check(has('if (Math.abs(typed - info.current) <= frame / 2) return null;'), '与当前位置相同则不显示');
 check(has('if (duration && typed > duration + 0.05) return null;'), '超出片长不显示');
-check(has("'跳转',"), '按钮只写「跳转」，不重复时间');
+check(has("t('跳转'),"), '按钮只写「跳转」，不重复时间');
 check(has('seekTo(typed);'), '按钮触发跳转');
 
 // ---- 菜单不越界 ----
@@ -55,7 +55,7 @@ check(has('hovered.end > hovered.start'), '单点标注只画一条线');
 
 // —— 位置：在总时长右侧 ——
 const durationIdx = src.indexOf("'/ ' + formatTime(duration)");
-const jumpIdx = src.indexOf("              '跳转',");
+const jumpIdx = src.indexOf("t('跳转'),");
 check(durationIdx > 0 && jumpIdx > durationIdx, '跳转按钮排在总时长之后');
 check(has("title: '跳转到 ' + formatTime(typed)"), '目标时间放进 title，方便悬停确认');
 check(has("'aria-label': '跳转到 ' + formatTime(typed)"), '无障碍名称带上目标时间');

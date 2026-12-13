@@ -27,8 +27,8 @@ check(has('const [frozenFrame, setFrozenFrame] = React.useState(null);'), '有�
 check(has('const freezeFrame = () => {'), '有冻结实现');
 check(has("setFrozenFrame(canvas.toDataURL('image/png'));"), '冻结为位图');
 check(has('src: frozenFrame || state.url,'), '冻结时显示静止帧');
-check(has("frozenFrame ? '播放' : '暂停'"), '按钮可在暂停/播放间切换');
-check(has("title: frozenFrame ? '继续播放动图' : '暂停动图（停在当前帧）'"), '按钮提示明确');
+check(has("frozenFrame ? t('播放') : t('暂停')"), '按钮可在暂停/播放间切换');
+check(has("title: frozenFrame ? t('继续播放动图') : t('暂停动图（停在当前帧）')"), '按钮提示明确');
 check(has('animatedImage && state.status === "ready"'), '仅动图显示该按钮');
 check(has('image: 64'), '图片体积上限明确');
 

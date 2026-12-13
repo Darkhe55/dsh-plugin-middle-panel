@@ -31,7 +31,7 @@ check(view.includes('setUnlock(null);'), '成功后收起表单');
 
 // 界面
 check(view.includes('该 PDF 已加密，请输入打开密码'), '有说明文字');
-check(view.includes("placeholder: unlock.wrong ? '密码错误，请重试' : '密码',"), '错误提示');
+check(view.includes("placeholder: unlock.wrong ? t('密码错误，请重试') : t('密码'),"), '错误提示');
 check(view.includes("type: 'password'"), '密码输入框');
 check(view.includes('submitPassword();'), '回车与按钮都能提交');
 check(src.includes("'.dshcv-pdfunlock{"), '表单有样式');

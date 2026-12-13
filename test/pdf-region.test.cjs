@@ -31,7 +31,7 @@ check(body.includes("quote: '第 ' + page + ' 页区域',"), '引用里写明页
 check(body.includes('if (w * h < 0.0008) return;'), '误点不生成区域');
 
 // —— 工具栏与提示 ——
-check(body.includes("markMode ? '退出框选' : '框选标注'"), '工具栏有开关按钮');
+check(body.includes("markMode ? t('退出框选') : t('框选标注')"), '工具栏有开关按钮');
 check(body.includes("'aria-pressed': markMode,"), '开关状态可读');
 check(body.includes('框选期间滚轮不可用'), '明确告知滚轮行为');
 check(body.includes("markMode ? 'primary' : 'quiet'"), '开启时按钮高亮');

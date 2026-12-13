@@ -1,4 +1,5 @@
 const { readSource } = require('./_source.cjs');
+globalThis.t = (value) => value;
 // 视频标注：时间码、区间去重、定位按钮与查看器契约。
 const fs = require('fs');
 const src = readSource();
@@ -142,7 +143,7 @@ check(/const target = parseTime\(timeDraft\);/.test(src), '回车时解析输入
 check(/seekTo\(target\);/.test(src), '解析成功即跳转');
 check(/时间格式不对：试试 12\.4、01:23\.4/.test(src), '格式错误给提示');
 check(/超出片长：最长 /.test(src), '超出片长给提示');
-check(/'aria-label': '跳转到指定时间'/.test(src), '输入框有可访问名称');
+check(/'aria-label': t\('跳转到指定时间'\)/.test(src), '输入框有可访问名称');
 check(/onFocus: \(\) => setTimeDraft\(formatTime\(info\.current\)\)/.test(src), '聚焦时填入当前时间');
 
 // —— 悬停与拖动时预览画面 ——
