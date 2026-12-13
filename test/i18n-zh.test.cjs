@@ -115,6 +115,18 @@ try {
   process.exit(1);
 }
 
+// Every one of DSH's eight locales must be registered with the service.
+const registeredLocales = [...dictionaries.keys()]
+  .filter((key) => key.startsWith('canvas-panel|'))
+  .map((key) => key.split('|')[1])
+  .sort();
+const expected = ['de', 'en', 'es', 'fr', 'ja', 'pt', 'ru', 'zh'];
+check(
+  registeredLocales.length === expected.length && expected.every((id) => registeredLocales.includes(id)),
+  '八种语言都注册到 locale 服务',
+  registeredLocales.join(','),
+);
+
 const main = panels.find((entry) => entry.name === 'main');
 const Panel = main.result.component;
 storage.set('dsh.canvas.v1.test-session', JSON.stringify({ docs: [{ id: 'd1', path: 'demo/notes.md', view: 'markdown' }], activeId: 'd1', marks: [], seq: 0 }));
