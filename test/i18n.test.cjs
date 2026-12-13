@@ -95,8 +95,10 @@ const readDict = (file) => {
 };
 const enKeys = Object.keys(dictionary).sort();
 for (const language of ['ja', 'es', 'fr', 'de', 'ru', 'pt']) {
-  const file = '07-locale-' + language + '.js';
-  if (!fs.existsSync(path.join(root, 'src', 'parts', file))) {
+  const file = fs
+    .readdirSync(path.join(root, 'src', 'parts'))
+    .find((name) => new RegExp('-locale-' + language + '\\.js$').test(name));
+  if (!file) {
     console.log('注意 ' + language + ' 字典尚未提供（回退到英文）');
     continue;
   }

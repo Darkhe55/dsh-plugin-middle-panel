@@ -120,8 +120,14 @@ check(src.includes('mathSource(range.startContainer)'), '选中公式时引文�
 // —— 懒加载：KaTeX 不在 client.js 里 ——
 check(!src.includes('katex-mathml'), 'client.js 没有内联 KaTeX 输出代码');
 check(!/KaTeX v\d/.test(src), 'client.js 没有内联 KaTeX 版本横幅');
-// 上限只用来发现「KaTeX 被整包内联」；语言字典会让文件正常增长，因此留出余量。
-check(fs.statSync('client.js').size < 560000, 'client.js 体积未被 KaTeX 撑大', String(fs.statSync('client.js').size));
+// 只统计「除语言字典以外」的体积：字典随语言增加而正常增长，KaTeX 若被整包内联则会让核心部分暴涨。
+const partsDir = 'src/parts';
+const dictBytes = fs
+  .readdirSync(partsDir)
+  .filter((name) => /-locale-.*\.js$/.test(name))
+  .reduce((sum, name) => sum + fs.statSync(path.join(partsDir, name)).size, 0);
+const coreBytes = fs.statSync('client.js').size - dictBytes;
+check(coreBytes < 450000, 'client.js 体积未被 KaTeX 撑大', String(coreBytes));
 
 // —— vendor 文件 ——
 const vendor = path.join(root, 'vendor', 'katex');
