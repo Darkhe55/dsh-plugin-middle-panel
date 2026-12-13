@@ -4,6 +4,13 @@
 
 ## 0.6.2（未发布）
 
+### DSH 0.3 兼容
+
+- `engines.dsh` 从 `>=0.2.2-rc.1 <0.3.0` 放宽到 `>=0.2.2-rc.1 <0.4.0`：当前运行的是 0.3.0-rc.1，旧范围把它排除在外；客户端改动对 0.2 与 0.3 同时成立（多传的槽属性在 0.2 被忽略、在 0.3 必需）。
+- **展开画布后右侧会话历史不显示**：0.3 的 `conversation.content` 工厂槽改成「必须声明变体 + 由调用方注入视图」。之前只传空对象，内容区于是渲染为空。现在按官方侧栏聊天的嵌入写法调用：`variant: 'embedded'`、`phase: 'active'`，并通过 `slots.views` 注入一个渲染 `conversation.session`（`view: 'chat'`）的视图组件；顺带让 `data-content-phase` 回到 `active`，输入框的层级规则也恢复生效。
+- **点击「编辑 / 退出编辑」后会跳回顶部**：三种正文（渲染后的 Markdown、源码行、编辑器 textarea）各自是不同的滚动容器，切换时新容器总是从 0 开始。现在切换前记录**视口顶部的源码行**（渲染块与源码行都带 `data-line`，没有行信息时退回滚动比例），在 DOM 更新后用 `useLayoutEffect` 把同一行放回顶部；编辑、退出编辑、保存、重新读取四个出口都覆盖。
+- `test/conversation-embed.test.cjs`（10 条）与 `test/text-position.test.cjs`（15 条）钉住这两处契约。
+
 ### 视频播放（流式）
 
 - **进度条点了不跳转**：首版流式服务端给了 `Cache-Control: no-store`，Chromium 不保留已取回的区间，媒体元素因此拿不到可跳转范围，点击与拖动都被忽略。现在响应可缓存（`private, max-age=0, must-revalidate` + `ETag` + `Last-Modified`）。

@@ -3009,11 +3009,75 @@ localStorage.setItem('dsh.canvas.fontsize', String(value));
 const isMarkdown = doc.view === 'markdown';
 const codeLang = doc.view === 'text' ? codeLangOf(doc.path) : '';
 const [rendered, setRendered] = React.useState(isMarkdown);
-const scrollPos = React.useRef(0);
 const scrollRef = React.useRef(null);
-React.useEffect(() => {
-if (scrollRef.current) scrollRef.current.scrollTop = scrollPos.current;
-}, [rendered]);
+const editorRef = React.useRef(null);
+const anchorRef = React.useRef(null);
+const lineHeightOf = (node) => {
+if (!node || typeof window === 'undefined') return 19.2;
+try {
+const style = window.getComputedStyle(node);
+const height = parseFloat(style.lineHeight);
+if (height > 0) return height;
+const size = parseFloat(style.fontSize);
+return size > 0 ? size * 1.6 : 19.2;
+} catch (error) {
+return 19.2;
+}
+};
+const rememberPosition = () => {
+if (editing) {
+const node = editorRef.current;
+const max = node ? node.scrollHeight - node.clientHeight : 0;
+anchorRef.current = {
+line: node ? Math.round(node.scrollTop / lineHeightOf(node)) + 1 : 1,
+ratio: max > 0 ? node.scrollTop / max : 0,
+};
+return;
+}
+const node = scrollRef.current;
+if (!node) return;
+const top = node.getBoundingClientRect().top;
+const max = node.scrollHeight - node.clientHeight;
+let line = 0;
+const rows = node.querySelectorAll('[data-line]');
+for (let index = 0; index < rows.length; index += 1) {
+const row = rows[index];
+if (row.getBoundingClientRect().bottom < top + 1) continue;
+line = Number(row.getAttribute('data-line')) || 0;
+break;
+}
+anchorRef.current = { line, ratio: max > 0 ? node.scrollTop / max : 0 };
+};
+React.useLayoutEffect(() => {
+const anchor = anchorRef.current;
+anchorRef.current = null;
+if (!anchor) return;
+if (editing) {
+const node = editorRef.current;
+if (!node) return;
+if (anchor.line > 1) node.scrollTop = Math.max(0, (anchor.line - 1) * lineHeightOf(node));
+else node.scrollTop = anchor.ratio * Math.max(0, node.scrollHeight - node.clientHeight);
+return;
+}
+const node = scrollRef.current;
+if (!node) return;
+if (anchor.line) {
+const rows = node.querySelectorAll('[data-line]');
+let target = null;
+for (let index = 0; index < rows.length; index += 1) {
+const row = rows[index];
+if ((Number(row.getAttribute('data-line')) || 0) >= anchor.line) {
+target = row;
+break;
+}
+}
+if (target) {
+node.scrollTop += target.getBoundingClientRect().top - node.getBoundingClientRect().top;
+return;
+}
+}
+node.scrollTop = anchor.ratio * Math.max(0, node.scrollHeight - node.clientHeight);
+}, [editing, rendered]);
 React.useEffect(() => {
 if (!sessionId) {
 setState({ status: 'idle', text: '', absolutePath: '', version: undefined, error: '', truncated: false });
@@ -3278,6 +3342,7 @@ setMessage(
 Math.round(editable / MB) +
 ' MB；可以只读查看，需要修改请用外部编辑器。',
 );
+anchorRef.current = null;
 return;
 }
 setDraft(state.text);
@@ -3336,6 +3401,7 @@ version: nextVersion,
 size: payload && payload.size ? payload.size : state.size,
 }),
 );
+rememberPosition();
 setEditing(false);
 setMessage('已保存');
 } catch (error) {
@@ -3368,6 +3434,7 @@ setMessage('无法读取磁盘内容：' + errText(error));
 };
 const reloadFromDisk = () => {
 setConflict(null);
+rememberPosition();
 setEditing(false);
 setMessage('已重新读取');
 setReloadTick((value) => value + 1);
@@ -3394,7 +3461,19 @@ return h('div', { className: 'dshcv-empty' }, h('div', null, state.status === 'l
 const toolbar = h(
 'div',
 { className: 'dshcv-tools' },
-h('button', { type: 'button', className: 'dshcv-btn', onClick: editing ? cancelEdit : beginEdit }, editing ? '退出编辑' : '编辑'),
+h(
+'button',
+{
+type: 'button',
+className: 'dshcv-btn',
+onClick: () => {
+rememberPosition();
+if (editing) cancelEdit();
+else beginEdit();
+},
+},
+editing ? '退出编辑' : '编辑',
+),
 isMarkdown
 ? h(
 'button',
@@ -3404,7 +3483,7 @@ className: 'dshcv-btn',
 title: rendered ? '显示 Markdown 原文' : '显示渲染结果',
 onMouseDown: (event) => event.preventDefault(),
 onClick: () => {
-scrollPos.current = scrollRef.current ? scrollRef.current.scrollTop : 0;
+rememberPosition();
 setRendered(!rendered);
 },
 },
@@ -3571,6 +3650,7 @@ React.Fragment,
 null,
 toolbarWithBanner,
 h('textarea', {
+ref: editorRef,
 className: 'dshcv-editor',
 value: draft,
 spellCheck: false,
@@ -10619,6 +10699,7 @@ setMenuAt(null);
 : null,
 );
 }
+const EmbeddedConversationView = (viewProps) => viewProps.renderSlot('conversation.session', { view: 'chat' });
 function CanvasPanel(props) {      useVersion();
 const ratioKey = 'dsh.canvas.ratio.' + (store.sessionId || 'none');
 const [ratio, setRatio] = React.useState(() => {
@@ -10997,7 +11078,16 @@ setToast(result === 'ok' ? '已填入输入框' : result === 'copied' ? '已复�
 setTimeout(() => setToast(''), 2200);
 };
 const conversation = props.renderFactorySlot
-? props.renderFactorySlot('conversation.content', {})
+? props.renderFactorySlot(
+'conversation.content',
+{
+variant: 'embedded',
+phase: 'active',
+hero: false,
+...(typeof props.openWorkspace === 'function' ? { onWorkspaceSelected: props.openWorkspace } : {}),
+},
+{ slots: { views: EmbeddedConversationView } },
+)
 : h('div', { className: 'dshcv-empty' }, h('div', null, '此窗口不支持嵌入对话'));
 return h(
 'div',

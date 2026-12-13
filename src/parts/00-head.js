@@ -3517,14 +3517,83 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       // Code files get a token layer; plain text and markdown source stay as they are.
       const codeLang = doc.view === 'text' ? codeLangOf(doc.path) : '';
       const [rendered, setRendered] = React.useState(isMarkdown);
-      const scrollPos = React.useRef(0);
       const scrollRef = React.useRef(null);
+      const editorRef = React.useRef(null);
+      const anchorRef = React.useRef(null);
 
-      // Switching between rendered and source keeps the reading position and
-      // never moves focus: the toggle cancels its own mousedown.
-      React.useEffect(() => {
-        if (scrollRef.current) scrollRef.current.scrollTop = scrollPos.current;
-      }, [rendered]);
+      const lineHeightOf = (node) => {
+        if (!node || typeof window === 'undefined') return 19.2;
+        try {
+          const style = window.getComputedStyle(node);
+          const height = parseFloat(style.lineHeight);
+          if (height > 0) return height;
+          const size = parseFloat(style.fontSize);
+          return size > 0 ? size * 1.6 : 19.2;
+        } catch (error) {
+          return 19.2;
+        }
+      };
+
+      // Called just before the body switches: records the source line at the top of the
+      // viewport (or a scroll ratio when nothing line-tagged is on screen).
+      const rememberPosition = () => {
+        if (editing) {
+          const node = editorRef.current;
+          const max = node ? node.scrollHeight - node.clientHeight : 0;
+          anchorRef.current = {
+            line: node ? Math.round(node.scrollTop / lineHeightOf(node)) + 1 : 1,
+            ratio: max > 0 ? node.scrollTop / max : 0,
+          };
+          return;
+        }
+        const node = scrollRef.current;
+        if (!node) return;
+        const top = node.getBoundingClientRect().top;
+        const max = node.scrollHeight - node.clientHeight;
+        let line = 0;
+        const rows = node.querySelectorAll('[data-line]');
+        for (let index = 0; index < rows.length; index += 1) {
+          const row = rows[index];
+          if (row.getBoundingClientRect().bottom < top + 1) continue;
+          line = Number(row.getAttribute('data-line')) || 0;
+          break;
+        }
+        anchorRef.current = { line, ratio: max > 0 ? node.scrollTop / max : 0 };
+      };
+
+      // After the swap, put the same line back at the top. The layout effect runs after the
+      // new body is in the DOM, which is what makes the position stick for both entering and
+      // leaving the editor.
+      React.useLayoutEffect(() => {
+        const anchor = anchorRef.current;
+        anchorRef.current = null;
+        if (!anchor) return;
+        if (editing) {
+          const node = editorRef.current;
+          if (!node) return;
+          if (anchor.line > 1) node.scrollTop = Math.max(0, (anchor.line - 1) * lineHeightOf(node));
+          else node.scrollTop = anchor.ratio * Math.max(0, node.scrollHeight - node.clientHeight);
+          return;
+        }
+        const node = scrollRef.current;
+        if (!node) return;
+        if (anchor.line) {
+          const rows = node.querySelectorAll('[data-line]');
+          let target = null;
+          for (let index = 0; index < rows.length; index += 1) {
+            const row = rows[index];
+            if ((Number(row.getAttribute('data-line')) || 0) >= anchor.line) {
+              target = row;
+              break;
+            }
+          }
+          if (target) {
+            node.scrollTop += target.getBoundingClientRect().top - node.getBoundingClientRect().top;
+            return;
+          }
+        }
+        node.scrollTop = anchor.ratio * Math.max(0, node.scrollHeight - node.clientHeight);
+      }, [editing, rendered]);
 
       React.useEffect(() => {
         if (!sessionId) {
@@ -3826,6 +3895,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
               Math.round(editable / MB) +
               ' MB；可以只读查看，需要修改请用外部编辑器。',
           );
+          anchorRef.current = null;
           return;
         }
         setDraft(state.text);
@@ -3886,6 +3956,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
               size: payload && payload.size ? payload.size : state.size,
             }),
           );
+          rememberPosition();
           setEditing(false);
           setMessage('已保存');
         } catch (error) {
@@ -3924,6 +3995,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
 
       const reloadFromDisk = () => {
         setConflict(null);
+        rememberPosition();
         setEditing(false);
         setMessage('已重新读取');
         setReloadTick((value) => value + 1);
@@ -3954,7 +4026,20 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       const toolbar = h(
         'div',
         { className: 'dshcv-tools' },
-        h('button', { type: 'button', className: 'dshcv-btn', onClick: editing ? cancelEdit : beginEdit }, editing ? '退出编辑' : '编辑'),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'dshcv-btn',
+            onClick: () => {
+              // Remember the reading position for both directions of the toggle.
+              rememberPosition();
+              if (editing) cancelEdit();
+              else beginEdit();
+            },
+          },
+          editing ? '退出编辑' : '编辑',
+        ),
         isMarkdown
           ? h(
               'button',
@@ -3964,7 +4049,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
                 title: rendered ? '显示 Markdown 原文' : '显示渲染结果',
                 onMouseDown: (event) => event.preventDefault(),
                 onClick: () => {
-                  scrollPos.current = scrollRef.current ? scrollRef.current.scrollTop : 0;
+                  rememberPosition();
                   setRendered(!rendered);
                 },
               },
@@ -4135,6 +4220,7 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
           null,
           toolbarWithBanner,
           h('textarea', {
+            ref: editorRef,
             className: 'dshcv-editor',
             value: draft,
             spellCheck: false,

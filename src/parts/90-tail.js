@@ -4780,6 +4780,11 @@ function SplitDivider(props) {
       );
     }
 
+// An embedded conversation has to supply its own view: the content factory renders
+// `conversation.session` through the `views` injection, and the shipped sidebar chat
+// passes the same component. Hoisted to module scope so it is not a new type each render.
+const EmbeddedConversationView = (viewProps) => viewProps.renderSlot('conversation.session', { view: 'chat' });
+
 function CanvasPanel(props) {      useVersion();
       const ratioKey = 'dsh.canvas.ratio.' + (store.sessionId || 'none');
       const [ratio, setRatio] = React.useState(() => {
@@ -5225,7 +5230,16 @@ function CanvasPanel(props) {      useVersion();
       };
 
       const conversation = props.renderFactorySlot
-        ? props.renderFactorySlot('conversation.content', {})
+        ? props.renderFactorySlot(
+            'conversation.content',
+            {
+              variant: 'embedded',
+              phase: 'active',
+              hero: false,
+              ...(typeof props.openWorkspace === 'function' ? { onWorkspaceSelected: props.openWorkspace } : {}),
+            },
+            { slots: { views: EmbeddedConversationView } },
+          )
         : h('div', { className: 'dshcv-empty' }, h('div', null, '此窗口不支持嵌入对话'));
 
       return h(

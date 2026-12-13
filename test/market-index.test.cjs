@@ -56,8 +56,11 @@ if (entry) {
     '首条记录了 dsh 兼容范围',
     JSON.stringify(versions[0] && versions[0].engines),
   );
-  if (engines.dsh && versions[0] && versions[0].engines) {
+  const sameRelease = Boolean(head && current) && compare(head, current) === 0;
+  if (engines.dsh && versions[0] && versions[0].engines && sameRelease) {
     check(versions[0].engines.dsh === engines.dsh, '兼容范围与 package.json 一致');
+  } else if (engines.dsh && versions[0] && versions[0].engines) {
+    console.log('注意 清单首条 ' + versions[0].version + ' 是已发布版本，其兼容范围不随未发布的 package.json 变化');
   }
   if (head && current && compare(head, current) < 0) {
     console.log('注意 ' + pkg.version + ' 尚未写入市场清单（发布前的版本），清单停在 ' + versions[0].version);
