@@ -13,6 +13,14 @@ function CodeFlowDoc(props) {
   const [style, setStyle] = React.useState(() => flowReadPreference('style', 'paper'));
   const [styleOpen, setStyleOpen] = React.useState(false);
   const [pinnedId, setPinnedId] = React.useState(null);
+  const [collapsedClasses, setCollapsedClasses] = React.useState(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem('dsh.canvas.flow.collapsed.' + doc.path) || '{}');
+      return raw && typeof raw === 'object' ? raw : {};
+    } catch {
+      return {};
+    }
+  });
   const pinnedRef = React.useRef(pinnedId);
   pinnedRef.current = pinnedId;
   const stageRef = React.useRef(null);
@@ -43,13 +51,35 @@ function CodeFlowDoc(props) {
 
   const { textState, progress } = useFlowSource(sessionId, doc.path, reloadKey);
   const moduleState = useFlowModuleFiles({ sessionId, docPath: doc.path, reloadKey, granularity, textState });
-  const model = useFlowModel({ granularity, textState, moduleState, docPath: doc.path, lang, labels, flowLocaleKey });
+  const collapsedKey = JSON.stringify(collapsedClasses);
+  const model = useFlowModel({
+    granularity,
+    textState,
+    moduleState,
+    docPath: doc.path,
+    lang,
+    labels,
+    flowLocaleKey,
+    collapsedClasses,
+    collapsedKey,
+  });
   const stage = useFlowStageSize(stageRef);
   const { view, viewRef, applyView, zoomAt } = useFlowViewport(stageRef);
   const { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen } =
     useFlowHover(pinnedRef);
   useFlowWheel(stageRef, viewRef, applyView);
   const layout = model.layout;
+
+  React.useEffect(() => {
+    let next = {};
+    try {
+      const raw = JSON.parse(localStorage.getItem('dsh.canvas.flow.collapsed.' + doc.path) || '{}');
+      if (raw && typeof raw === 'object') next = raw;
+    } catch {
+      next = {};
+    }
+    setCollapsedClasses((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
+  }, [doc.path]);
 
   const pinNode = (nodeId) => {
     clearEnterTimer();
@@ -65,11 +95,28 @@ function CodeFlowDoc(props) {
     setPinnedId(nodeId);
     hideHoverNow();
   };
+  const toggleClass = (classId) => {
+    pinnedRef.current = null;
+    setPinnedId(null);
+    hideHoverNow();
+    setCollapsedClasses((current) => {
+      const next = Object.assign({}, current);
+      if (next[classId]) delete next[classId];
+      else next[classId] = true;
+      try {
+        localStorage.setItem('dsh.canvas.flow.collapsed.' + doc.path, JSON.stringify(next));
+      } catch {
+        /* storage is best effort */
+      }
+      return next;
+    });
+  };
 
   React.useEffect(() => {
     if (!layout || !layout.nodes.length || !stage.w || !stage.h) return;
-    if (fitKeyRef.current === layout) return;
-    fitKeyRef.current = layout;
+    const fitKey = layout.fitKey || layout;
+    if (fitKeyRef.current === fitKey) return;
+    fitKeyRef.current = fitKey;
     pinnedRef.current = null;
     setPinnedId(null);
     hideHoverNow();
@@ -198,6 +245,10 @@ function CodeFlowDoc(props) {
     );
   }
   for (const node of visible.nodes) {
+    if (node.kind === 'class' && node.classInfo) {
+      stageChildren.push(h(FlowClassFrame, { key: node.id, node, view, onToggle: toggleClass }));
+      continue;
+    }
     stageChildren.push(
       h(FlowNodeView, {
         key: node.id,

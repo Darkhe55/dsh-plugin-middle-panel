@@ -25,7 +25,7 @@ const flowIsRealFunctionNode = (node) => node.kind !== 'top' && !node.synthetic;
 function flowTopLevelResult(lines, masked, labels, path, lang) {
   const top = flowTopNode(lines, labels, path);
   top.calls = flowCollectCalls(masked.join('\n'), lang);
-  return { nodes: [top], edges: [] };
+  return { nodes: [top], edges: [], classes: [] };
 }
 
 function flowLinkFunctionNodes(nodes, lang) {
@@ -37,6 +37,7 @@ function flowLinkFunctionNodes(nodes, lang) {
   }
   const edges = [];
   const seen = new Set();
+  const selfReceivers = new Set(['this', 'self', 'cls', 'super', 'base']);
   const add = (from, to) => {
     const key = from.id + '>' + to.id;
     if (seen.has(key)) return;
@@ -50,12 +51,17 @@ function flowLinkFunctionNodes(nodes, lang) {
       if (!candidates.length) continue;
       let targets = candidates;
       const sameClass = candidates.filter((item) => item.className && node.className && item.className === node.className);
-      if (sameClass.length) targets = sameClass;
+      const selfLike = !call.dotted || selfReceivers.has(call.receiver) || (node.className && call.receiver === node.className);
+      // In a class, a dotted call resolves to the same class only for this/self/static-class
+      // receivers. A call such as repo.find() must not become a self-loop just because the
+      // class happens to define find().
+      if (call.dotted && node.className && !selfLike) continue;
+      if (call.dotted && sameClass.length && selfLike) targets = sameClass;
       else if (call.dotted) {
         const methods = candidates.filter((item) => item.kind === 'method' || item.kind === 'constructor');
         if (methods.length !== 1) continue;
         targets = methods;
-      }
+      } else if (sameClass.length) targets = sameClass;
       else if (candidates.length > 1) targets = [candidates[0]];
       for (const target of targets) add(node, target);
     }
@@ -69,13 +75,13 @@ function flowAnalyzeFunctions(lines, lang, labels, path) {
   if (lang === 'py') return flowAnalyzeFunctionsPython(allLines, masked, labels, path);
   if (lang === 'rb' || lang === 'lua') return flowAnalyzeFunctionsEnd(allLines, masked, lang, labels, path);
   const scan = flowBraceScan(masked);
-  const containers = flowBuildContainers(masked, scan, lang);
+  const containers = flowBuildContainers(masked, scan, lang, path);
   const nodes = [];
   const seen = new Set();
   for (let lineIndex = 0; lineIndex < masked.length; lineIndex += 1) {
     const depthBefore = scan.before[lineIndex] || 0;
-    if (depthBefore > 1) continue;
     const classContext = flowContainerAt(containers, lineIndex + 1, depthBefore);
+    if (depthBefore > 1 && !classContext) continue;
     const header = flowFindFunctionHeader(masked[lineIndex] || '', lang, depthBefore, classContext);
     if (!header) continue;
     const trimmed = (masked[lineIndex] || '').trim();
@@ -141,16 +147,14 @@ function flowAnalyzeFunctions(lines, lang, labels, path) {
     };
     nodes.push(node);
   }
-  if (!nodes.length) {
-    return flowTopLevelResult(allLines, masked, labels, path, lang);
-  }
-  return { nodes, edges: flowLinkFunctionNodes(nodes, lang) };
+  return flowFinalizeFunctionAnalysis(allLines, masked, lang, labels, path, nodes, flowLinkFunctionNodes(nodes, lang), containers);
 }
 
 function flowAnalyzeFunctionsPython(lines, masked, labels, path) {
   const nodes = [];
   const defs = [];
-  const classes = [];
+  const classStack = [];
+  const classDefs = [];
   let lastCodeLine = 0;
   const closeDef = (def) => {
     if (!def) return;
@@ -181,14 +185,16 @@ function flowAnalyzeFunctionsPython(lines, masked, labels, path) {
     if (!maskedLine.trim()) {
       // Comment-only lines belong to an enclosing def when indented more than it.
       for (const def of defs) if (indent > def.indent) def.lastLine = index + 1;
+      for (const cls of classStack) if (indent > cls.indent) cls.lastLine = index + 1;
       continue;
     }
     while (defs.length && defs[defs.length - 1].indent >= indent) closeDef(defs.pop());
-    while (classes.length && classes[classes.length - 1].indent >= indent) classes.pop();
+    while (classStack.length && classStack[classStack.length - 1].indent >= indent) classStack.pop();
+    for (const cls of classStack) if (indent > cls.indent) cls.lastLine = index + 1;
     const trimmed = maskedLine.trim();
     let match = /^(?:async\s+)?def\s+([A-Za-z_]\w*)\s*\(/.exec(trimmed);
     if (match) {
-      const className = classes.length ? classes[classes.length - 1].name : undefined;
+      const className = classStack.length ? classStack[classStack.length - 1].name : undefined;
       const startLine = flowLeadingStart(lines, index + 1, 'py');
       const def = { name: match[1], indent, headerLine: index + 1, startLine, lastLine: index + 1, className };
       defs.push(def);
@@ -196,7 +202,9 @@ function flowAnalyzeFunctionsPython(lines, masked, labels, path) {
     }
     match = /^class\s+([A-Za-z_]\w*)/.exec(trimmed);
     if (match) {
-      classes.push({ name: match[1], indent });
+      const cls = { name: match[1], indent, headerLine: index + 1, startLine: flowLeadingStart(lines, index + 1, 'py'), lastLine: index + 1 };
+      classStack.push(cls);
+      classDefs.push(cls);
       continue;
     }
     for (const def of defs) if (indent > def.indent) def.lastLine = index + 1;
@@ -204,10 +212,15 @@ function flowAnalyzeFunctionsPython(lines, masked, labels, path) {
   }
   while (defs.length) closeDef(defs.pop());
   nodes.sort((a, b) => a.headerLine - b.headerLine);
-  if (!nodes.length) {
-    return flowTopLevelResult(lines, masked, labels, path, 'py');
-  }
-  return { nodes, edges: flowLinkFunctionNodes(nodes, 'py') };
+  const classContainers = classDefs.map((cls) => ({
+    name: cls.name,
+    kind: 'class',
+    headerLine: cls.headerLine,
+    startLine: cls.startLine,
+    endLine: Math.max(cls.headerLine, cls.lastLine || cls.headerLine),
+    baseDepth: cls.indent,
+  }));
+  return flowFinalizeFunctionAnalysis(lines, masked, 'py', labels, path, nodes, flowLinkFunctionNodes(nodes, 'py'), classContainers);
 }
 
 function flowAnalyzeFunctionsEnd(lines, masked, lang, labels, path) {
@@ -251,8 +264,5 @@ function flowAnalyzeFunctionsEnd(lines, masked, lang, labels, path) {
       synthetic: false,
     });
   }
-  if (!nodes.length) {
-    return flowTopLevelResult(lines, masked, labels, path, lang);
-  }
-  return { nodes, edges: flowLinkFunctionNodes(nodes, lang) };
+  return flowFinalizeFunctionAnalysis(lines, masked, lang, labels, path, nodes, flowLinkFunctionNodes(nodes, lang), []);
 }

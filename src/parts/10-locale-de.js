@@ -492,4 +492,6 @@ Object.assign(CANVAS_DICTS.de, {
   "添加并发送": "Hinzufügen und senden",
   "更新并发送": "Aktualisieren und senden",
   "固定并标注": "Anheften & anmerken",
+  "折叠类 {name}": "Klasse {name} einklappen",
+  "展开类 {name}": "Klasse {name} ausklappen",
 });

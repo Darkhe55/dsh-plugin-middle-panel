@@ -111,9 +111,15 @@ function flowNodeSubtitle(node, labels) {
   return labels.linesRange.replace('{from}', String(from)).replace('{to}', String(to));
 }
 
-function flowBuildLayout(analysis, labels, direction) {
+function flowBuildLayout(analysis, labels, direction, options) {
+  const opts = options || {};
+  if (analysis && Array.isArray(analysis.classes) && analysis.classes.length) {
+    return flowBuildClassLayout(analysis, labels, direction, opts);
+  }
   const nodes = analysis.nodes.map((node) => Object.assign({}, node, { subtitle: flowNodeSubtitle(node, labels) }));
-  return flowLayout(nodes, analysis.edges, { direction, groups: analysis.groups || [] });
+  const layout = flowLayout(nodes, analysis.edges, { direction, groups: analysis.groups || [] });
+  if (opts.fitKey) layout.fitKey = opts.fitKey;
+  return layout;
 }
 
 function flowInitialView(layout, stage, granularity) {
@@ -134,7 +140,10 @@ function flowInitialView(layout, stage, granularity) {
   }
   const focus =
     layout.nodes.find((node) => node.active) ||
-    layout.nodes.find((node) => node.kind === 'function' || node.kind === 'module' || node.kind === 'method') ||
+    layout.nodes.find((node) => !node.parentClass && node.kind === 'module') ||
+    layout.nodes.find((node) => !node.parentClass && node.kind === 'class') ||
+    layout.nodes.find((node) => !node.parentClass && (node.kind === 'function' || node.kind === 'method')) ||
+    layout.nodes.find((node) => node.kind === 'class' || node.kind === 'function' || node.kind === 'method') ||
     layout.nodes.find((node) => node.kind === 'start') ||
     layout.nodes[0];
   const zoom = Math.max(0.62, Math.min(0.84, fit < 0.55 ? 0.78 : fit));

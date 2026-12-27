@@ -132,7 +132,7 @@ function useFlowModuleFiles(options) {
 }
 
 function useFlowModel(options) {
-  const { granularity, textState, moduleState, docPath, lang, labels, flowLocaleKey } = options;
+  const { granularity, textState, moduleState, docPath, lang, labels, flowLocaleKey, collapsedClasses, collapsedKey } = options;
   const [model, setModel] = React.useState({ status: 'loading', layout: null, granularity: 'function', error: '' });
 
   React.useEffect(() => {
@@ -149,7 +149,11 @@ function useFlowModel(options) {
           granularity === 'line'
             ? flowLineFlow(textState.lines, lang, labels, docPath)
             : flowAnalyzeFunctions(textState.lines, lang, labels, docPath);
-        const layout = flowBuildLayout(analysis, labels, granularity === 'line' ? 'TB' : 'LR');
+        const fitKey = [docPath, granularity, String(textState.revision), lang, flowLocaleKey].join('|');
+        const layout = flowBuildLayout(analysis, labels, granularity === 'line' ? 'TB' : 'LR', {
+          collapsed: collapsedClasses,
+          fitKey,
+        });
         if (!cancelled) setModel({ status: 'ready', layout, granularity, error: '' });
       } catch (error) {
         if (!cancelled) setModel({ status: 'error', layout: null, granularity, error: errText(error) });
@@ -160,7 +164,7 @@ function useFlowModel(options) {
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [granularity, textState.status, textState.revision, docPath, lang, flowLocaleKey]);
+  }, [granularity, textState.status, textState.revision, docPath, lang, flowLocaleKey, collapsedKey]);
 
   React.useEffect(() => {
     if (granularity !== 'module') return undefined;
@@ -173,7 +177,8 @@ function useFlowModel(options) {
     const timer = setTimeout(() => {
       try {
         const analysis = flowAnalyzeModule(moduleState.files, normalizePath(docPath), labels);
-        const layout = flowBuildLayout(analysis, labels, 'LR');
+        const fitKey = [docPath, 'module', String(moduleState.revision), flowLocaleKey].join('|');
+        const layout = flowBuildLayout(analysis, labels, 'LR', { fitKey });
         if (!cancelled) setModel({ status: 'ready', layout, granularity, error: '' });
       } catch (error) {
         if (!cancelled) setModel({ status: 'error', layout: null, granularity, error: errText(error) });

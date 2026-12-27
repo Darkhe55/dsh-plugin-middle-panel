@@ -18,6 +18,7 @@ function flowEstimateTextWidth(text, size) {
 }
 
 function flowNodeBox(node) {
+  if (node.kind === 'class' && node.w && node.h) return { w: Math.round(node.w), h: Math.round(node.h) };
   const lineLevel = node.line !== undefined;
   const kind = node.kind || 'process';
   const decision = kind === 'decision';
@@ -269,6 +270,7 @@ function flowRouteToSvg(route, offsetX, offsetY) {
   const points = route.points.map((point) => ({ x: point.x + offsetX, y: point.y + offsetY }));
   return {
     d: flowRoundedPath(points, 10),
+    points,
     labelX: route.label ? route.label.x + offsetX : 0,
     labelY: route.label ? route.label.y + offsetY : 0,
     bbox: [route.bbox[0] + offsetX, route.bbox[1] + offsetY, route.bbox[2] + offsetX, route.bbox[3] + offsetY],

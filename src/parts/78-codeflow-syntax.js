@@ -147,24 +147,23 @@ function flowFindFunctionHeader(maskedLine, lang, depthBefore, classContext) {
       }
       match = /^(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(?:async\s+)?(?:function\b|\(|[A-Za-z_$][\w$]*\s*=>)/.exec(trimmed);
       if (match) {
-        if (ignore.has(match[1])) return null;
         const arrow = !/\bfunction\b/.test(trimmed) && /=>/.test(trimmed);
         return { name: match[1], kind: arrow ? 'arrow' : 'function', arrow };
       }
       return null;
     }
-    if (depthBefore === 1 && classContext) {
+    if (classContext) {
       if (/^\s*class\b/.test(trimmed)) return null;
       const firstParen = trimmed.indexOf('(');
       const beforeParen = firstParen >= 0 ? trimmed.slice(0, firstParen) : '';
       if (!beforeParen.includes('=')) {
-        let match = /^(?:(?:public|private|protected|static|async|get|set|override|abstract|readonly|declare|accessor|final|native)\s+)*\*?\s*([A-Za-z_$][\w$]*)\s*(?:<[^>]*>)?\s*\(/.exec(trimmed);
-        if (match && !ignore.has(match[1])) {
+        const match = /^(?:(?:public|private|protected|static|async|get|set|override|abstract|readonly|declare|accessor|final|native)\s+)*\*?\s*#?([A-Za-z_$][\w$]*)\s*(?:<[^>]*>)?\s*\(/.exec(trimmed);
+        if (match) {
           return { name: match[1], kind: match[1] === 'constructor' ? 'constructor' : 'method', arrow: false };
         }
       }
-      const match = /^(?:(?:public|private|protected|static|readonly|override|declare|abstract)\s+)*([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(?:async\s+)?(?:function\b|\(|[A-Za-z_$][\w$]*\s*=>)/.exec(trimmed);
-      if (match && !ignore.has(match[1])) {
+      const match = /^(?:(?:public|private|protected|static|readonly|override|declare|abstract)\s+)*#?([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(?:async\s+)?(?:function\b|\(|[A-Za-z_$][\w$]*\s*=>)/.exec(trimmed);
+      if (match) {
         const arrow = !/\bfunction\b/.test(trimmed) && /=>/.test(trimmed);
         return { name: match[1], kind: arrow ? 'arrow' : 'function', arrow };
       }
@@ -217,36 +216,43 @@ function flowFindFunctionHeader(maskedLine, lang, depthBefore, classContext) {
   return null;
 }
 
-function flowFindContainerHeader(maskedLine, lang) {
+function flowFindContainerHeader(maskedLine, lang, path) {
   const trimmed = maskedLine.trim();
   if (!trimmed) return null;
   if (lang === 'js' || lang === 'ts') {
-    const match = /(?:^|\s)class\s+([A-Za-z_$][\w$]*)/.exec(trimmed);
-    return match ? { name: match[1] } : null;
+    const named = /(?:^|\s)class\s+(?!extends\b|implements\b)([A-Za-z_$][\w$]*)/.exec(trimmed);
+    if (named) return { name: named[1], kind: 'class' };
+    if (/(?:^|\s)class(?:\s+extends\b|\s*\{)/.test(trimmed)) {
+      const assigned = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/.exec(trimmed);
+      if (assigned) return { name: assigned[1], kind: 'class' };
+      const base = flowBaseName(path || '').replace(/\.[^.]+$/, '');
+      return { name: base || 'AnonymousClass', kind: 'class' };
+    }
+    return null;
   }
   if (lang === 'java') {
-    const match = /(?:^|\s)(?:class|interface|enum|record|object)\s+([A-Za-z_]\w*)/.exec(trimmed);
-    return match ? { name: match[1] } : null;
+    const match = /(?:^|\s)(class|interface|enum|record|object)\s+([A-Za-z_]\w*)/.exec(trimmed);
+    return match ? { name: match[2], kind: match[1] } : null;
   }
   if (lang === 'c') {
-    const match = /(?:^|\s)(?:class|struct|union|namespace)\s+([A-Za-z_]\w*)/.exec(trimmed);
-    return match ? { name: match[1] } : null;
+    const match = /(?:^|\s)(class|struct|union|namespace)\s+([A-Za-z_]\w*)/.exec(trimmed);
+    return match ? { name: match[2], kind: match[1] } : null;
   }
   if (lang === 'php') {
-    const match = /(?:^|\s)(?:class|interface|trait|enum)\s+([A-Za-z_]\w*)/.exec(trimmed);
-    return match ? { name: match[1] } : null;
+    const match = /(?:^|\s)(class|interface|trait|enum)\s+([A-Za-z_]\w*)/.exec(trimmed);
+    return match ? { name: match[2], kind: match[1] } : null;
   }
   if (lang === 'rs') {
-    const match = /(?:^|\s)(?:impl(?:\s*<[^>]*>)?\s+(?:[A-Za-z_]\w*::)*([A-Za-z_]\w*)|trait\s+([A-Za-z_]\w*))/.exec(trimmed);
-    return match ? { name: match[1] || match[2] } : null;
+    const match = /(?:^|\s)(impl(?:\s*<[^>]*>)?\s+(?:[A-Za-z_]\w*::)*([A-Za-z_]\w*)|trait\s+([A-Za-z_]\w*))/.exec(trimmed);
+    return match ? { name: match[2] || match[3], kind: match[1].startsWith('impl') ? 'impl' : 'trait' } : null;
   }
   return null;
 }
 
-function flowBuildContainers(maskedLines, scan, lang) {
+function flowBuildContainers(maskedLines, scan, lang, path) {
   const containers = [];
   for (let lineIndex = 0; lineIndex < maskedLines.length; lineIndex += 1) {
-    const header = flowFindContainerHeader(maskedLines[lineIndex], lang);
+    const header = flowFindContainerHeader(maskedLines[lineIndex], lang, path);
     if (!header) continue;
     const baseDepth = scan.before[lineIndex] || 0;
     let open = null;
@@ -273,6 +279,7 @@ function flowBuildContainers(maskedLines, scan, lang) {
     if (!open || !open.close) continue;
     containers.push({
       name: header.name,
+      kind: header.kind || 'class',
       headerLine: lineIndex + 1,
       baseDepth,
       openLine: open.line,
@@ -286,6 +293,7 @@ function flowBuildContainers(maskedLines, scan, lang) {
 function flowContainerAt(containers, lineNumber, depthBefore) {
   let found = null;
   for (const item of containers) {
+    if (item.kind === 'namespace') continue;
     if (lineNumber > item.headerLine && lineNumber <= item.closeLine && depthBefore === item.baseDepth + 1) {
       if (!found || item.baseDepth >= found.baseDepth) found = item;
     }

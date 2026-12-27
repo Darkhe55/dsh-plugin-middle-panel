@@ -138,19 +138,27 @@ function FlowEdgeLayer(props) {
     h(
       'defs',
       null,
-      h(
-        'marker',
-        {
-          id: markerId,
-          viewBox: '0 0 10 10',
-          refX: '10',
-          refY: '5',
-          markerWidth: '8',
-          markerHeight: '8',
-          orient: 'auto-start-reverse',
-          markerUnits: 'userSpaceOnUse',
-        },
-        h('path', { className: 'dshcv-flowarrow', d: 'M0,0 L10,5 L0,10 Z' }),
+      [
+        ['', 'dshcv-flowarrow'],
+        ['-soft', 'dshcv-flowarrow is-soft'],
+        ['-accent', 'dshcv-flowarrow is-accent'],
+        ['-hot', 'dshcv-flowarrow is-hot'],
+      ].map(([suffix, className]) =>
+        h(
+          'marker',
+          {
+            key: suffix || 'default',
+            id: markerId + suffix,
+            viewBox: '0 0 10 10',
+            refX: '10',
+            refY: '5',
+            markerWidth: '8',
+            markerHeight: '8',
+            orient: 'auto-start-reverse',
+            markerUnits: 'userSpaceOnUse',
+          },
+          h('path', { className, d: 'M0,0 L10,5 L0,10 Z' }),
+        ),
       ),
     ),
     h(
@@ -160,10 +168,11 @@ function FlowEdgeLayer(props) {
         const hot = focusId && (edge.from === focusId || edge.to === focusId);
         const edgeKind =
           edge.kind === 'false' ? ' is-false' : edge.kind === 'loop' ? ' is-loop' : edge.kind === 'call' ? ' is-call' : edge.kind === 'import' ? ' is-import' : '';
+        const markerSuffix = hot ? '-hot' : edge.kind === 'loop' ? '-accent' : edge.kind === 'false' || edge.kind === 'import' ? '-soft' : '';
         return h(
           'g',
           { key: edge.id, className: 'dshcv-flowedgegroup' + (hot ? ' is-hot' : '') + (edge.kind === 'loop' ? ' is-loop' : '') },
-          h('path', { className: 'dshcv-flowedge' + edgeKind, d: edge.d, markerEnd: 'url(#' + markerId + ')' }),
+          h('path', { className: 'dshcv-flowedge' + edgeKind, d: edge.d, markerEnd: 'url(#' + markerId + markerSuffix + ')' }),
           edge.label
             ? h('text', { className: 'dshcv-flowedgelabel', x: edge.labelX, y: edge.labelY, textAnchor: 'middle' }, edge.label)
             : null,
@@ -233,6 +242,51 @@ function FlowNodeView(props) {
       onKeyDown: handleKey,
     },
     children,
+  );
+}
+
+function FlowClassFrame(props) {
+  const { node, view, onToggle } = props;
+  const info = node.classInfo || {};
+  const collapsed = Boolean(info.collapsed);
+  const label = node.label || node.name || 'Class';
+  const count = info.memberCount || 0;
+  const actionLabel = collapsed ? t('展开类 {name}', { name: label }) : t('折叠类 {name}', { name: label });
+  return h(
+    'div',
+    {
+      className: 'dshcv-flowclass' + (collapsed ? ' is-collapsed' : ' is-expanded'),
+      'data-flow-node': node.id,
+      'data-kind': 'class',
+      'data-class-state': collapsed ? 'collapsed' : 'expanded',
+      style: {
+        left: view.x + node.x * view.zoom + 'px',
+        top: view.y + node.y * view.zoom + 'px',
+        width: node.w + 'px',
+        height: node.h + 'px',
+        transform: 'scale(' + view.zoom + ')',
+        transformOrigin: '0 0',
+      },
+    },
+    h(
+      'button',
+      {
+        type: 'button',
+        className: 'dshcv-flowclasshead',
+        'aria-expanded': collapsed ? 'false' : 'true',
+        'aria-label': actionLabel,
+        title: actionLabel,
+        onClick: (event) => {
+          event.stopPropagation();
+          event.preventDefault();
+          if (typeof onToggle === 'function') onToggle(node.id);
+        },
+      },
+      h('span', { className: 'dshcv-flowclasschev', 'aria-hidden': 'true' }, collapsed ? '▸' : '▾'),
+      h('span', { className: 'dshcv-flowclassbadge', 'aria-hidden': 'true' }, 'C'),
+      h('span', { className: 'dshcv-flowclasstitle', title: label }, label),
+      h('span', { className: 'dshcv-flowclasscount' }, t('{count} 个函数', { count })),
+    ),
   );
 }
 

@@ -15,6 +15,7 @@ function flowShapeRect(key, w, height, radius) {
 
 function flowNodeGlyph(kind) {
   if (kind === 'module') return 'M';
+  if (kind === 'class') return 'C';
   if (kind === 'line') return 'L';
   return 'ƒ';
 }

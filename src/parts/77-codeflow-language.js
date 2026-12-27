@@ -193,12 +193,19 @@ const FLOW_EXTRA_CALL_IGNORE = {
   sh: 'echo printf read test source'.split(' '),
 };
 const FLOW_CALL_IGNORE_CACHE = new Map();
+const FLOW_JS_CALL_IGNORE = new Set(
+  'if else for while do switch case catch finally try throw return break continue function new typeof instanceof in of void delete await yield super this'.split(' '),
+);
 
 // Header recognition runs once per source line, so keep the language-specific keyword set cached
 // instead of rebuilding it on every call.
 function flowCallIgnore(lang) {
   const cached = FLOW_CALL_IGNORE_CACHE.get(lang);
   if (cached) return cached;
+  if (lang === 'js' || lang === 'ts') {
+    FLOW_CALL_IGNORE_CACHE.set(lang, FLOW_JS_CALL_IGNORE);
+    return FLOW_JS_CALL_IGNORE;
+  }
   const set = new Set(FLOW_KEYWORDS);
   for (const word of FLOW_EXTRA_CALL_IGNORE[lang] || []) set.add(word);
   FLOW_CALL_IGNORE_CACHE.set(lang, set);
@@ -218,15 +225,21 @@ function flowCollectCalls(maskedText, lang) {
     const name = match[1];
     if (ignore.has(name)) continue;
     let dotted = false;
-    for (let i = match.index - 1; i >= 0; i -= 1) {
-      if (/\s/.test(text[i])) continue;
-      dotted = text[i] === '.';
-      break;
+    let receiver = '';
+    let cursor = match.index - 1;
+    while (cursor >= 0 && /\s/.test(text[cursor])) cursor -= 1;
+    if (cursor >= 0 && text[cursor] === '.') {
+      dotted = true;
+      cursor -= 1;
+      while (cursor >= 0 && /[\s?]/.test(text[cursor])) cursor -= 1;
+      const end = cursor;
+      while (cursor >= 0 && /[A-Za-z0-9_$]/.test(text[cursor])) cursor -= 1;
+      receiver = text.slice(cursor + 1, end + 1);
     }
-    const key = (dotted ? '.' : '') + name;
+    const key = (dotted ? (receiver || '?') + '.' : '') + name;
     if (seen.has(key)) continue;
     seen.add(key);
-    calls.push({ name, dotted });
+    calls.push({ name, dotted, receiver });
   }
   return calls;
 }

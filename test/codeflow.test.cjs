@@ -11,8 +11,8 @@ const flowSource = (pattern) =>
     .filter((name) => pattern.test(name))
     .map((name) => fs.readFileSync(path.join(partsDir, name), 'utf8'))
     .join('\n');
-const coreSource = flowSource(/codeflow-(shared|language|syntax|functions|modules|lines)\.js$/);
-const layoutSource = flowSource(/codeflow-(topology|layout|routing)\.js$/);
+const coreSource = flowSource(/codeflow-(shared|language|syntax|classes|functions|modules|lines)\.js$/);
+const layoutSource = flowSource(/codeflow-(topology|layout|routing|hierarchy)\.js$/);
 const dataSource = flowSource(/codeflow-data\.js$/);
 const viewSource = flowSource(/codeflow-(style|shapes|card|data|hooks|parts|doc)\.js$/);
 const src = readSource();
@@ -218,6 +218,89 @@ check(
   'Python 逐行同样按函数分组',
   JSON.stringify(pyMultiFlow.groups.map((group) => group.title)),
 );
+
+// —— class containers: classes are compound nodes with method subgraphs and collapse state ——
+check(jsResult.classes && jsResult.classes.length === 1 && jsResult.classes[0].name === 'Calc' && jsResult.classes[0].methodIds.length === 2, 'JS 类被识别为独立容器并绑定方法', JSON.stringify(jsResult.classes));
+check(pyResult.classes && pyResult.classes.length === 1 && pyResult.classes[0].name === 'Box' && pyResult.classes[0].methodIds.length === 2, 'Python 类被识别为独立容器并绑定方法', JSON.stringify(pyResult.classes));
+const defaultClass = api.flowAnalyzeFunctions(
+  ['export default class extends Base {', '  start() {', '    return this.helper();', '  }', '  helper() {', '    return 1;', '  }', '}'].join('\n').split('\n'),
+  'js',
+  labels,
+  'App.js',
+);
+check(defaultClass.classes.length === 1 && defaultClass.classes[0].name === 'App' && defaultClass.nodes.length === 2, 'JS 匿名默认导出类从文件名推断类名并识别方法', JSON.stringify(defaultClass.classes));
+const iifeClass = api.flowAnalyzeFunctions(
+  ['(function () {', '  class Store {', '    load(id) {', '      return this.cache[id];', '    }', '    clear() {', '      this.cache = {};', '    }', '  }', '  window.Store = Store;', '})();'].join('\n').split('\n'),
+  'js',
+  labels,
+  'demo.js',
+);
+check(iifeClass.classes.length === 1 && iifeClass.classes[0].methodIds.length === 2, 'IIFE 内部的 JS 类与方法不会被忽略', JSON.stringify(iifeClass.classes));
+const jsKeywordNames = api.flowAnalyzeFunctions(
+  ['class Log {', '  record(message) {', '    return this.format(message);', '  }', '  format(message) {', '    return message;', '  }', '}', 'function get(key) {', '  return set(key);', '}', 'function set(value) {', '  return value;', '}'].join('\n').split('\n'),
+  'js',
+  labels,
+  'log.js',
+);
+check(
+  jsKeywordNames.classes.length === 1 &&
+    jsKeywordNames.classes[0].methodIds.length === 2 &&
+    jsKeywordNames.nodes.some((node) => node.name === 'get') &&
+    jsKeywordNames.nodes.some((node) => node.name === 'set') &&
+    jsKeywordNames.edges.some((edge) => edge.from.includes('record') && edge.to.includes('format')),
+  'JS 合法方法/函数名 record、get、set 不会被调用关键字表误过滤',
+  JSON.stringify(jsKeywordNames.nodes.map((node) => node.name)),
+);
+const tsPrivate = api.flowAnalyzeFunctions(
+  ['export class Cart {', '  add(item: Item): void {', '    this.#recalc();', '  }', '  #recalc() {', '    return 1;', '  }', '}'].join('\n').split('\n'),
+  'ts',
+  labels,
+  'cart.ts',
+);
+check(tsPrivate.classes.length === 1 && tsPrivate.nodes.some((node) => node.name === 'recalc') && tsPrivate.edges.some((edge) => edge.from.includes('add') && edge.to.includes('recalc')), 'TS 私有方法与 this.#private() 调用被解析', JSON.stringify(tsPrivate.nodes.map((node) => node.name)));
+const csNamespace = api.flowAnalyzeFunctions(
+  ['namespace Shop {', '  public class Cart {', '    public void Add(Item item) {', '      Validate(item);', '    }', '    private void Validate(Item item) {', '    }', '  }', '}'].join('\n').split('\n'),
+  'c',
+  labels,
+  'Cart.cs',
+);
+check(csNamespace.classes.length === 1 && csNamespace.classes[0].name === 'Cart' && csNamespace.nodes.length === 2, '命名空间内嵌的 C# 类方法不会被深度阈值丢弃', JSON.stringify(csNamespace.classes));
+const javaDotted = api.flowAnalyzeFunctions(
+  ['public class UserService {', '  private Repo repo;', '  public User find(String id) {', '    return repo.find(id);', '  }', '}'].join('\n').split('\n'),
+  'java',
+  labels,
+  'UserService.java',
+);
+check(javaDotted.edges.length === 0, 'Java 外部对象 repo.find() 不会被误连成类内自环', JSON.stringify(javaDotted.edges));
+const hierarchySample = [
+  'class OrderService {',
+  '  constructor(repo) { this.repo = repo; }',
+  '  create(order) { return this.validate(order) && this.save(order); }',
+  '  validate(order) { return order.total > 0; }',
+  '  save(order) { return order; }',
+  '}',
+  'function run(order) {',
+  '  const service = new OrderService(null);',
+  '  return service.create(order);',
+  '}',
+].join('\n');
+const hierarchyResult = api.flowAnalyzeFunctions(hierarchySample.split('\n'), 'js', labels, 'order.js');
+const hierarchyClass = hierarchyResult.classes[0];
+check(hierarchyResult.classes.length === 1 && hierarchyClass.methodIds.length === 4 && hierarchyResult.nodes.filter((node) => node.classId === hierarchyClass.id).length === 4, '类容器持有全部方法，顶层函数留在类外');
+const hierarchyLayout = api.flowBuildLayout(hierarchyResult, labels, 'LR', { fitKey: 'order|function' });
+const classFrame = hierarchyLayout.nodes.find((node) => node.kind === 'class');
+const innerNodes = hierarchyLayout.nodes.filter((node) => node.parentClass === hierarchyClass.id);
+const innerEdges = hierarchyLayout.edges.filter((edge) => edge.id.startsWith('call:'));
+const outerEdges = hierarchyLayout.edges.filter((edge) => edge.id.startsWith('hier:'));
+check(classFrame && classFrame.classInfo.memberCount === 4 && !classFrame.classInfo.collapsed && innerNodes.length === 4, '展开的类节点包含大容器与 4 个方法节点', JSON.stringify(classFrame && classFrame.classInfo));
+check(innerNodes.every((node) => node.x >= classFrame.x && node.y >= classFrame.y && node.x + node.w <= classFrame.x + classFrame.w && node.y + node.h <= classFrame.y + classFrame.h), '类方法节点位于类大容器内部');
+check(innerEdges.some((edge) => edge.from.includes('create') && edge.to.includes('validate')) && innerEdges.some((edge) => edge.from.includes('create') && edge.to.includes('save')), '类内部显示方法调用关系', innerEdges.map((edge) => edge.from + '>' + edge.to).join(','));
+check(outerEdges.length >= 1 && outerEdges.every((edge) => edge.from === classFrame.id || edge.to === classFrame.id || hierarchyLayout.nodes.some((node) => node.id === edge.from && !node.parentClass) || hierarchyLayout.nodes.some((node) => node.id === edge.to && !node.parentClass)), '外部调用折叠到类大节点边界', outerEdges.map((edge) => edge.from + '>' + edge.to).join(','));
+const collapsedLayout = api.flowBuildLayout(hierarchyResult, labels, 'LR', { collapsed: { [hierarchyClass.id]: true }, fitKey: 'order|function' });
+const collapsedClass = collapsedLayout.nodes.find((node) => node.kind === 'class');
+check(collapsedClass && collapsedClass.classInfo.collapsed && collapsedClass.h < classFrame.h && collapsedLayout.nodes.every((node) => !node.parentClass), '收起类后隐藏内部方法并缩小大节点', JSON.stringify(collapsedClass && collapsedClass.classInfo));
+check(collapsedLayout.edges.every((edge) => edge.from !== hierarchyClass.id || edge.id.startsWith('hier:')) && collapsedLayout.edges.length < hierarchyLayout.edges.length, '收起类后移除内部关系连线');
+check(collapsedLayout.fitKey === hierarchyLayout.fitKey, '展开/收起保持同一视图适配键');
 
 // —— layout: finite coordinates, edges drawn, cycles and long chains are safe ——
 const lineLayout = api.flowLayout(lineResult.nodes, lineResult.edges, { direction: 'TB' });

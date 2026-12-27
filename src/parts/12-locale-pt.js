@@ -492,4 +492,6 @@ Object.assign(CANVAS_DICTS.pt, {
   "添加并发送": "Adicionar e enviar",
   "更新并发送": "Atualizar e enviar",
   "固定并标注": "Fixar e anotar",
+  "折叠类 {name}": "Recolher classe {name}",
+  "展开类 {name}": "Expandir classe {name}",
 });
