@@ -1,0 +1,186 @@
+// Mounts the code-flow pieces with a small React stub: this catches render-time references,
+// shape switches and annotation-card wiring without needing a browser.
+const fs = require('fs');
+const path = require('path');
+
+const file = path.join(__dirname, '..', 'client.js');
+let source = fs.readFileSync(file, 'utf8');
+const exportAnchor = 'return {\ninject:';
+if (!source.includes(exportAnchor)) {
+  console.log('FAIL 构建产物缺少工厂导出锚点');
+  process.exit(1);
+}
+source = source.replace(
+  exportAnchor,
+  'return {\nCodeFlowDoc, FlowCard, FlowCodePreview, flowShapeElement, flowNodeSubtitle, flowInitialView, flowFitView,\ninject:',
+);
+
+const noop = () => {};
+const storage = new Map();
+const React = {
+  createElement: (type, props, ...children) => ({ type, props: Object.assign({}, props || {}, children.length ? { children: children.length === 1 ? children[0] : children } : {}) }),
+  Fragment: 'Fragment',
+  useState: (init) => [typeof init === 'function' ? init() : init, noop],
+  useEffect: noop,
+  useLayoutEffect: noop,
+  useMemo: (fn) => fn(),
+  useRef: (init) => ({ current: init }),
+  useCallback: (fn) => fn,
+  useSyncExternalStore: (subscribe, snapshot) => snapshot(),
+  useDeferredValue: (value) => value,
+  Children: { toArray: () => [] },
+  Component: class {
+    constructor(props) { this.props = props || {}; this.state = {}; }
+    setState(patch) { Object.assign(this.state, typeof patch === 'function' ? patch(this.state) : patch); }
+    render() { return null; }
+  },
+};
+const windowStub = {
+  addEventListener: noop,
+  removeEventListener: noop,
+  matchMedia: () => ({ matches: false, addEventListener: noop, removeEventListener: noop }),
+  localStorage: {
+    getItem: (key) => (storage.has(key) ? storage.get(key) : null),
+    setItem: (key, value) => storage.set(key, String(value)),
+    removeItem: (key) => storage.delete(key),
+  },
+  requestAnimationFrame: (fn) => setTimeout(fn, 0),
+  cancelAnimationFrame: noop,
+  getSelection: () => null,
+  innerWidth: 1440,
+  innerHeight: 900,
+  __ModuleLoader__: { load: (spec) => { registered = spec; } },
+};
+let registered = null;
+global.window = windowStub;
+global.localStorage = windowStub.localStorage;
+global.document = {
+  addEventListener: noop,
+  removeEventListener: noop,
+  querySelector: () => null,
+  querySelectorAll: () => [],
+  activeElement: null,
+  documentElement: { style: { setProperty: noop } },
+  body: { appendChild: noop, style: {} },
+  createElement: () => ({ style: {}, appendChild: noop }),
+};
+global.location = { protocol: 'http:', origin: 'http://127.0.0.1:1296', href: 'http://127.0.0.1:1296/' };
+global.navigator = { userAgent: 'node', pdfViewerEnabled: true };
+global.requestAnimationFrame = windowStub.requestAnimationFrame;
+global.cancelAnimationFrame = noop;
+
+new Function('window', 'document', 'location', 'navigator', 'localStorage', source)(
+  windowStub, global.document, global.location, global.navigator, global.localStorage,
+);
+const exported = registered.factory((name) => (name === 'react' ? React : {}));
+
+let failures = 0;
+const check = (ok, label, detail) => {
+  console.log((ok ? 'PASS ' : 'FAIL ') + label + (ok || !detail ? '' : ' → ' + detail));
+  if (!ok) failures += 1;
+};
+
+check(typeof exported.CodeFlowDoc === 'function', 'CodeFlowDoc 被导出用于测试');
+check(typeof exported.FlowCard === 'function' && typeof exported.flowShapeElement === 'function', '流程图子组件可渲染');
+
+// A loading-state CodeFlowDoc render exercises the toolbar, labels, toolbar menus and stage shell.
+let docTree = null;
+try {
+  docTree = exported.CodeFlowDoc({
+    doc: { id: 'd1', path: 'demo/app.js', view: 'text' },
+    sessionId: 'session-1',
+    lang: 'js',
+  });
+} catch (error) {
+  check(false, 'CodeFlowDoc 首次渲染不抛错', error && error.message ? error.message : String(error));
+}
+check(Boolean(docTree && docTree.type === 'div' && docTree.props && docTree.props.className.includes('dshcv-flow')), '首次渲染得到流程图外壳');
+const buttons = [];
+const walk = (element, depth) => {
+  if (!element || typeof element !== 'object' || depth > 30) return;
+  if (element.props) {
+    if (element.props.type === 'button' && element.props.children) {
+      const text = Array.isArray(element.props.children) ? element.props.children.filter((item) => typeof item === 'string').join('') : element.props.children;
+      if (typeof text === 'string') buttons.push(text);
+    }
+    if (Array.isArray(element.props.children)) element.props.children.forEach((child) => walk(child, depth + 1));
+    else if (element.props.children && typeof element.props.children === 'object') walk(element.props.children, depth + 1);
+  }
+};
+if (docTree) walk(docTree, 0);
+check(buttons.includes('模块') && buttons.includes('函数') && buttons.includes('逐行'), '工具栏包含三档粒度', buttons.join(' | '));
+check(buttons.some((label) => label.includes('样式：')), '工具栏包含样式选择器', buttons.join(' | '));
+check(buttons.includes('−') && buttons.includes('+') && buttons.includes('适应'), '工具栏包含缩放/适应控件', buttons.join(' | '));
+
+const node = {
+  id: 'fn:10:f',
+  kind: 'function',
+  label: 'f',
+  subtitle: 'Lines 10-20',
+  path: 'demo/app.js',
+  startLine: 10,
+  endLine: 20,
+  code: 'function f(x) {\n  return x + 1;\n}\n',
+  synthetic: false,
+};
+const card = exported.FlowCard({
+  node,
+  pinned: true,
+  currentPath: 'demo/app.js',
+  sourceLines: [],
+  granularity: 'function',
+  left: 0,
+  top: 0,
+  width: 360,
+  maxHeight: 500,
+  maxCodeHeight: 200,
+  leaving: false,
+  side: 'right',
+});
+let cardClass = '';
+if (card && card.props) cardClass = String(card.props.className || '');
+check(card && cardClass.includes('dshcv-flowcard') && cardClass.includes('is-pinned'), '标注卡片可渲染并处于固定态', cardClass);
+let cardText = '';
+const collectText = (element, depth) => {
+  if (typeof element === 'string') { cardText += element; return; }
+  if (!element || typeof element !== 'object' || depth > 40) return;
+  if (element.props) {
+    if (typeof element.props.value === 'string') cardText += element.props.value;
+    if (Array.isArray(element.props.children)) element.props.children.forEach((child) => collectText(child, depth + 1));
+    else if (element.props.children !== undefined) collectText(element.props.children, depth + 1);
+  }
+};
+collectText(card, 0);
+check(cardText.includes('添加标注') || cardText.includes('更新标注'), '固定卡片提供标注操作', cardText.slice(0, 160));
+let previewCode = '';
+const collectCode = (element, depth) => {
+  if (!element || typeof element !== 'object' || depth > 40) return;
+  if (element.props && typeof element.props.code === 'string' && element.props.code.length > previewCode.length) previewCode = element.props.code;
+  if (Array.isArray(element.props && element.props.children)) element.props.children.forEach((child) => collectCode(child, depth + 1));
+  else if (element.props && element.props.children !== undefined) collectCode(element.props.children, depth + 1);
+};
+collectCode(card, 0);
+check(previewCode.includes('return x + 1;'), '固定卡片显示节点完整代码', previewCode);
+
+const decision = exported.flowShapeElement({ kind: 'decision', w: 200, h: 80, label: 'if' }, 'n1');
+const decisionShape = decision && decision.props && decision.props.children ? decision.props.children[0] : null;
+check(Boolean(decisionShape && decisionShape.type === 'polygon' && String(decisionShape.props.className).includes('dshcv-flowshape')), '判断节点使用菱形形状');
+const functionShape = exported.flowShapeElement({ kind: 'function', w: 200, h: 60, label: 'f' }, 'n2');
+check(Boolean(functionShape && functionShape.props.children.some((child) => child.type === 'line')), '函数节点使用子流程双竖线样式');
+
+const initial = exported.flowInitialView(
+  { nodes: [{ id: 'a', x: 0, y: 0, w: 160, h: 60, kind: 'function' }], width: 160, height: 60 },
+  { w: 900, h: 600 },
+  'function',
+);
+check(initial.zoom > 0 && Number.isFinite(initial.x) && Number.isFinite(initial.y), '初始视图给出有效的平移缩放');
+const fit = exported.flowFitView(
+  { nodes: [{ id: 'a', x: 0, y: 0, w: 160, h: 60, kind: 'function' }], width: 160, height: 60 },
+  { w: 900, h: 600 },
+);
+check(fit.zoom > 0 && fit.zoom <= 1.2, '适应窗口视图有效');
+
+if (failures) {
+  console.log('失败 ' + failures + ' 项');
+  process.exit(1);
+}

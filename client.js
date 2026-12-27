@@ -1594,7 +1594,9 @@ height: Math.round(h * 100),
 };
 const markWhere = (mark) =>
 mark.kind === 'text'
-? mark.lines && mark.lines[0] === mark.lines[1]
+? mark.flowLevel === 'module'
+? t('整文件')
+: mark.lines && mark.lines[0] === mark.lines[1]
 ? t('第 {line} 行', { line: mark.lines[0] })
 : t('第 {from}-{to} 行', { from: mark.lines[0], to: mark.lines[1] })
 : mark.kind === 'paragraph'
@@ -1876,6 +1878,106 @@ const CSS_BASE = [
 '.dshcv-toast-2{bottom:52px}', 
 '.dshcv-toast{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;pointer-events:none;background:var(--dsw-alias-bg-overlay);border:1px solid var(--dsw-alias-border-l1);border-radius:10px;padding:8px 12px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.16);animation:dshcv-toast-in .16s ease-out both}',
 '@keyframes dshcv-toast-in{from{opacity:0;transform:translate(-50%,4px)}to{opacity:1;transform:translate(-50%,0)}}',
+'.dshcv-flow{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;--flow-canvas:var(--dsw-alias-bg-base);--flow-grid:color-mix(in srgb,var(--dsw-alias-label-primary) 9%,transparent);--flow-grid-image:radial-gradient(circle,var(--flow-grid) 1px,transparent 1.2px);--flow-ink:var(--dsw-alias-label-primary);--flow-sub:var(--dsw-alias-label-secondary);--flow-node-bg:var(--dsw-alias-bg-layer-1);--flow-node-border:color-mix(in srgb,var(--dsw-alias-label-primary) 17%,transparent);--flow-edge:color-mix(in srgb,var(--dsw-alias-label-primary) 40%,transparent);--flow-edge-soft:color-mix(in srgb,var(--dsw-alias-label-primary) 26%,transparent);--flow-accent:var(--dsw-alias-brand-primary);--flow-function:#6f5df6;--flow-decision:#d98316;--flow-terminal:#1d9a6c;--flow-io:#2f7bd6;--flow-module:#0e8f8a;--flow-mark:#cf4b8b;--flow-mark-ink:#fff;--flow-shadow:color-mix(in srgb,var(--dsw-alias-label-primary) 16%,transparent)}',
+'.dshcv-flow[data-style="blueprint"]{--flow-canvas:#0b1f35;--flow-grid-image:linear-gradient(rgba(120,170,220,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(120,170,220,.14) 1px,transparent 1px);--flow-ink:#dcecff;--flow-sub:#8eb6d6;--flow-node-bg:rgba(13,43,72,.92);--flow-node-border:rgba(125,190,245,.45);--flow-edge:#69b7ff;--flow-edge-soft:rgba(105,183,255,.55);--flow-accent:#7ec8ff;--flow-function:#67d5ff;--flow-decision:#ffcc66;--flow-terminal:#7ef0b2;--flow-io:#7fb6ff;--flow-module:#63e1d8;--flow-mark:#ff8fbc;--flow-mark-ink:#172a3e;--flow-shadow:rgba(0,0,0,.35)}',
+'.dshcv-flow[data-style="neon"]{--flow-canvas:#080713;--flow-grid:rgba(154,129,255,.25);--flow-ink:#f0eaff;--flow-sub:#b4a7dc;--flow-node-bg:rgba(24,20,46,.94);--flow-node-border:rgba(176,141,255,.55);--flow-edge:#b58cff;--flow-edge-soft:rgba(181,140,255,.5);--flow-accent:#ff6bd6;--flow-function:#b58cff;--flow-decision:#ffcf6b;--flow-terminal:#62f2c1;--flow-io:#6bdcff;--flow-module:#ff84e6;--flow-mark:#ffd166;--flow-mark-ink:#241a32;--flow-shadow:rgba(255,92,224,.28)}',
+'.dshcv-flowtools{flex:0 0 auto;flex-wrap:wrap;row-gap:4px;gap:6px;padding:4px 10px;border-top:1px solid var(--dsw-alias-border-l1)}',
+'.dshcv-flowseg{display:inline-flex;flex:0 0 auto;overflow:hidden;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1)}',
+'.dshcv-flowsegbtn{border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11.5px;height:26px;padding:0 10px;cursor:pointer}',
+'.dshcv-flowsegbtn[aria-pressed="true"]{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent);color:var(--dsw-alias-label-primary);font-weight:600}',
+'.dshcv-flowsegbtn:focus-visible{outline:2px solid var(--dsw-alias-label-primary);outline-offset:-2px}',
+'.dshcv-flowstyle{position:relative;display:inline-flex;flex:0 0 auto}',
+'.dshcv-flowstylemenu{position:absolute;left:0;top:calc(100% + 4px);z-index:70;min-width:150px;padding:4px;border:1px solid var(--dsw-alias-border-l1);border-radius:9px;background:var(--dsw-alias-bg-layer-2);box-shadow:0 10px 28px rgba(0,0,0,.2);display:flex;flex-direction:column;gap:2px}',
+'.dshcv-flowstyleitem{display:flex;align-items:center;gap:8px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;text-align:left;padding:6px 8px;cursor:pointer}',
+'.dshcv-flowstyleitem:hover,.dshcv-flowstyleitem.is-current{background:var(--dsw-alias-bg-layer-1)}',
+'.dshcv-flowstyleitem.is-current{font-weight:600}',
+'.dshcv-flowswatch{flex:0 0 auto;width:18px;height:18px;border-radius:5px;border:1px solid color-mix(in srgb,var(--dsw-alias-label-primary) 22%,transparent)}',
+'.dshcv-flowswatch[data-style="paper"]{background:linear-gradient(135deg,#f8f2e5,#cdbb97)}',
+'.dshcv-flowswatch[data-style="blueprint"]{background:linear-gradient(135deg,#0b1f35,#1f5077)}',
+'.dshcv-flowswatch[data-style="neon"]{background:linear-gradient(135deg,#150d2c,#ff4fd8 55%,#58e6ff)}',
+'.dshcv-flowzoom{min-width:38px;text-align:center;font-size:11px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}',
+'.dshcv-flowstage{position:relative;flex:1 1 auto;min-height:220px;min-width:0;overflow:hidden;isolation:isolate;cursor:grab;touch-action:none;user-select:none;color:var(--flow-ink);background:var(--flow-canvas)}',
+'.dshcv-flowstage:active{cursor:grabbing}',
+'.dshcv-flowgrid{position:absolute;inset:0;z-index:0;pointer-events:none;background-image:var(--flow-grid-image)}',
+'.dshcv-flowedges{position:absolute;inset:0;z-index:1;overflow:visible;display:block;pointer-events:none}',
+'.dshcv-flowedgegroup{pointer-events:none}',
+'.dshcv-flowedge{fill:none;stroke:var(--flow-edge);stroke-width:1.55;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.92}',
+'.dshcv-flowedge.is-false{stroke-dasharray:4 4;stroke:var(--flow-edge-soft)}',
+'.dshcv-flowedge.is-loop{stroke-dasharray:7 4;stroke:var(--flow-accent);opacity:.7}',
+'.dshcv-flowedge.is-call{stroke:var(--flow-edge)}',
+'.dshcv-flowedge.is-import{stroke-dasharray:2 4;stroke:var(--flow-edge-soft)}',
+'.dshcv-flowedgegroup.is-hot .dshcv-flowedge{stroke:var(--flow-accent);stroke-width:2.2;opacity:1}',
+'.dshcv-flowarrow{fill:var(--flow-edge)}',
+'.dshcv-flowedgelabel{font:600 10.5px/1.2 ui-sans-serif,system-ui,sans-serif;fill:var(--flow-sub);paint-order:stroke;stroke:var(--flow-canvas);stroke-width:4px;stroke-linejoin:round;user-select:none}',
+'.dshcv-flow[data-style="blueprint"] .dshcv-flowgrid{background-image:linear-gradient(rgba(120,170,220,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(120,170,220,.14) 1px,transparent 1px)}',
+'.dshcv-flow[data-style="blueprint"] .dshcv-flownodeshape{filter:drop-shadow(0 3px 0 rgba(0,0,0,.22))}',
+'.dshcv-flow[data-style="neon"] .dshcv-flowedge{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--flow-edge) 65%,transparent))}',
+'.dshcv-flow[data-style="neon"] .dshcv-flowedge.is-call{stroke-dasharray:8 5;animation:dshcv-flowdash 1.4s linear infinite}',
+'.dshcv-flow[data-style="neon"] .dshcv-flownode .dshcv-flowshape{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--node-accent) 30%,transparent))}',
+'.dshcv-flownode{position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;box-sizing:border-box;color:var(--flow-ink);cursor:pointer;outline:none;pointer-events:auto;--node-accent:var(--flow-accent)}',
+'.dshcv-flownode.kind-function,.dshcv-flownode.kind-method,.dshcv-flownode.kind-constructor,.dshcv-flownode.kind-arrow,.dshcv-flownode.kind-subroutine,.dshcv-flownode.kind-top{--node-accent:var(--flow-function)}',
+'.dshcv-flownode.kind-module{--node-accent:var(--flow-module)}',
+'.dshcv-flownode.kind-decision{--node-accent:var(--flow-decision)}',
+'.dshcv-flownode.kind-terminal,.dshcv-flownode.kind-start,.dshcv-flownode.kind-end{--node-accent:var(--flow-terminal)}',
+'.dshcv-flownode.kind-io{--node-accent:var(--flow-io)}',
+'.dshcv-flownode.kind-merge,.dshcv-flownode.kind-jump,.dshcv-flownode.kind-comment,.dshcv-flownode.kind-connector{--node-accent:var(--flow-sub)}',
+'.dshcv-flownode.is-synthetic{pointer-events:none;cursor:default}',
+'.dshcv-flownode.is-active{z-index:3}',
+'.dshcv-flownode.is-hovered,.dshcv-flownode.is-pinned{z-index:5}',
+'.dshcv-flownode.is-mark-hot{z-index:4}',
+'.dshcv-flownodeshape{position:absolute;inset:0;overflow:visible;z-index:0;pointer-events:none}',
+'.dshcv-flowshape{fill:color-mix(in srgb,var(--node-accent) 7%,var(--flow-node-bg));stroke:color-mix(in srgb,var(--node-accent) 55%,var(--flow-node-border));stroke-width:1.55px;filter:drop-shadow(0 4px 11px var(--flow-shadow));transition:stroke .16s ease,stroke-width .16s ease,filter .16s ease,fill .16s ease}',
+'.kind-comment .dshcv-flowshape{fill:transparent;stroke-dasharray:5 4}',
+'.dshcv-flowruleshape{fill:none;stroke:color-mix(in srgb,var(--node-accent) 55%,var(--flow-node-border));stroke-width:1.1px;opacity:.55}',
+'.dshcv-flowtabshape{fill:color-mix(in srgb,var(--node-accent) 22%,var(--flow-node-bg));stroke:color-mix(in srgb,var(--node-accent) 55%,var(--flow-node-border));stroke-width:1px}',
+'.dshcv-flownode.is-hovered .dshcv-flowshape,.dshcv-flownode.is-pinned .dshcv-flowshape,.dshcv-flownode:focus-visible .dshcv-flowshape{stroke:var(--node-accent);stroke-width:2.25px;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--node-accent) 46%,transparent))}',
+'.dshcv-flownode.is-mark-hot .dshcv-flowshape{stroke:var(--flow-mark);stroke-width:2.3px;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--flow-mark) 38%,transparent))}',
+'.dshcv-flow[data-style="neon"] .dshcv-flownode.is-hovered .dshcv-flowshape,.dshcv-flow[data-style="neon"] .dshcv-flownode.is-pinned .dshcv-flowshape{stroke:var(--node-accent)}',
+'.dshcv-flowtextwrap{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 22px;box-sizing:border-box;pointer-events:none;text-align:center}',
+'.dshcv-flownode.kind-decision .dshcv-flowtextwrap{padding:0 16%}',
+'.dshcv-flow[data-granularity="line"] .dshcv-flownode .dshcv-flowtextwrap{justify-content:flex-start;text-align:left;padding-left:28px;padding-right:14px}',
+'.dshcv-flow[data-granularity="line"] .dshcv-flownode.kind-decision .dshcv-flowtextwrap{justify-content:center;text-align:center;padding:0 15%}',
+'.dshcv-flowlabel{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12px/1.25 ui-sans-serif,system-ui,sans-serif;letter-spacing:.003em}',
+'.dshcv-flow[data-granularity="line"] .dshcv-flowlabel{font:500 11px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace}',
+'.dshcv-flow[data-granularity="module"] .dshcv-flowlabel{font-weight:650}',
+'.dshcv-flowsub{position:absolute;left:0;right:0;bottom:6px;z-index:1;padding:0 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:9.5px;color:var(--flow-sub);pointer-events:none;opacity:.9}',
+'.dshcv-flow[data-granularity="line"] .dshcv-flowsub{display:none}',
+'.dshcv-flowlinenum{position:absolute;left:7px;top:6px;z-index:2;font:9px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--flow-sub);opacity:.8;pointer-events:none}',
+'.dshcv-flowbadges{position:absolute;top:-7px;right:-6px;z-index:3;display:flex;gap:2px;pointer-events:none}',
+'.dshcv-flowbadge{min-width:16px;height:16px;line-height:16px;padding:0 4px;border-radius:8px;background:var(--flow-mark);color:var(--flow-mark-ink);font:700 9.5px/16px ui-sans-serif,system-ui,sans-serif;text-align:center;box-shadow:0 2px 6px color-mix(in srgb,var(--flow-mark) 45%,transparent)}',
+'.dshcv-flowcard{position:absolute;z-index:20;display:flex;flex-direction:column;box-sizing:border-box;padding:11px 12px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:14px;background:color-mix(in srgb,var(--dsw-alias-bg-overlay) 92%,var(--dsw-alias-bg-base));color:var(--dsw-alias-label-primary);box-shadow:0 18px 48px rgba(0,0,0,.24),0 2px 8px rgba(0,0,0,.12);pointer-events:none;overflow:hidden;user-select:text;animation:dshcv-flowcard-in .18s cubic-bezier(.2,.8,.2,1) both}',
+'.dshcv-flowcard.is-left{transform-origin:100% 0}',
+'.dshcv-flowcard.is-pinned{pointer-events:auto}',
+'.dshcv-flowcard.is-leaving{animation:dshcv-flowcard-out .18s ease-in both}',
+'.dshcv-flowcardhead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex:0 0 auto}',
+'.dshcv-flowcardtitlewrap{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}',
+'.dshcv-flowcardkind{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:19px;height:19px;border-radius:6px;background:color-mix(in srgb,var(--flow-accent) 13%,transparent);color:var(--dsw-alias-label-primary);font:700 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace}',
+'.dshcv-flowcardtitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:650;line-height:1.35}',
+'.dshcv-flowcardmeta{display:flex;align-items:center;gap:4px;flex-wrap:wrap;flex:0 0 auto;margin:3px 0 8px;overflow:hidden;color:var(--dsw-alias-label-secondary);font-size:10.5px;line-height:1.3}',
+'.dshcv-flowcardpath{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}',
+'.dshcv-flowcardtags{display:inline-flex;gap:4px;margin-left:6px}',
+'.dshcv-flowtag{color:var(--dsw-alias-brand-primary);font-weight:650;font-size:10.5px}',
+'.dshcv-flowcodewrap{flex:1 1 auto;min-height:0;overflow:auto;margin-bottom:8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1)}',
+'.dshcv-flowcode{padding:6px 0;font:11px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dsw-alias-label-primary)}',
+'.dshcv-flowline{display:flex;gap:10px;padding:0 10px;white-space:pre}',
+'.dshcv-flownumcol{flex:0 0 auto;min-width:34px;text-align:right;opacity:.65;color:var(--dsw-alias-label-secondary);user-select:none}',
+'.dshcv-flowtextcol{white-space:pre}',
+'.dshcv-flowcodeplain{margin:0;padding:10px;min-height:0;overflow:auto;white-space:pre;font:11px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dsw-alias-label-primary)}',
+'.dshcv-flowannot{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}',
+'.dshcv-flowcardnote{width:100%;box-sizing:border-box;min-height:52px;max-height:150px;resize:vertical;padding:6px 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:1.45}',
+'.dshcv-flowcardnote:focus{outline:none;border-color:var(--dsw-alias-brand-primary)}',
+'.dshcv-flowcardactions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+'.dshcv-flowcardhint{flex:0 0 auto;padding-top:2px;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:1.4}',
+'.dshcv-flowstate{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:color-mix(in srgb,var(--flow-canvas) 78%,transparent);color:var(--flow-ink);font-size:12px;line-height:1.6}',
+'.dshcv-flowstate.is-error{color:var(--flow-ink)}',
+'.dshcv-flowspinner{width:20px;height:20px;border:2px solid color-mix(in srgb,var(--flow-accent) 24%,transparent);border-top-color:var(--flow-accent);border-radius:50%;animation:dshcv-flowspin .9s linear infinite}',
+'.dshcv-flowfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:0 0 auto;min-width:0;padding:5px 10px;border-top:1px solid var(--dsw-alias-border-l1);background:var(--dshcv-bg,var(--dsw-alias-bg-base));color:var(--dsw-alias-label-secondary);font-size:11px;line-height:1.4;white-space:nowrap;overflow:hidden}',
+'.dshcv-flowfoot span{overflow:hidden;text-overflow:ellipsis}',
+'@keyframes dshcv-flowcard-in{from{opacity:0;transform:translateY(5px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}',
+'@keyframes dshcv-flowcard-out{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(3px) scale(.95)}}',
+'@keyframes dshcv-flowspin{to{transform:rotate(360deg)}}',
+'@keyframes dshcv-flowdash{to{stroke-dashoffset:-26}}',
+'@media (prefers-reduced-motion: reduce){.dshcv-flowcard,.dshcv-flowspinner,.dshcv-flowedge,.dshcv-flowshape{animation:none!important;transition:none!important}}',
 '@media (prefers-reduced-motion: reduce){.dshcv-btn,.dshcv-chip,.dshcv-note{transition:none}}',
 ].join('\n');
 const CSS_PANEL = [
@@ -2283,7 +2385,8 @@ setState({ path: target === '.' ? '' : target, status: 'loading', entries: [], e
 try {
 const files = workspaceFiles();
 if (!files || typeof files.list !== 'function') throw new Error('workspaceFiles.list unavailable');
-const result = unwrap(await files.list(sessionId, target, new AbortController().signal)) || {};
+const root = await workspaceRoot(sessionId);
+const result = unwrap(await files.list(sessionId, workspaceLocation(root, target))) || {};
 const entries = (result.entries || [])
 .map((entry) => ({
 name: String(entry.name || entry.path || ''),
@@ -2291,7 +2394,12 @@ dir: entry.type === 'directory' || entry.kind === 'directory' || entry.isDirecto
 }))
 .filter((entry) => entry.name);
 entries.sort((left, right) => (left.dir === right.dir ? left.name.localeCompare(right.name) : left.dir ? -1 : 1));
-const reported = String(result.path || target);
+let reported = String(result.path || target);
+if (isAbsolutePath(reported) && root) {
+const prefix = String(root).replace(/\/+$/, '') + '/';
+if (reported === root || reported === String(root).replace(/\/+$/, '')) reported = '';
+else if (reported.startsWith(prefix)) reported = reported.slice(prefix.length);
+}
 const resolved = reported === '.' ? '' : reported;
 setState({ path: resolved, status: 'ready', entries, error: '' });
 if (pickerRemember()) writePickerPath(sessionId, resolved);
@@ -2998,6 +3106,15 @@ localStorage.setItem('dsh.canvas.fontsize', String(value));
 };
 const isMarkdown = doc.view === 'markdown';
 const codeLang = doc.view === 'text' ? codeLangOf(doc.path) : '';
+const flowLang = doc.view === 'text' ? flowLangOf(doc.path) : '';
+const [flowMode, setFlowMode] = React.useState(() => {
+if (!flowLang) return false;
+try {
+return localStorage.getItem('dsh.canvas.codeview.' + pathKey(doc.path)) === 'flow';
+} catch {
+return false;
+}
+});
 const [rendered, setRendered] = React.useState(isMarkdown);
 const scrollRef = React.useRef(null);
 const editorRef = React.useRef(null);
@@ -3350,6 +3467,15 @@ setDiffState(null);
 setSnapshots([]);
 setMessage('');
 };
+const switchFlowMode = (next) => {
+if (editing) cancelEdit();
+if (next) setPicked(null);
+setFlowMode(next);
+try {
+localStorage.setItem('dsh.canvas.codeview.' + pathKey(doc.path), next ? 'flow' : 'code');
+} catch {
+}
+};
 const save = async (force) => {
 if (!state.absolutePath) {
 setMessage(t('未取得文件绝对路径，无法保存'));
@@ -3450,6 +3576,18 @@ return h('div', { className: 'dshcv-empty' }, h('div', null, state.status === 'l
 const toolbar = h(
 'div',
 { className: 'dshcv-tools' },
+flowLang
+? h(
+'button',
+{
+type: 'button',
+className: 'dshcv-btn',
+'aria-pressed': flowMode ? 'true' : 'false',
+onClick: () => switchFlowMode(!flowMode),
+},
+flowMode ? t('源代码') : t('流程图'),
+)
+: null,
 h(
 'button',
 {
@@ -3607,6 +3745,14 @@ onClick: commit,
 t('标记 {range}', { range: picked.startLine === picked.endLine ? t('第 {line} 行', { line: picked.startLine }) : t('第 {from}-{to} 行', { from: picked.startLine, to: picked.endLine }) }),
 )
 : null;
+if (flowMode && flowLang) {
+return h(CodeFlowDoc, {
+doc,
+sessionId,
+lang: flowLang,
+onBackToSource: () => switchFlowMode(false),
+});
+}
 if (diffState) {
 return h(
 React.Fragment,
@@ -4091,13 +4237,53 @@ return result.value;
 return result;
 };
 const workspaceFiles = () => {
-const files = ctxRef && ctxRef.get('remote.workspaceFiles');
+const files = ctxRef && ctxRef.get('remote:workspaceFiles');
 return files && typeof files.read === 'function' ? files : null;
+};
+const workspaceRoots = new Map();
+const workspaceRoot = async (sessionId, signal) => {
+if (!sessionId) throw new Error('session is required to locate the workspace');
+const cached = workspaceRoots.get(sessionId);
+if (cached && Date.now() - cached.at < 4000) return cached.root;
+const query = new URLSearchParams({ sessionId }).toString();
+const response = await fetch('/dsh-canvas/root?' + query, { signal });
+if (!response.ok) throw new Error('workspace root unavailable (HTTP ' + response.status + ')');
+const body = await response.json();
+if (!body || !body.root) throw new Error('workspace root unavailable');
+let root = String(body.root).replace(/\\/g, '/').replace(/\/{2,}/g, '/');
+if (root.length > 3) root = root.replace(/\/+$/, '');
+workspaceRoots.set(sessionId, { root, at: Date.now() });
+return root;
+};
+const workspaceLocation = (root, path) => {
+const value = normalizePath(path);
+if (!value || value === '.') return { path: root };
+if (isAbsolutePath(value)) return { path: value };
+return { path: String(root).replace(/\/+$/, '') + '/' + value };
+};
+const bytesOf = (value) => {
+let data = value;
+if (data && typeof data === 'object' && !(data instanceof Uint8Array) && 'data' in data) data = data.data;
+if (data instanceof Uint8Array) return data;
+if (data instanceof ArrayBuffer) return new Uint8Array(data);
+if (Array.isArray(data)) return Uint8Array.from(data);
+if (typeof data === 'string') {
+try {
+const binary = atob(data);
+const out = new Uint8Array(binary.length);
+for (let index = 0; index < binary.length; index += 1) out[index] = binary.charCodeAt(index);
+return out;
+} catch {
+return null;
+}
+}
+return data;
 };
 const readTextPages = async (sessionId, path, signal, maxPages) => {
 const files = workspaceFiles();
 if (!files) throw new Error('workspaceFiles.read unavailable');
 await assertFits(sessionId, path, fileKind(path), signal);
+const location = workspaceLocation(await workspaceRoot(sessionId, signal), path);
 let text = '';
 let offset = 1;
 let absolutePath = '';
@@ -4105,9 +4291,9 @@ let version;
 let truncated = false;
 const budget = Math.max(1, Number(maxPages) || 12);
 for (let page = 0; page < budget; page += 1) {
-const result = unwrap(await files.read(sessionId, path, { offset }, signal));
+const result = unwrap(await files.read(sessionId, location, { offset }, signal));
 if (page === 0 && result) {
-absolutePath = String(result.absolutePath || '');
+absolutePath = String(result.absolutePath || location.path || '');
 version = result.version;
 }
 text += (text ? '\n' : '') + String(result && result.text ? result.text : '');
@@ -4121,8 +4307,9 @@ const readBytesFile = async (sessionId, path, signal) => {
 const files = workspaceFiles();
 if (!files || typeof files.readBytes !== 'function') throw new Error('workspaceFiles.readBytes unavailable');
 await assertFits(sessionId, path, fileKind(path), signal);
-const result = unwrap(await files.readBytes(sessionId, path, {}, signal));
-return result && result.data;
+const location = workspaceLocation(await workspaceRoot(sessionId, signal), path);
+const result = unwrap(await files.readBytes(sessionId, location, {}, signal));
+return bytesOf(result);
 };
 const mimeOf = (path) => {
 const ext = (/\.([a-z0-9]+)$/i.exec(String(path || '')) || [, ''])[1].toLowerCase();
@@ -5594,6 +5781,42 @@ Object.assign(CANVAS_DICTS.en, {
 "对话加载中…": "Loading the conversation…",
 "开": "On",
 "关": "Off",
+"整文件": "Whole file",
+"源代码": "Source",
+"流程图": "Flowchart",
+"已更新标注": "Annotation updated",
+"未能添加标注": "Could not add the annotation",
+"写下对这段代码的修改意见": "Write a comment on this code",
+"更新标注": "Update annotation",
+"添加标注": "Add annotation",
+"点击节点可固定并添加标注": "Click a node to pin it and add an annotation",
+"顶层代码": "Top-level code",
+"开始": "Start",
+"结束": "End",
+"是": "Yes",
+"否": "No",
+"循环": "Loop",
+"{count} 个函数": "{count} functions",
+"纸墨": "Paper & ink",
+"蓝图": "Blueprint",
+"霓虹": "Neon",
+"流程图节点：{label}": "Flowchart node: {label}",
+"无法生成流程图：{error}": "Could not generate the flowchart: {error}",
+"正在读取代码…": "Reading code…",
+"正在读取模块文件… {loaded}/{total}": "Reading module files… {loaded}/{total}",
+"正在生成流程图…": "Generating the flowchart…",
+"正在读取代码… {lines} 行": "Reading code… {lines} lines",
+"这一级没有可显示的代码行。": "No code lines to show at this level.",
+"流程粒度": "Flowchart granularity",
+"模块": "Module",
+"函数": "Function",
+"逐行": "Line by line",
+"切换粒度": "Change granularity",
+"选择流程图样式": "Choose a flowchart style",
+"样式": "Style",
+"{nodes} 个节点 · {edges} 条连线": "{nodes} nodes · {edges} edges",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Drag to pan · Ctrl+wheel to zoom · hover 0.8 s to show code · click a node to pin it and annotate",
+"已读取 {lines} 行": "{lines} lines read",
 });
 Object.assign(CANVAS_DICTS.ja, {
 "中": "中央",
@@ -6049,6 +6272,42 @@ Object.assign(CANVAS_DICTS.ja, {
 "对话加载中…": "会話を読み込み中…",
 "开": "オン",
 "关": "オフ",
+"整文件": "ファイル全体",
+"源代码": "ソースコード",
+"流程图": "フローチャート",
+"已更新标注": "注釈を更新しました",
+"未能添加标注": "注釈を追加できませんでした",
+"写下对这段代码的修改意见": "このコードへの修正意見を書いてください",
+"更新标注": "注釈を更新",
+"添加标注": "注釈を追加",
+"点击节点可固定并添加标注": "ノードをクリックすると固定して注釈を追加できます",
+"顶层代码": "トップレベルコード",
+"开始": "開始",
+"结束": "終了",
+"是": "はい",
+"否": "いいえ",
+"循环": "ループ",
+"{count} 个函数": "{count} 個の関数",
+"纸墨": "紙とインク",
+"蓝图": "設計図",
+"霓虹": "ネオン",
+"流程图节点：{label}": "フローチャートのノード：{label}",
+"无法生成流程图：{error}": "フローチャートを生成できません：{error}",
+"正在读取代码…": "コードを読み込み中…",
+"正在读取模块文件… {loaded}/{total}": "モジュールファイルを読み込み中… {loaded}/{total}",
+"正在生成流程图…": "フローチャートを生成中…",
+"正在读取代码… {lines} 行": "コードを読み込み中… {lines} 行",
+"这一级没有可显示的代码行。": "このレベルに表示できるコード行はありません。",
+"流程粒度": "フローチャートの粒度",
+"模块": "モジュール",
+"函数": "関数",
+"逐行": "行単位",
+"切换粒度": "粒度を切り替え",
+"选择流程图样式": "フローチャートのスタイルを選択",
+"样式": "スタイル",
+"{nodes} 个节点 · {edges} 条连线": "{nodes} 個のノード · {edges} 本の線",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "ドラッグで移動 · Ctrl+ホイールでズーム · 0.8 秒ホバーでコードを表示 · ノードをクリックで固定して注釈",
+"已读取 {lines} 行": "{lines} 行を読み込み済み",
 });
 Object.assign(CANVAS_DICTS.es, {
 "中": "Centro",
@@ -6504,6 +6763,42 @@ Object.assign(CANVAS_DICTS.es, {
 "对话加载中…": "Cargando la conversación…",
 "开": "Activado",
 "关": "Desactivado",
+"整文件": "Archivo completo",
+"源代码": "Código fuente",
+"流程图": "Diagrama de flujo",
+"已更新标注": "Anotación actualizada",
+"未能添加标注": "No se pudo añadir la anotación",
+"写下对这段代码的修改意见": "Escribe una opinión sobre este código",
+"更新标注": "Actualizar anotación",
+"添加标注": "Añadir anotación",
+"点击节点可固定并添加标注": "Haz clic en un nodo para fijarlo y añadir una anotación",
+"顶层代码": "Código de nivel superior",
+"开始": "Inicio",
+"结束": "Fin",
+"是": "Sí",
+"否": "No",
+"循环": "Bucle",
+"{count} 个函数": "{count} funciones",
+"纸墨": "Papel y tinta",
+"蓝图": "Plano técnico",
+"霓虹": "Neón",
+"流程图节点：{label}": "Nodo del diagrama: {label}",
+"无法生成流程图：{error}": "No se pudo generar el diagrama de flujo: {error}",
+"正在读取代码…": "Leyendo código…",
+"正在读取模块文件… {loaded}/{total}": "Leyendo archivos del módulo… {loaded}/{total}",
+"正在生成流程图…": "Generando el diagrama de flujo…",
+"正在读取代码… {lines} 行": "Leyendo código… {lines} líneas",
+"这一级没有可显示的代码行。": "No hay líneas de código que mostrar en este nivel.",
+"流程粒度": "Granularidad del diagrama",
+"模块": "Módulo",
+"函数": "Función",
+"逐行": "Línea por línea",
+"切换粒度": "Cambiar granularidad",
+"选择流程图样式": "Elegir el estilo del diagrama",
+"样式": "Estilo",
+"{nodes} 个节点 · {edges} 条连线": "{nodes} nodos · {edges} conexiones",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Arrastra para desplazar · Ctrl+rueda para zoom · pasa el cursor 0,8 s para ver el código · haz clic en un nodo para fijarlo y anotarlo",
+"已读取 {lines} 行": "{lines} líneas leídas",
 });
 Object.assign(CANVAS_DICTS.fr, {
 "中": "Centre",
@@ -6959,6 +7254,42 @@ Object.assign(CANVAS_DICTS.fr, {
 "对话加载中…": "Chargement de la conversation…",
 "开": "Activé",
 "关": "Désactivé",
+"整文件": "Fichier entier",
+"源代码": "Code source",
+"流程图": "Organigramme",
+"已更新标注": "Annotation mise à jour",
+"未能添加标注": "Impossible d'ajouter l'annotation",
+"写下对这段代码的修改意见": "Écrivez un commentaire sur ce code",
+"更新标注": "Mettre à jour l'annotation",
+"添加标注": "Ajouter une annotation",
+"点击节点可固定并添加标注": "Cliquez sur un nœud pour l'épingler et ajouter une annotation",
+"顶层代码": "Code de premier niveau",
+"开始": "Début",
+"结束": "Fin",
+"是": "Oui",
+"否": "Non",
+"循环": "Boucle",
+"{count} 个函数": "{count} fonctions",
+"纸墨": "Papier et encre",
+"蓝图": "Plan technique",
+"霓虹": "Néon",
+"流程图节点：{label}": "Nœud de l'organigramme : {label}",
+"无法生成流程图：{error}": "Impossible de générer l'organigramme : {error}",
+"正在读取代码…": "Lecture du code…",
+"正在读取模块文件… {loaded}/{total}": "Lecture des fichiers du module… {loaded}/{total}",
+"正在生成流程图…": "Génération de l'organigramme…",
+"正在读取代码… {lines} 行": "Lecture du code… {lines} lignes",
+"这一级没有可显示的代码行。": "Aucune ligne de code à afficher à ce niveau.",
+"流程粒度": "Granularité de l'organigramme",
+"模块": "Module",
+"函数": "Fonction",
+"逐行": "Ligne par ligne",
+"切换粒度": "Changer la granularité",
+"选择流程图样式": "Choisir le style de l'organigramme",
+"样式": "Style",
+"{nodes} 个节点 · {edges} 条连线": "{nodes} nœuds · {edges} liaisons",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Faites glisser pour déplacer · Ctrl+molette pour zoomer · survolez 0,8 s pour voir le code · cliquez sur un nœud pour l'épingler et l'annoter",
+"已读取 {lines} 行": "{lines} lignes lues",
 });
 Object.assign(CANVAS_DICTS.de, {
 "中": "Mitte",
@@ -7414,6 +7745,42 @@ Object.assign(CANVAS_DICTS.de, {
 "对话加载中…": "Unterhaltung wird geladen…",
 "开": "An",
 "关": "Aus",
+"整文件": "Ganze Datei",
+"源代码": "Quellcode",
+"流程图": "Flussdiagramm",
+"已更新标注": "Anmerkung aktualisiert",
+"未能添加标注": "Anmerkung konnte nicht hinzugefügt werden",
+"写下对这段代码的修改意见": "Schreibe eine Anmerkung zu diesem Code",
+"更新标注": "Anmerkung aktualisieren",
+"添加标注": "Anmerkung hinzufügen",
+"点击节点可固定并添加标注": "Klicke auf einen Knoten, um ihn zu fixieren und eine Anmerkung hinzuzufügen",
+"顶层代码": "Code auf oberster Ebene",
+"开始": "Start",
+"结束": "Ende",
+"是": "Ja",
+"否": "Nein",
+"循环": "Schleife",
+"{count} 个函数": "{count} Funktionen",
+"纸墨": "Papier und Tinte",
+"蓝图": "Bauplan",
+"霓虹": "Neon",
+"流程图节点：{label}": "Flussdiagramm-Knoten: {label}",
+"无法生成流程图：{error}": "Flussdiagramm konnte nicht erstellt werden: {error}",
+"正在读取代码…": "Code wird gelesen…",
+"正在读取模块文件… {loaded}/{total}": "Moduldateien werden gelesen… {loaded}/{total}",
+"正在生成流程图…": "Flussdiagramm wird erstellt…",
+"正在读取代码… {lines} 行": "Code wird gelesen… {lines} Zeilen",
+"这一级没有可显示的代码行。": "Auf dieser Ebene gibt es keine anzuzeigenden Codezeilen.",
+"流程粒度": "Granularität des Flussdiagramms",
+"模块": "Modul",
+"函数": "Funktion",
+"逐行": "Zeile für Zeile",
+"切换粒度": "Granularität ändern",
+"选择流程图样式": "Stil des Flussdiagramms wählen",
+"样式": "Stil",
+"{nodes} 个节点 · {edges} 条连线": "{nodes} Knoten · {edges} Verbindungen",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Ziehen zum Verschieben · Strg+Mausrad zum Zoomen · 0,8 s verweilen für Code · Knoten anklicken zum Fixieren und Anmerken",
+"已读取 {lines} 行": "{lines} Zeilen gelesen",
 });
 Object.assign(CANVAS_DICTS.ru, {
 "中": "Центр",
@@ -7869,6 +8236,42 @@ Object.assign(CANVAS_DICTS.ru, {
 "对话加载中…": "Загрузка беседы…",
 "开": "Вкл.",
 "关": "Выкл.",
+"整文件": "Весь файл",
+"源代码": "Исходный код",
+"流程图": "Блок-схема",
+"已更新标注": "Аннотация обновлена",
+"未能添加标注": "Не удалось добавить аннотацию",
+"写下对这段代码的修改意见": "Напишите замечание к этому коду",
+"更新标注": "Обновить аннотацию",
+"添加标注": "Добавить аннотацию",
+"点击节点可固定并添加标注": "Нажмите на узел, чтобы закрепить его и добавить аннотацию",
+"顶层代码": "Код верхнего уровня",
+"开始": "Начало",
+"结束": "Конец",
+"是": "Да",
+"否": "Нет",
+"循环": "Цикл",
+"{count} 个函数": "Функций: {count}",
+"纸墨": "Бумага и тушь",
+"蓝图": "Чертеж",
+"霓虹": "Неон",
+"流程图节点：{label}": "Узел блок-схемы: {label}",
+"无法生成流程图：{error}": "Не удалось построить блок-схему: {error}",
+"正在读取代码…": "Чтение кода…",
+"正在读取模块文件… {loaded}/{total}": "Чтение файлов модуля… {loaded}/{total}",
+"正在生成流程图…": "Построение блок-схемы…",
+"正在读取代码… {lines} 行": "Чтение кода… строк: {lines}",
+"这一级没有可显示的代码行。": "На этом уровне нет строк кода для отображения.",
+"流程粒度": "Детализация блок-схемы",
+"模块": "Модуль",
+"函数": "Функция",
+"逐行": "Построчно",
+"切换粒度": "Сменить детализацию",
+"选择流程图样式": "Выберите стиль блок-схемы",
+"样式": "Стиль",
+"{nodes} 个节点 · {edges} 条连线": "Узлов: {nodes} · связей: {edges}",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Перетаскивайте для перемещения · Ctrl+колесо для масштаба · наведите на 0,8 с, чтобы увидеть код · нажмите на узел, чтобы закрепить и добавить аннотацию",
+"已读取 {lines} 行": "Прочитано строк: {lines}",
 });
 Object.assign(CANVAS_DICTS.pt, {
 "中": "Centro",
@@ -8324,6 +8727,42 @@ Object.assign(CANVAS_DICTS.pt, {
 "对话加载中…": "Carregando a conversa…",
 "开": "Ligado",
 "关": "Desligado",
+"整文件": "Arquivo inteiro",
+"源代码": "Código-fonte",
+"流程图": "Fluxograma",
+"已更新标注": "Anotação atualizada",
+"未能添加标注": "Não foi possível adicionar a anotação",
+"写下对这段代码的修改意见": "Escreva um comentário sobre este código",
+"更新标注": "Atualizar anotação",
+"添加标注": "Adicionar anotação",
+"点击节点可固定并添加标注": "Clique em um nó para fixá-lo e adicionar uma anotação",
+"顶层代码": "Código de nível superior",
+"开始": "Início",
+"结束": "Fim",
+"是": "Sim",
+"否": "Não",
+"循环": "Laço",
+"{count} 个函数": "{count} funções",
+"纸墨": "Papel e tinta",
+"蓝图": "Planta",
+"霓虹": "Neon",
+"流程图节点：{label}": "Nó do fluxograma: {label}",
+"无法生成流程图：{error}": "Não foi possível gerar o fluxograma: {error}",
+"正在读取代码…": "Lendo o código…",
+"正在读取模块文件… {loaded}/{total}": "Lendo arquivos do módulo… {loaded}/{total}",
+"正在生成流程图…": "Gerando o fluxograma…",
+"正在读取代码… {lines} 行": "Lendo o código… {lines} linhas",
+"这一级没有可显示的代码行。": "Não há linhas de código para mostrar neste nível.",
+"流程粒度": "Granularidade do fluxograma",
+"模块": "Módulo",
+"函数": "Função",
+"逐行": "Linha por linha",
+"切换粒度": "Mudar granularidade",
+"选择流程图样式": "Escolher o estilo do fluxograma",
+"样式": "Estilo",
+"{nodes} 个节点 · {edges} 条连线": "{nodes} nós · {edges} ligações",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Arraste para mover · Ctrl+roda para zoom · passe o mouse por 0,8 s para ver o código · clique em um nó para fixar e anotar",
+"已读取 {lines} 行": "{lines} linhas lidas",
 });
 let pdfjsPromise = null;
 const VENDOR_PREFIX = '/dsh-canvas/vendor/pdfjs/';
@@ -9006,6 +9445,2883 @@ onClick: () => onPick(pageNumber),
 },
 h('canvas', { ref: canvasRef }),
 h('span', { className: 'dshcv-pdfthumbnum' }, String(pageNumber)),
+);
+}
+const FLOW_LANG_BY_EXT = {
+js: 'js', jsx: 'js', mjs: 'js', cjs: 'js',
+ts: 'ts', tsx: 'ts', mts: 'ts', cts: 'ts',
+py: 'py', pyw: 'py', pyi: 'py',
+rs: 'rs',
+go: 'go',
+java: 'java', kt: 'java', kts: 'java', scala: 'java', groovy: 'java', swift: 'java', dart: 'java',
+c: 'c', h: 'c', cc: 'c', cpp: 'c', cxx: 'c', hpp: 'c', hh: 'c', hxx: 'c', cs: 'c', m: 'c', mm: 'c',
+php: 'php',
+rb: 'rb',
+lua: 'lua',
+sh: 'sh', bash: 'sh', zsh: 'sh', fish: 'sh', ps1: 'sh', psm1: 'sh', bat: 'sh', cmd: 'sh',
+};
+function flowLangOf(path) {
+const raw = String(path || '');
+const base = raw.split('/').pop().toLowerCase();
+if (base === 'dockerfile' || base === 'makefile') return 'sh';
+const match = /\.([a-z0-9]+)$/i.exec(raw);
+if (!match) return '';
+return FLOW_LANG_BY_EXT[match[1].toLowerCase()] || '';
+}
+const FLOW_SYNTAX = {
+js: { line: ['//'], blocks: [['/*', '*/']], quotes: ['"', "'", '`'], multiline: ['`'] },
+ts: { line: ['//'], blocks: [['/*', '*/']], quotes: ['"', "'", '`'], multiline: ['`'] },
+py: { line: ['#'], blocks: [], quotes: ['"', "'"], multiline: ['"""', "'''"] },
+rs: { line: ['//'], blocks: [['/*', '*/']], quotes: ['"', "'"], multiline: [] },
+go: { line: ['//'], blocks: [['/*', '*/']], quotes: ['"', "'", '`'], multiline: ['`'] },
+java: { line: ['//'], blocks: [['/*', '*/']], quotes: ['"', "'"], multiline: [] },
+c: { line: ['//'], blocks: [['/*', '*/']], quotes: ['"', "'"], multiline: [] },
+php: { line: ['//', '#'], blocks: [['/*', '*/']], quotes: ['"', "'"], multiline: [] },
+rb: { line: ['#'], blocks: [], quotes: ['"', "'"], multiline: [] },
+lua: { line: ['--'], blocks: [['--[[', ']]']], quotes: ['"', "'"], multiline: [] },
+sh: { line: ['#'], blocks: [], quotes: ['"', "'"], multiline: [] },
+};
+function flowLexer(lang) {
+const syntax = FLOW_SYNTAX[lang] || FLOW_SYNTAX.js;
+return {
+line: syntax.line,
+blocks: syntax.blocks.slice().sort((a, b) => b[0].length - a[0].length),
+quotes: syntax.quotes,
+multiline: syntax.multiline,
+blockClose: null,
+quoteClose: null,
+quoteIsMultiline: false,
+};
+}
+function flowMaskLine(rawLine, lex) {
+const line = String(rawLine || '');
+let out = '';
+let i = 0;
+while (i < line.length) {
+if (lex.blockClose) {
+const at = line.indexOf(lex.blockClose, i);
+if (at === -1) {
+out += ' '.repeat(line.length - i);
+break;
+}
+const end = at + lex.blockClose.length;
+out += ' '.repeat(end - i);
+i = end;
+lex.blockClose = null;
+continue;
+}
+if (lex.quoteClose) {
+let j = i;
+let closed = false;
+if (lex.quoteIsMultiline) {
+while (j < line.length) {
+if (line[j] === '\\') {
+j += 2;
+continue;
+}
+if (line.startsWith(lex.quoteClose, j)) {
+j += lex.quoteClose.length;
+closed = true;
+break;
+}
+j += 1;
+}
+if (!closed) j = line.length;
+out += ' '.repeat(j - i);
+i = j;
+if (closed) lex.quoteClose = null;
+continue;
+}
+j = i + 1;
+while (j < line.length) {
+if (line[j] === '\\') {
+j += 2;
+continue;
+}
+if (line[j] === lex.quoteClose) {
+j += 1;
+break;
+}
+j += 1;
+}
+out += ' '.repeat(Math.min(j, line.length) - i);
+i = Math.min(j, line.length);
+lex.quoteClose = null;
+continue;
+}
+let startedBlock = false;
+for (const pair of lex.blocks) {
+if (line.startsWith(pair[0], i)) {
+lex.blockClose = pair[1];
+out += ' '.repeat(pair[0].length);
+i += pair[0].length;
+startedBlock = true;
+break;
+}
+}
+if (startedBlock) continue;
+let comment = null;
+for (const marker of lex.line) {
+if (line.startsWith(marker, i)) {
+comment = marker;
+break;
+}
+}
+if (comment) {
+out += ' '.repeat(line.length - i);
+break;
+}
+let startedQuote = false;
+for (const delim of lex.quotes) {
+if (!line.startsWith(delim, i)) continue;
+const multiline = lex.multiline.includes(delim);
+let j = i + delim.length;
+let closed = false;
+while (j < line.length) {
+if (line[j] === '\\') {
+j += 2;
+continue;
+}
+if (line.startsWith(delim, j)) {
+j += delim.length;
+closed = true;
+break;
+}
+j += 1;
+}
+if (!closed) j = line.length;
+out += ' '.repeat(Math.min(j, line.length) - i);
+i = Math.min(j, line.length);
+if (!closed && multiline) {
+lex.quoteClose = delim;
+lex.quoteIsMultiline = true;
+}
+startedQuote = true;
+break;
+}
+if (startedQuote) continue;
+out += line[i];
+i += 1;
+}
+return out;
+}
+function flowMaskedLines(lines, lang) {
+const lex = flowLexer(lang);
+const out = [];
+for (let i = 0; i < lines.length; i += 1) out.push(flowMaskLine(lines[i], lex));
+return out;
+}
+function flowIndentOf(line) {
+let width = 0;
+const text = String(line || '');
+for (let i = 0; i < text.length; i += 1) {
+if (text[i] === ' ') width += 1;
+else if (text[i] === '\t') width += 4;
+else break;
+}
+return width;
+}
+const FLOW_KEYWORDS = new Set(
+'if else for foreach while do switch case default catch finally try throw throws return break continue function def fn func fun class interface struct enum record impl trait use import package from require include new delete typeof instanceof in of void static public private protected internal sealed abstract virtual override async await yield typeof let const var true false null nil this self super sizeof goto lambda where with as is not and or'.split(' '),
+);
+function flowCallIgnore(lang) {
+const set = new Set(FLOW_KEYWORDS);
+const extra = {
+js: 'console require import export from default get set'.split(' '),
+ts: 'console require import export from default get set interface type enum declare namespace readonly public private protected abstract implements'.split(' '),
+py: 'print self len range str int float list dict tuple set super'.split(' '),
+go: 'make new append len cap copy delete panic recover print println'.split(' '),
+rs: 'println format vec vec panic matches assert Some None Ok Err'.split(' '),
+java: 'System out println print String Integer Long Double'.split(' '),
+c: 'printf scanf cout cin std vector string'.split(' '),
+php: 'echo print isset unset empty'.split(' '),
+rb: 'puts print p require_relative'.split(' '),
+lua: 'print require pairs ipairs'.split(' '),
+sh: 'echo printf read test source'.split(' '),
+};
+for (const word of extra[lang] || []) set.add(word);
+return set;
+}
+function flowCollectCalls(maskedText, lang) {
+const ignore = flowCallIgnore(lang);
+const calls = [];
+const seen = new Set();
+const re = /\b([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/g;
+let match;
+while ((match = re.exec(String(maskedText || '')))) {
+const name = match[1];
+if (ignore.has(name)) continue;
+let dotted = false;
+for (let i = match.index - 1; i >= 0; i -= 1) {
+if (/\s/.test(maskedText[i])) continue;
+dotted = maskedText[i] === '.';
+break;
+}
+const key = (dotted ? '.' : '') + name;
+if (seen.has(key)) continue;
+seen.add(key);
+calls.push({ name, dotted });
+}
+return calls;
+}
+function flowBraceScan(maskedLines) {
+const before = new Array(maskedLines.length).fill(0);
+const after = new Array(maskedLines.length).fill(0);
+const eventsByLine = [];
+const stack = [];
+let depth = 0;
+for (let lineIndex = 0; lineIndex < maskedLines.length; lineIndex += 1) {
+before[lineIndex] = depth;
+const line = maskedLines[lineIndex];
+const events = [];
+for (let pos = 0; pos < line.length; pos += 1) {
+const ch = line[pos];
+if (ch === '{') {
+const event = { ch: '{', line: lineIndex + 1, index: lineIndex, pos, depthBefore: depth, depthAfter: depth + 1 };
+depth += 1;
+stack.push(event);
+events.push(event);
+} else if (ch === '}') {
+depth -= 1;
+const event = { ch: '}', line: lineIndex + 1, index: lineIndex, pos, depthBefore: depth + 1, depthAfter: depth };
+const open = stack.pop();
+if (open) {
+open.close = event;
+event.open = open;
+}
+events.push(event);
+}
+}
+after[lineIndex] = depth;
+eventsByLine.push(events);
+}
+return { before, after, eventsByLine };
+}
+function flowDepthAt(scan, maskedLines, lineIndex, pos) {
+let depth = scan.before[lineIndex] || 0;
+const line = maskedLines[lineIndex] || '';
+for (let i = 0; i < pos; i += 1) {
+if (line[i] === '{') depth += 1;
+else if (line[i] === '}') depth -= 1;
+}
+return depth;
+}
+function flowFindOpenBraceForHeader(maskedLines, scan, startLine, startPos) {
+for (let lineIndex = startLine; lineIndex < maskedLines.length; lineIndex += 1) {
+const line = maskedLines[lineIndex];
+let pos = lineIndex === startLine ? startPos : 0;
+while (pos < line.length && /\s/.test(line[pos])) pos += 1;
+if (pos >= line.length) continue;
+if (line[pos] !== '{') return null;
+const events = scan.eventsByLine[lineIndex] || [];
+for (const event of events) {
+if (event.ch === '{' && event.pos === pos) return event;
+}
+return null;
+}
+return null;
+}
+function flowFindNextNonSpace(maskedLines, startLine, startPos) {
+for (let lineIndex = startLine; lineIndex < maskedLines.length; lineIndex += 1) {
+const line = maskedLines[lineIndex];
+let pos = lineIndex === startLine ? startPos : 0;
+while (pos < line.length && /\s/.test(line[pos])) pos += 1;
+if (pos < line.length) return { lineIndex, pos };
+}
+return null;
+}
+function flowFindMatchingParen(maskedLines, startLine, startPos) {
+let depth = 0;
+let started = false;
+for (let lineIndex = startLine; lineIndex < maskedLines.length; lineIndex += 1) {
+const line = maskedLines[lineIndex];
+let pos = lineIndex === startLine ? startPos : 0;
+for (; pos < line.length; pos += 1) {
+const ch = line[pos];
+if (ch === '(') {
+depth += 1;
+started = true;
+} else if (ch === ')') {
+depth -= 1;
+if (started && depth === 0) return { lineIndex, pos };
+if (depth < 0) return null;
+}
+}
+if (lineIndex - startLine > 80) return null;
+}
+return null;
+}
+function flowLeadingStart(lines, headerLine, lang) {
+let start = headerLine;
+let cursor = headerLine - 2;
+while (cursor >= 0) {
+const trimmed = String(lines[cursor] || '').trim();
+if (!trimmed) break;
+const comment =
+trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('*') || trimmed.startsWith('#') ||
+(lang === 'lua' && trimmed.startsWith('--')) || trimmed.startsWith('@') || trimmed.startsWith('#[');
+if (!comment) break;
+start = cursor + 1;
+cursor -= 1;
+}
+return start;
+}
+function flowCleanHeaderText(maskedLine) {
+let text = String(maskedLine || '').trim();
+text = text.replace(/@[A-Za-z_$][\w$]*(?:\([^)]*\))?\s*/g, '');
+return text;
+}
+function flowHeaderNameFromCallLike(text, ignore) {
+const firstParen = text.indexOf('(');
+if (firstParen < 0) return '';
+const before = text.slice(0, firstParen);
+if (before.includes('=')) return '';
+if (/^[#]/.test(text)) return '';
+const words = before.trim().split(/\s+/);
+let last = words[words.length - 1] || '';
+last = last.replace(/<.*>$/, '');
+if (last.includes('::')) last = last.split('::').pop();
+const base = /([A-Za-z_~$][A-Za-z0-9_$~]*)$/.exec(last);
+if (!base) return '';
+const name = base[1];
+if (ignore.has(name)) return '';
+return name;
+}
+function flowFindFunctionHeader(maskedLine, lang, depthBefore, classContext) {
+const trimmed = maskedLine.trim();
+if (!trimmed) return null;
+const ignore = flowCallIgnore(lang);
+if (lang === 'js' || lang === 'ts') {
+if (depthBefore === 0) {
+let match = /^(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)?\s*\(/.exec(trimmed);
+if (match) {
+if (!match[1] && !/\bdefault\b/.test(trimmed)) return null;
+return { name: match[1] || 'default', kind: match[1] ? 'function' : 'function', arrow: false };
+}
+match = /^(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(?:async\s+)?(?:function\b|\(|[A-Za-z_$][\w$]*\s*=>)/.exec(trimmed);
+if (match) {
+if (ignore.has(match[1])) return null;
+const arrow = !/\bfunction\b/.test(trimmed) && /=>/.test(trimmed);
+return { name: match[1], kind: arrow ? 'arrow' : 'function', arrow };
+}
+return null;
+}
+if (depthBefore === 1 && classContext) {
+if (/^\s*class\b/.test(trimmed)) return null;
+const firstParen = trimmed.indexOf('(');
+const beforeParen = firstParen >= 0 ? trimmed.slice(0, firstParen) : '';
+if (!beforeParen.includes('=')) {
+let match = /^(?:(?:public|private|protected|static|async|get|set|override|abstract|readonly|declare|accessor|final|native)\s+)*\*?\s*([A-Za-z_$][\w$]*)\s*(?:<[^>]*>)?\s*\(/.exec(trimmed);
+if (match && !ignore.has(match[1])) {
+return { name: match[1], kind: match[1] === 'constructor' ? 'constructor' : 'method', arrow: false };
+}
+}
+const match = /^(?:(?:public|private|protected|static|readonly|override|declare|abstract)\s+)*([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(?:async\s+)?(?:function\b|\(|[A-Za-z_$][\w$]*\s*=>)/.exec(trimmed);
+if (match && !ignore.has(match[1])) {
+const arrow = !/\bfunction\b/.test(trimmed) && /=>/.test(trimmed);
+return { name: match[1], kind: arrow ? 'arrow' : 'function', arrow };
+}
+return null;
+}
+return null;
+}
+if (lang === 'go') {
+if (depthBefore !== 0) return null;
+const match = /^func\s+(?:\([^)]*\)\s*)?([A-Za-z_]\w*)\s*\(/.exec(trimmed);
+if (!match || ignore.has(match[1])) return null;
+return { name: match[1], kind: /^func\s+\(/.test(trimmed) ? 'method' : 'function', arrow: false };
+}
+if (lang === 'rs') {
+if (depthBefore !== 0 && !classContext) return null;
+const match = /^(?:pub(?:\([^)]*\))?\s+)?(?:const\s+)?(?:async\s+)?(?:unsafe\s+)?(?:extern\s+"[^"]*"\s+)?fn\s+([A-Za-z_]\w*)\s*(?:<[^>]*>)?\s*\(/.exec(trimmed);
+if (!match || ignore.has(match[1])) return null;
+return { name: match[1], kind: classContext ? 'method' : 'function', arrow: false };
+}
+if (lang === 'php') {
+if (depthBefore !== 0 && !classContext) return null;
+const match = /^(?:(?:public|private|protected|static|final|abstract)\s+)*function\s+&?\s*([A-Za-z_]\w*)\s*\(/.exec(trimmed);
+if (!match || ignore.has(match[1])) return null;
+return { name: match[1], kind: classContext ? 'method' : 'function', arrow: false };
+}
+if (lang === 'sh') {
+if (depthBefore !== 0) return null;
+let match = /^(?:function\s+)?([A-Za-z_][\w]*)\s*\(\s*\)\s*\{?/.exec(trimmed);
+if (match && !ignore.has(match[1])) return { name: match[1], kind: 'function', arrow: false };
+match = /^function\s+([A-Za-z_][\w]*)/.exec(trimmed);
+if (match && !ignore.has(match[1])) return { name: match[1], kind: 'function', arrow: false };
+return null;
+}
+if (lang === 'java' || lang === 'c') {
+if (depthBefore !== 0 && !classContext) return null;
+const keyword = /^(?:(?:public|private|protected|static|async|override|mutating|final|open|sealed|suspend|internal|virtual|extern|inline|constexpr|const|unsafe)\s+)*(?:fun|func)\s+(?:<[^>]*>\s*)?([A-Za-z_]\w*)\s*\(/.exec(trimmed);
+if (keyword && !ignore.has(keyword[1])) return { name: keyword[1], kind: classContext ? 'method' : 'function', arrow: false };
+const text = flowCleanHeaderText(trimmed);
+if (!text || text.startsWith('#') || text.startsWith('@')) return null;
+if (/^(?:class|interface|enum|record|object|struct|union|namespace|trait|impl|type|using|import|package|module|extension|export|const|let|var)\b/.test(text)) return null;
+if (/^(?:if|for|foreach|while|switch|catch|else|do|try|finally|synchronized|lock|using)\b/.test(text)) return null;
+const name = flowHeaderNameFromCallLike(text, ignore);
+if (!name) return null;
+if (lang === 'java' && depthBefore === 0) {
+if (!/^(?:fun|func)\b/.test(trimmed) && !/^[A-Za-z_$][\w$<>\[\].?\s]*\s+[A-Za-z_]\w*\s*\(/.test(text)) return null;
+}
+if (!/\(/.test(text)) return null;
+return { name, kind: classContext ? 'method' : 'function', arrow: false };
+}
+return null;
+}
+function flowFindContainerHeader(maskedLine, lang) {
+const trimmed = maskedLine.trim();
+if (!trimmed) return null;
+if (lang === 'js' || lang === 'ts') {
+const match = /(?:^|\s)class\s+([A-Za-z_$][\w$]*)/.exec(trimmed);
+return match ? { name: match[1] } : null;
+}
+if (lang === 'java') {
+const match = /(?:^|\s)(?:class|interface|enum|record|object)\s+([A-Za-z_]\w*)/.exec(trimmed);
+return match ? { name: match[1] } : null;
+}
+if (lang === 'c') {
+const match = /(?:^|\s)(?:class|struct|union|namespace)\s+([A-Za-z_]\w*)/.exec(trimmed);
+return match ? { name: match[1] } : null;
+}
+if (lang === 'php') {
+const match = /(?:^|\s)(?:class|interface|trait|enum)\s+([A-Za-z_]\w*)/.exec(trimmed);
+return match ? { name: match[1] } : null;
+}
+if (lang === 'rs') {
+const match = /(?:^|\s)(?:impl(?:\s*<[^>]*>)?\s+(?:[A-Za-z_]\w*::)*([A-Za-z_]\w*)|trait\s+([A-Za-z_]\w*))/.exec(trimmed);
+return match ? { name: match[1] || match[2] } : null;
+}
+return null;
+}
+function flowBuildContainers(maskedLines, scan, lang) {
+const containers = [];
+for (let lineIndex = 0; lineIndex < maskedLines.length; lineIndex += 1) {
+const header = flowFindContainerHeader(maskedLines[lineIndex], lang);
+if (!header) continue;
+const baseDepth = scan.before[lineIndex] || 0;
+let open = null;
+for (const event of scan.eventsByLine[lineIndex] || []) {
+if (event.ch === '{' && event.depthBefore === baseDepth) {
+open = event;
+break;
+}
+}
+if (!open) {
+const next = flowFindNextNonSpace(maskedLines, lineIndex, 0);
+if (next) {
+const lineNext = maskedLines[next.lineIndex] || '';
+if (lineNext[next.pos] === '{') {
+for (const event of scan.eventsByLine[next.lineIndex] || []) {
+if (event.ch === '{' && event.pos === next.pos) {
+open = event;
+break;
+}
+}
+}
+}
+}
+if (!open || !open.close) continue;
+containers.push({
+name: header.name,
+headerLine: lineIndex + 1,
+baseDepth,
+openLine: open.line,
+closeLine: open.close.line,
+closePos: open.close.pos,
+});
+}
+return containers;
+}
+function flowContainerAt(containers, lineNumber, depthBefore) {
+let found = null;
+for (const item of containers) {
+if (lineNumber > item.headerLine && lineNumber <= item.closeLine && depthBefore === item.baseDepth + 1) {
+if (!found || item.baseDepth >= found.baseDepth) found = item;
+}
+}
+return found;
+}
+function flowFindFunctionBodyOpen(maskedLines, scan, lineIndex, baseDepth, headerPos) {
+const events = scan.eventsByLine[lineIndex] || [];
+for (const event of events) {
+if (event.ch === '{' && event.pos >= headerPos && event.depthBefore === baseDepth) return event;
+}
+for (let ahead = lineIndex + 1; ahead < Math.min(maskedLines.length, lineIndex + 12); ahead += 1) {
+const line = maskedLines[ahead];
+if (!line.trim()) continue;
+if (/;/.test(line) && scan.before[ahead] === baseDepth && !/\{/.test(line)) return null;
+for (const event of scan.eventsByLine[ahead] || []) {
+if (event.ch === '{' && event.depthBefore === baseDepth) return event;
+}
+if (scan.before[ahead] === baseDepth && /\S/.test(line) && !/^[\s,)]*$/.test(line) && !/\{/.test(line) && ahead > lineIndex + 3) {
+return null;
+}
+}
+return null;
+}
+function flowBodyMaskedText(maskedLines, open, close) {
+if (!open || !close) return '';
+const parts = [];
+if (open.line === close.line) {
+parts.push((maskedLines[open.index] || '').slice(open.pos + 1, close.pos));
+return parts.join('\n');
+}
+parts.push((maskedLines[open.index] || '').slice(open.pos + 1));
+for (let line = open.index + 1; line < close.index; line += 1) parts.push(maskedLines[line] || '');
+parts.push((maskedLines[close.index] || '').slice(0, close.pos));
+return parts.join('\n');
+}
+function flowTopNode(lines, labels, path) {
+let last = lines.length;
+while (last > 0 && !String(lines[last - 1] || '').trim()) last -= 1;
+if (last < 1) last = 1;
+return {
+id: 'fn:top',
+kind: 'top',
+name: '@top',
+label: labels.top || 'Top-level code',
+path,
+startLine: 1,
+endLine: last,
+headerLine: 1,
+code: lines.slice(0, last).join('\n'),
+calls: [],
+synthetic: false,
+};
+}
+function flowLinkFunctionNodes(nodes, lang) {
+const byName = new Map();
+for (const node of nodes) {
+if (node.kind === 'top' || node.synthetic) continue;
+if (!byName.has(node.name)) byName.set(node.name, []);
+byName.get(node.name).push(node);
+}
+const edges = [];
+const seen = new Set();
+const add = (from, to) => {
+const key = from.id + '>' + to.id;
+if (seen.has(key)) return;
+seen.add(key);
+edges.push({ id: 'call:' + from.id + '>' + to.id, from: from.id, to: to.id, kind: 'call' });
+};
+for (const node of nodes) {
+if (node.kind === 'top' || node.synthetic) continue;
+for (const call of node.calls || []) {
+const candidates = byName.get(call.name) || [];
+if (!candidates.length) continue;
+let targets = candidates;
+const sameClass = candidates.filter((item) => item.className && node.className && item.className === node.className);
+if (sameClass.length) targets = sameClass;
+else if (call.dotted) {
+const methods = candidates.filter((item) => item.kind === 'method' || item.kind === 'constructor');
+if (methods.length !== 1) continue;
+targets = methods;
+}
+else if (candidates.length > 1) targets = [candidates[0]];
+for (const target of targets) add(node, target);
+}
+}
+return edges;
+}
+function flowAnalyzeFunctions(lines, lang, labels, path) {
+const allLines = lines || [];
+const masked = flowMaskedLines(allLines, lang);
+if (lang === 'py') return flowAnalyzeFunctionsPython(allLines, masked, labels, path);
+if (lang === 'rb' || lang === 'lua') return flowAnalyzeFunctionsEnd(allLines, masked, lang, labels, path);
+const scan = flowBraceScan(masked);
+const containers = flowBuildContainers(masked, scan, lang);
+const nodes = [];
+const seen = new Set();
+for (let lineIndex = 0; lineIndex < masked.length; lineIndex += 1) {
+const depthBefore = scan.before[lineIndex] || 0;
+if (depthBefore > 1) continue;
+const classContext = flowContainerAt(containers, lineIndex + 1, depthBefore);
+const header = flowFindFunctionHeader(masked[lineIndex] || '', lang, depthBefore, classContext);
+if (!header) continue;
+const trimmed = (masked[lineIndex] || '').trim();
+if (!header.arrow && trimmed.endsWith(';')) continue;
+let arrowTail = '';
+if (header.arrow) {
+const arrowAt = trimmed.indexOf('=>');
+if (arrowAt >= 0) arrowTail = trimmed.slice(arrowAt + 2).trim();
+}
+let open = null;
+if (!arrowTail || arrowTail.startsWith('{')) {
+if (header.arrow && !arrowTail) {
+const next = flowFindNextNonSpace(masked, lineIndex + 1, 0);
+if (next && (masked[next.lineIndex] || '')[next.pos] === '{') {
+for (const event of scan.eventsByLine[next.lineIndex] || []) {
+if (event.ch === '{' && event.pos === next.pos) {
+open = event;
+break;
+}
+}
+}
+} else {
+open = flowFindFunctionBodyOpen(masked, scan, lineIndex, depthBefore, trimmed.indexOf(header.name) + header.name.length);
+}
+}
+let endLine;
+let bodyText;
+let expression = false;
+if (open && open.close) {
+endLine = open.close.line;
+bodyText = flowBodyMaskedText(masked, open, open.close);
+} else if (header.arrow && arrowTail) {
+if (!arrowTail || /[,({\\[]$/.test(arrowTail)) continue;
+endLine = lineIndex + 1;
+bodyText = arrowTail;
+expression = true;
+} else {
+continue;
+}
+const headerLine = lineIndex + 1;
+if (endLine < headerLine) continue;
+const codeStart = flowLeadingStart(allLines, headerLine, lang);
+const key = headerLine + ':' + header.name;
+if (seen.has(key)) continue;
+seen.add(key);
+const node = {
+id: 'fn:' + headerLine + ':' + header.name,
+kind: header.kind,
+name: header.name,
+label: classContext ? classContext.name + '.' + header.name : header.name,
+className: classContext ? classContext.name : undefined,
+path,
+headerLine,
+startLine: codeStart,
+endLine,
+code: allLines.slice(codeStart - 1, endLine).join('\n'),
+expression,
+calls: flowCollectCalls(bodyText, lang),
+synthetic: false,
+};
+nodes.push(node);
+}
+if (!nodes.length) {
+const top = flowTopNode(allLines, labels, path);
+top.calls = flowCollectCalls(masked.join('\n'), lang);
+return { nodes: [top], edges: [] };
+}
+return { nodes, edges: flowLinkFunctionNodes(nodes, lang) };
+}
+function flowAnalyzeFunctionsPython(lines, masked, labels, path) {
+const nodes = [];
+const defs = [];
+const classes = [];
+let lastCodeLine = 0;
+const closeDef = (def) => {
+if (!def) return;
+const endLine = Math.max(def.headerLine, def.lastLine || def.headerLine);
+const bodyStart = def.headerLine + 1;
+const body = bodyStart <= endLine ? masked.slice(def.headerLine, endLine).join('\n') : '';
+nodes.push({
+id: 'fn:' + def.headerLine + ':' + def.name,
+kind: def.className ? 'method' : 'function',
+name: def.name,
+label: def.className ? def.className + '.' + def.name : def.name,
+className: def.className,
+path,
+headerLine: def.headerLine,
+startLine: def.startLine,
+endLine,
+code: lines.slice(def.startLine - 1, endLine).join('\n'),
+calls: flowCollectCalls(body, 'py'),
+synthetic: false,
+});
+};
+for (let index = 0; index < lines.length; index += 1) {
+const raw = lines[index];
+const maskedLine = masked[index] || '';
+const rawTrim = String(raw || '').trim();
+const indent = flowIndentOf(raw);
+if (!rawTrim) continue;
+if (!maskedLine.trim()) {
+for (const def of defs) if (indent > def.indent) def.lastLine = index + 1;
+continue;
+}
+while (defs.length && defs[defs.length - 1].indent >= indent) closeDef(defs.pop());
+while (classes.length && classes[classes.length - 1].indent >= indent) classes.pop();
+const trimmed = maskedLine.trim();
+let match = /^(?:async\s+)?def\s+([A-Za-z_]\w*)\s*\(/.exec(trimmed);
+if (match) {
+const className = classes.length ? classes[classes.length - 1].name : undefined;
+const startLine = flowLeadingStart(lines, index + 1, 'py');
+const def = { name: match[1], indent, headerLine: index + 1, startLine, lastLine: index + 1, className };
+defs.push(def);
+continue;
+}
+match = /^class\s+([A-Za-z_]\w*)/.exec(trimmed);
+if (match) {
+classes.push({ name: match[1], indent });
+continue;
+}
+for (const def of defs) if (indent > def.indent) def.lastLine = index + 1;
+lastCodeLine = index + 1;
+}
+while (defs.length) closeDef(defs.pop());
+nodes.sort((a, b) => a.headerLine - b.headerLine);
+if (!nodes.length) {
+const top = flowTopNode(lines, labels, path);
+top.calls = flowCollectCalls(masked.join('\n'), 'py');
+return { nodes: [top], edges: [] };
+}
+return { nodes, edges: flowLinkFunctionNodes(nodes, 'py') };
+}
+function flowAnalyzeFunctionsEnd(lines, masked, lang, labels, path) {
+const nodes = [];
+for (let index = 0; index < lines.length; index += 1) {
+const raw = lines[index];
+const trimmed = String(raw || '').trim();
+if (!trimmed) continue;
+let name = '';
+if (lang === 'rb') {
+const match = /^def\s+(?:self\.)?([A-Za-z_]\w*[!?=]?)/.exec(trimmed);
+if (match) name = match[1];
+} else {
+const match = /^(?:local\s+)?function\s+([A-Za-z_][\w.:]*)\s*\(/.exec(trimmed);
+if (match) name = match[1];
+}
+if (!name) continue;
+const indent = flowIndentOf(raw);
+let endIndex = lines.length - 1;
+for (let scanIndex = index + 1; scanIndex < lines.length; scanIndex += 1) {
+const candidate = String(lines[scanIndex] || '');
+if (!candidate.trim()) continue;
+if (flowIndentOf(candidate) <= indent && /^\s*end\b/.test(candidate)) {
+endIndex = scanIndex;
+break;
+}
+}
+const startLine = flowLeadingStart(lines, index + 1, lang);
+const body = masked.slice(index + 1, endIndex).join('\n');
+nodes.push({
+id: 'fn:' + (index + 1) + ':' + name,
+kind: 'function',
+name,
+label: name,
+path,
+headerLine: index + 1,
+startLine,
+endLine: endIndex + 1,
+code: lines.slice(startLine - 1, endIndex + 1).join('\n'),
+calls: flowCollectCalls(body, lang),
+synthetic: false,
+});
+}
+if (!nodes.length) {
+const top = flowTopNode(lines, labels, path);
+top.calls = flowCollectCalls(masked.join('\n'), lang);
+return { nodes: [top], edges: [] };
+}
+return { nodes, edges: flowLinkFunctionNodes(nodes, lang) };
+}
+function flowImportSpecifiers(lines, lang) {
+const specs = [];
+const all = [];
+const add = (value) => {
+const clean = String(value || '').trim();
+if (clean && !all.includes(clean)) {
+all.push(clean);
+specs.push(clean);
+}
+};
+let inGoBlock = false;
+let inImportBlock = false;
+for (const raw of lines) {
+const line = String(raw || '');
+const trimmed = line.trim();
+if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('*') || trimmed.startsWith('#') || trimmed.startsWith('--')) {
+if (lang === 'sh' && /^\s*#/.test(line)) continue;
+if (lang === 'go' || lang === 'rust') continue;
+if (lang === 'py' && trimmed.startsWith('#')) continue;
+if (!trimmed) continue;
+}
+if (lang === 'js' || lang === 'ts') {
+let match = /^\s*import\s+['"]([^'"]+)['"]/.exec(line);
+if (match) add(match[1]);
+for (const m of line.matchAll(/\b(?:from|import)\s*['"]([^'"]+)['"]/g)) add(m[1]);
+for (const m of line.matchAll(/\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g)) add(m[1]);
+continue;
+}
+if (lang === 'py') {
+let match = /^\s*from\s+([.A-Za-z_][\w.]*)\s+import\s+(.+)$/.exec(line);
+if (match) {
+const moduleName = match[1];
+if (/^\.+$/.test(moduleName)) {
+for (const part of match[2].split(',')) {
+const name = part.trim().split(/\s+as\s+/)[0].trim();
+if (/^[A-Za-z_]\w*$/.test(name)) add(moduleName + name);
+}
+} else add(moduleName);
+}
+match = /^\s*import\s+(.+)$/.exec(line);
+if (match) for (const part of match[1].split(',')) add(part.trim().split(/\s+as\s+/)[0].trim());
+continue;
+}
+if (lang === 'go') {
+if (/^\s*import\s*\(/.test(line)) {
+inGoBlock = true;
+continue;
+}
+if (inGoBlock) {
+if (/^\s*\)/.test(line)) {
+inGoBlock = false;
+continue;
+}
+const match = /"([^"]+)"/.exec(line);
+if (match) add(match[1]);
+continue;
+}
+const match = /^\s*import\s+(?:\w+\s+)?"([^"]+)"/.exec(line);
+if (match) add(match[1]);
+continue;
+}
+if (lang === 'rs') {
+let match = /^\s*use\s+([^;]+);/.exec(line);
+if (match) add(match[1]);
+match = /^\s*(?:pub\s+)?mod\s+(\w+)\s*;/.exec(line);
+if (match) add('./' + match[1]);
+continue;
+}
+if (lang === 'c') {
+const match = /^\s*#include\s*[<"]([^>"]+)[>"]/.exec(line);
+if (match) add(match[1]);
+continue;
+}
+if (lang === 'java') {
+const match = /^\s*import\s+(?:static\s+)?([^;]+);/.exec(line);
+if (match) add(match[1]);
+continue;
+}
+if (lang === 'php') {
+for (const m of line.matchAll(/(?:require|include)(?:_once)?\s*\(?\s*['"]([^'"]+)['"]/g)) add(m[1]);
+continue;
+}
+if (lang === 'rb') {
+for (const m of line.matchAll(/require(?:_relative)?\s*\(?\s*['"]([^'"]+)['"]/g)) add(m[1]);
+continue;
+}
+if (lang === 'lua') {
+for (const m of line.matchAll(/require\s*\(?\s*['"]([^'"]+)['"]/g)) add(m[1]);
+continue;
+}
+if (lang === 'sh') {
+const match = /^\s*(?:source|\.)\s+([^\s;]+)/.exec(line);
+if (match) add(match[1].replace(/^['"]|['"]$/g, ''));
+}
+}
+return specs;
+}
+function flowRelativeNormalize(fromPath, specifier) {
+const source = String(fromPath || '').replace(/\\/g, '/');
+const dir = source.includes('/') ? source.slice(0, source.lastIndexOf('/')) : '';
+const parts = (dir ? dir.split('/') : []).concat(String(specifier || '').replace(/\\/g, '/').split('/'));
+const out = [];
+for (const part of parts) {
+if (!part || part === '.') continue;
+if (part === '..') out.pop();
+else out.push(part);
+}
+return out.join('/');
+}
+function flowStripExtension(value) {
+return String(value || '').replace(/\.(?:[A-Za-z0-9]+)$/i, '');
+}
+function flowResolveModuleSpecifier(specifier, fromPath, files) {
+let clean = String(specifier || '').trim().replace(/\\/g, '/');
+if (!clean) return '';
+const byRelative = new Map();
+const byBase = new Map();
+for (const file of files) {
+const rel = String(file.path || '');
+const noExt = flowStripExtension(rel);
+byRelative.set(noExt, rel);
+const base = flowStripExtension(rel.split('/').pop());
+if (!byBase.has(base)) byBase.set(base, []);
+byBase.get(base).push(rel);
+}
+if (clean.startsWith('.')) {
+const rel = flowRelativeNormalize(fromPath, clean);
+if (byRelative.has(rel)) return byRelative.get(rel);
+if (byRelative.has(rel + '/index')) return byRelative.get(rel + '/index');
+const stripped = flowStripExtension(rel);
+if (byRelative.has(stripped)) return byRelative.get(stripped);
+return '';
+}
+if (clean.includes('::')) {
+const parts = clean.split('::');
+const last = flowStripExtension(parts[parts.length - 1]);
+const candidates = byBase.get(last) || [];
+if (candidates.length === 1) return candidates[0];
+}
+const base = flowStripExtension(clean.split('/').pop().split('.').pop());
+const candidates = byBase.get(base) || [];
+if (candidates.length === 1) return candidates[0];
+return '';
+}
+function flowAnalyzeModule(files, activePath, labels) {
+const modules = files.map((file) => {
+const lang = flowLangOf(file.path);
+const lines = String(file.text || '').split('\n');
+const analysis = flowAnalyzeFunctions(lines, lang || 'js', labels, file.path);
+return { path: file.path, text: file.text, lang, lines, analysis, imports: flowImportSpecifiers(lines, lang) };
+});
+const nodes = modules.map((module) => {
+const functions = module.analysis.nodes.filter((node) => node.kind !== 'top' && !node.synthetic);
+return {
+id: 'mod:' + module.path,
+kind: 'module',
+name: module.path.split('/').pop(),
+label: module.path.split('/').pop(),
+path: module.path,
+startLine: 1,
+endLine: Math.max(1, module.lines.length),
+code: module.text,
+functions,
+imports: module.imports,
+active: module.path === activePath,
+synthetic: false,
+};
+});
+const byPath = new Map(nodes.map((node) => [node.path, node]));
+const edges = [];
+const seen = new Set();
+const add = (from, to, kind) => {
+if (!from || !to || from === to) return;
+const key = from + '>' + to;
+if (seen.has(key)) return;
+seen.add(key);
+edges.push({ id: 'mod:' + key, from: 'mod:' + from, to: 'mod:' + to, kind });
+};
+for (const module of modules) {
+const source = module.path;
+for (const specifier of module.imports) {
+const target = flowResolveModuleSpecifier(specifier, source, modules);
+if (target && byPath.has(target)) add(source, target, 'import');
+}
+}
+const definitions = new Map();
+for (const module of modules) {
+for (const fn of module.analysis.nodes) {
+if (fn.kind === 'top' || fn.synthetic) continue;
+if (!definitions.has(fn.name)) definitions.set(fn.name, new Map());
+const map = definitions.get(fn.name);
+map.set(module.path, true);
+}
+}
+for (const module of modules) {
+const imported = new Set();
+for (const edge of edges) {
+if (edge.from === 'mod:' + module.path) imported.add(edge.to.slice(4));
+}
+for (const fn of module.analysis.nodes) {
+if (fn.kind === 'top' || fn.synthetic) continue;
+for (const call of fn.calls || []) {
+if (call.dotted) continue;
+const owners = definitions.get(call.name);
+if (!owners) continue;
+const others = [...owners.keys()].filter((item) => item !== module.path);
+if (!others.length) continue;
+let target = '';
+if (others.length === 1) target = others[0];
+else {
+const preferred = others.filter((item) => imported.has(item));
+if (preferred.length === 1) target = preferred[0];
+}
+if (target) add(module.path, target, 'call');
+}
+}
+}
+return { nodes, edges };
+}
+function flowLineClassify(trimmedMasked, trimmedRaw, lang) {
+if (!trimmedMasked) {
+if (trimmedRaw) return 'comment';
+return 'process';
+}
+let core = trimmedMasked.replace(/^[}{)\]\s]+/, '');
+if (!core) return 'connector';
+if (/^[{}()[\];,]+$/.test(trimmedMasked.replace(/\s/g, ''))) return 'connector';
+if (/^(?:if|elif|elseif|foreach|for|while|switch|case|when|unless|until)\b/.test(core)) return 'decision';
+if (/^(?:else|catch|except|finally)\b/.test(core)) return 'merge';
+if (/^(?:return|throw|raise|exit)\b/.test(core)) return 'terminal';
+if (/^(?:break|continue|pass)\b/.test(core)) return 'jump';
+if (/^(?:import|from|require|include|use|package|using|#include|#import)\b/.test(core)) return 'io';
+if (/\b(?:print|println|console\.log|echo|printf|cout|scanf|input|prompt|readline)\b/.test(core)) return 'io';
+if (/^(?:function|def|fn|func|fun|class|interface|struct|impl|trait|enum|record|object)\b/.test(core)) return 'subroutine';
+if (/^(?:try|do|with)\b/.test(core)) return 'merge';
+return 'process';
+}
+function flowLineLabel(text, max) {
+const clean = String(text || '').trim();
+const limit = max || 120;
+if (clean.length <= limit) return clean;
+return clean.slice(0, Math.max(1, limit - 1)) + '…';
+}
+function flowLineFlow(lines, lang, labels, path) {
+const masked = flowMaskedLines(lines, lang);
+const real = [];
+for (let index = 0; index < lines.length; index += 1) {
+const raw = String(lines[index] || '');
+const trimmed = raw.trim();
+if (!trimmed) continue;
+if (/^[{}()[\];,]+$/.test(trimmed.replace(/\s/g, ''))) continue;
+const maskedLine = masked[index] || '';
+const kind = flowLineClassify(maskedLine.trim(), trimmed, lang);
+real.push({
+id: 'ln:' + (index + 1),
+kind,
+line: index + 1,
+index,
+label: flowLineLabel(trimmed, 140),
+text: trimmed,
+code: raw,
+path,
+startLine: index + 1,
+endLine: index + 1,
+terminal: kind === 'terminal',
+synthetic: false,
+});
+}
+if (!real.length) return { nodes: [], edges: [] };
+const startNode = { id: 'flow:start', kind: 'start', label: labels.start || 'Start', path, synthetic: true, interactive: false, terminal: false };
+const endNode = { id: 'flow:end', kind: 'end', label: labels.end || 'End', path, synthetic: true, interactive: false, terminal: false };
+const nodes = [startNode].concat(real, [endNode]);
+const byLine = new Map(real.map((node) => [node.line, node]));
+const linesSorted = real.map((node) => node.line);
+const nextLineAfter = (line) => {
+for (const candidate of linesSorted) if (candidate > line) return candidate;
+return 0;
+};
+const lastLineBefore = (line) => {
+let found = 0;
+for (const candidate of linesSorted) if (candidate < line) found = candidate;
+return found;
+};
+const firstNodeAfter = (line) => byLine.get(nextLineAfter(line)) || endNode;
+const edgeMap = new Map();
+const edgeKey = (from, to, kind) => from + '>' + to + '>' + (kind || '');
+const addEdge = (from, to, kind, label) => {
+if (!from || !to || from === to) return null;
+const key = from + '>' + to;
+if (edgeMap.has(key)) {
+const existing = edgeMap.get(key);
+if (label) existing.label = label;
+if (kind === 'loop' || kind === 'false') existing.kind = kind;
+return existing;
+}
+const edge = { id: 'e:' + key, from, to, kind: kind || 'flow', label: label || '' };
+edgeMap.set(key, edge);
+return edge;
+};
+const removeEdge = (from, to) => {
+const key = from + '>' + to;
+edgeMap.delete(key);
+};
+for (let index = 0; index < real.length; index += 1) {
+const node = real[index];
+if (node.terminal) addEdge(node.id, endNode.id, 'flow');
+else if (index + 1 < real.length) addEdge(node.id, real[index + 1].id, 'flow');
+}
+addEdge(startNode.id, real[0].id, 'flow');
+const blocks = flowLineBlocks(lines, masked, lang, byLine);
+const branchHeaders = blocks.filter((block) => (block.kind === 'if' || block.kind === 'elif' || block.kind === 'else') && byLine.has(block.headerLine));
+const consumed = new Set();
+const loopHeaders = blocks.filter((block) => block.kind === 'loop' && byLine.has(block.headerLine));
+for (const header of branchHeaders) {
+if (header.kind === 'else' || consumed.has(header)) continue;
+const chain = [header];
+consumed.add(header);
+let current = header;
+for (let guard = 0; guard < 64; guard += 1) {
+let next = branchHeaders.find((candidate) => {
+if (candidate === current || consumed.has(candidate)) return false;
+if (candidate.kind !== 'elif' && candidate.kind !== 'else') return false;
+if (candidate.python) return candidate.headerLine === current.afterLine;
+if (candidate.headerLine === current.closeLine && candidate.headerPos > current.closePos) return true;
+return candidate.headerLine === current.afterLine;
+});
+if (!next) break;
+chain.push(next);
+consumed.add(next);
+current = next;
+}
+const chainEndLine = current.afterLine;
+const chainEnd = chainEndLine ? (byLine.get(chainEndLine) || firstNodeAfter(current.closeLine || current.afterLine - 1)) : endNode;
+for (let chainIndex = 0; chainIndex < chain.length; chainIndex += 1) {
+const block = chain[chainIndex];
+const headerNode = byLine.get(block.headerLine);
+const bodyStart = firstNodeAfter(block.headerLine);
+const nextBranch = chain[chainIndex + 1] || null;
+const falseTarget = nextBranch
+? (byLine.get(nextBranch.headerLine) || firstNodeAfter(nextBranch.headerLine))
+: chainEnd;
+if (block.kind !== 'else') {
+if (bodyStart.id !== headerNode.id) {
+const trueEdge = addEdge(headerNode.id, bodyStart.id, 'flow', labels.trueLabel || 'yes');
+if (trueEdge) trueEdge.kind = 'true';
+}
+if (falseTarget && falseTarget.id !== headerNode.id && falseTarget.id !== bodyStart.id) {
+addEdge(headerNode.id, falseTarget.id, 'false', labels.falseLabel || 'no');
+}
+}
+const boundaryLine = nextBranch ? nextBranch.headerLine : (chainEndLine || 0);
+const bodyLastLine = boundaryLine
+? lastLineBefore(boundaryLine)
+: (block.afterLine ? lastLineBefore(block.afterLine) : (linesSorted.length ? linesSorted[linesSorted.length - 1] : 0));
+const bodyLast = bodyLastLine > block.headerLine ? byLine.get(bodyLastLine) : null;
+if (bodyLast && chainEnd && bodyLast.id !== chainEnd.id && bodyLast.id !== headerNode.id) {
+if (nextBranch && byLine.has(nextBranch.headerLine)) {
+const nextAfterBody = nextLineAfter(bodyLast.line);
+if (nextAfterBody === nextBranch.headerLine) removeEdge(bodyLast.id, byLine.get(nextAfterBody).id);
+}
+if (!bodyLast.terminal) addEdge(bodyLast.id, chainEnd.id, 'flow');
+}
+}
+}
+for (const block of loopHeaders) {
+const headerNode = byLine.get(block.headerLine);
+const bodyStart = firstNodeAfter(block.headerLine);
+const exitNode = block.afterLine ? (byLine.get(block.afterLine) || firstNodeAfter(block.closeLine || block.headerLine)) : endNode;
+if (bodyStart.id !== headerNode.id) {
+const trueEdge = addEdge(headerNode.id, bodyStart.id, 'flow', labels.trueLabel || 'yes');
+if (trueEdge) trueEdge.kind = 'true';
+}
+if (exitNode && exitNode.id !== headerNode.id && exitNode.id !== bodyStart.id) {
+addEdge(headerNode.id, exitNode.id, 'false', labels.falseLabel || 'no');
+}
+const bodyLastLine = block.afterLine ? lastLineBefore(block.afterLine) : 0;
+const bodyLast = bodyLastLine > block.headerLine ? byLine.get(bodyLastLine) : null;
+if (bodyLast) {
+const nextAfter = nextLineAfter(bodyLast.line);
+if (nextAfter && (!block.afterLine || nextAfter === block.afterLine)) {
+removeEdge(bodyLast.id, byLine.get(nextAfter) ? byLine.get(nextAfter).id : '');
+}
+if (bodyLast.id !== headerNode.id) addEdge(bodyLast.id, headerNode.id, 'loop', labels.loopLabel || 'loop');
+}
+}
+for (const node of real) {
+let hasOut = false;
+for (const edge of edgeMap.values()) {
+if (edge.from === node.id) {
+hasOut = true;
+break;
+}
+}
+if (!hasOut) addEdge(node.id, endNode.id, 'flow');
+}
+return { nodes, edges: [...edgeMap.values()] };
+}
+function flowLineBlocks(lines, masked, lang, byLine) {
+const blocks = [];
+if (lang === 'py') {
+for (let index = 0; index < masked.length; index += 1) {
+const raw = lines[index];
+if (!String(raw || '').trim()) continue;
+const trimmed = (masked[index] || '').trim();
+let kind = '';
+if (/^(?:if|elif)\b/.test(trimmed)) kind = trimmed.startsWith('elif') ? 'elif' : 'if';
+else if (/^else\s*:/.test(trimmed)) kind = 'else';
+else if (/^(?:for|while)\b/.test(trimmed)) kind = 'loop';
+if (!kind) continue;
+if (!trimmed.endsWith(':')) continue;
+const indent = flowIndentOf(raw);
+let bodyStart = 0;
+let after = 0;
+let last = 0;
+for (let j = index + 1; j < lines.length; j += 1) {
+if (!String(lines[j] || '').trim()) continue;
+const indentJ = flowIndentOf(lines[j]);
+if (indentJ > indent) {
+if (!bodyStart) bodyStart = j + 1;
+last = j + 1;
+} else {
+after = j + 1;
+break;
+}
+}
+if (!bodyStart) continue;
+blocks.push({
+kind,
+python: true,
+headerLine: index + 1,
+headerPos: 0,
+baseDepth: indent,
+bodyStartLine: bodyStart,
+bodyEndLine: last,
+afterLine: after,
+closeLine: last,
+closePos: Infinity,
+});
+}
+return blocks;
+}
+const scan = flowBraceScan(masked);
+const re = /\b(else\s+if|elseif|elif|if|else|for|foreach|while|switch|case|try|catch|finally|do)\b/g;
+for (let lineIndex = 0; lineIndex < masked.length; lineIndex += 1) {
+const line = masked[lineIndex] || '';
+re.lastIndex = 0;
+let match;
+while ((match = re.exec(line))) {
+const beforeChar = match.index > 0 ? line[match.index - 1] : '';
+if (beforeChar === '.') continue;
+const keyword = match[1].replace(/\s+/g, ' ');
+let kind = '';
+if (keyword === 'else if' || keyword === 'elseif' || keyword === 'elif') kind = 'elif';
+else if (keyword === 'if') kind = 'if';
+else if (keyword === 'else') kind = 'else';
+else if (keyword === 'for' || keyword === 'foreach' || keyword === 'while') kind = 'loop';
+else if (keyword === 'switch') kind = 'switch';
+else if (keyword === 'try' || keyword === 'catch' || keyword === 'finally') kind = keyword;
+else continue;
+const baseDepth = flowDepthAt(scan, masked, lineIndex, match.index);
+let cursor = match.index + match[0].length;
+let endPos = cursor;
+if (kind === 'if' || kind === 'elif' || kind === 'loop' || kind === 'switch' || kind === 'catch') {
+const nextChar = flowFindNextNonSpace(masked, lineIndex, cursor);
+if (!nextChar) continue;
+if ((masked[nextChar.lineIndex] || '')[nextChar.pos] !== '(') continue;
+const closeParen = flowFindMatchingParen(masked, nextChar.lineIndex, nextChar.pos);
+if (!closeParen) continue;
+cursor = closeParen.pos + 1;
+endPos = cursor;
+var braceLine = closeParen.lineIndex;
+var bracePos = cursor;
+} else {
+var braceLine = lineIndex;
+var bracePos = cursor;
+}
+const brace = flowFindOpenBraceForHeader(masked, scan, braceLine, bracePos);
+if (!brace || !brace.close) continue;
+if (byLine && !byLine.has(lineIndex + 1)) continue;
+const afterLine = (() => {
+for (let j = brace.close.line; j < masked.length; j += 1) {
+const ln = j + 1;
+if (byLine && byLine.has(ln) && ln > brace.close.line) return ln;
+}
+return 0;
+})();
+blocks.push({
+kind,
+headerLine: lineIndex + 1,
+headerPos: match.index,
+baseDepth,
+openLine: brace.line,
+closeLine: brace.close.line,
+closePos: brace.close.pos,
+afterLine,
+python: false,
+});
+}
+}
+return blocks;
+}
+function flowEstimateTextWidth(text, size) {
+const value = String(text || '');
+const fontSize = size || 12;
+let width = 0;
+for (const char of value) {
+const cp = char.codePointAt(0) || 0;
+if (cp >= 0x2e80) width += fontSize;
+else if (char === ' ') width += fontSize * 0.34;
+else if (/[ilI1.,:;|!]/.test(char)) width += fontSize * 0.34;
+else if (/[MW@#%&]/.test(char)) width += fontSize * 0.9;
+else width += fontSize * 0.6;
+}
+return width;
+}
+function flowNodeBox(node) {
+const label = flowEstimateTextWidth(node.label, node.kind === 'decision' ? 13 : 12);
+const subtitle = node.subtitle ? flowEstimateTextWidth(node.subtitle, 10) : 0;
+const kind = node.kind || 'process';
+let width;
+let height;
+if (kind === 'start' || kind === 'end') {
+width = Math.min(210, Math.max(96, label + 48));
+height = 36;
+} else if (kind === 'connector') {
+width = Math.min(180, Math.max(46, label + 30));
+height = 30;
+} else if (kind === 'decision') {
+width = Math.min(540, Math.max(210, label * 1.55 + 70));
+height = 84;
+} else if (kind === 'terminal') {
+width = Math.min(470, Math.max(150, label + 64));
+height = 44;
+} else if (kind === 'jump') {
+width = Math.min(300, Math.max(118, label + 46));
+height = 34;
+} else if (kind === 'module') {
+width = Math.min(380, Math.max(168, Math.max(label, subtitle) + 58));
+height = 70;
+} else if (kind === 'function' || kind === 'method' || kind === 'constructor' || kind === 'arrow' || kind === 'subroutine' || kind === 'top') {
+width = Math.min(380, Math.max(158, Math.max(label, subtitle) + 60));
+height = node.subtitle ? 68 : 54;
+} else if (kind === 'io') {
+width = Math.min(470, Math.max(160, label + 64));
+height = 52;
+} else if (kind === 'comment') {
+width = Math.min(500, Math.max(150, label + 44));
+height = 46;
+} else if (kind === 'merge') {
+width = Math.min(360, Math.max(120, label + 44));
+height = 40;
+} else {
+width = Math.min(500, Math.max(156, label + 48));
+height = subtitle ? 60 : 48;
+}
+return { w: Math.round(width), h: Math.round(height) };
+}
+function flowEdgePoint(c1x, c1y, c2x, c2y, ex, ey, sx, sy, t) {
+const u = 1 - t;
+const x = u * u * u * sx + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t * t * t * ex;
+const y = u * u * u * sy + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t * t * t * ey;
+return { x, y };
+}
+function flowEdgeGeometry(edge, from, to, direction) {
+let sx; let sy; let c1x; let c1y; let c2x; let c2y; let ex; let ey; let labelT = 0.5;
+if (direction === 'TB') {
+if (edge.from === edge.to) {
+sx = from.x + from.w * 0.68;
+sy = from.y + 2;
+ex = from.x + from.w * 0.32;
+ey = from.y + 2;
+c1x = from.x + from.w * 0.86;
+c1y = from.y - 46;
+c2x = from.x + from.w * 0.14;
+c2y = from.y - 46;
+} else if (to.y >= from.y + from.h - 2) {
+sx = from.x + from.w / 2;
+sy = from.y + from.h;
+ex = to.x + to.w / 2;
+ey = to.y;
+const lead = Math.max(26, Math.min(140, (ey - sy) * 0.45));
+c1x = sx;
+c1y = sy + lead;
+c2x = ex;
+c2y = ey - lead;
+} else {
+sx = from.x + from.w;
+sy = from.y + from.h * 0.5;
+ex = to.x + to.w;
+ey = to.y + to.h * 0.5;
+const side = Math.max(58, Math.min(180, Math.abs(ey - sy) * 0.35 + 52));
+c1x = sx + side;
+c1y = sy;
+c2x = ex + side;
+c2y = ey;
+labelT = 0.5;
+}
+} else if (edge.from === edge.to) {
+sx = from.x + from.w * 0.68;
+sy = from.y + 2;
+ex = from.x + from.w * 0.32;
+ey = from.y + 2;
+c1x = from.x + from.w * 0.88;
+c1y = from.y - 42;
+c2x = from.x + from.w * 0.12;
+c2y = from.y - 42;
+} else if (to.x >= from.x + from.w - 2) {
+sx = from.x + from.w;
+sy = from.y + from.h / 2;
+ex = to.x;
+ey = to.y + to.h / 2;
+const lead = Math.max(30, Math.min(170, (ex - sx) * 0.5));
+c1x = sx + lead;
+c1y = sy;
+c2x = ex - lead;
+c2y = ey;
+} else {
+sx = from.x + from.w * 0.5;
+sy = from.y + from.h;
+ex = to.x + to.w * 0.5;
+ey = to.y + to.h;
+const drop = Math.max(42, Math.min(160, Math.abs(ex - sx) * 0.22 + 42));
+c1x = sx;
+c1y = sy + drop;
+c2x = ex;
+c2y = ey + drop;
+labelT = 0.5;
+}
+const labelPoint = flowEdgePoint(c1x, c1y, c2x, c2y, ex, ey, sx, sy, edge.label ? Math.min(labelT, 0.38) : labelT);
+const minX = Math.min(sx, c1x, c2x, ex) - 8;
+const maxX = Math.max(sx, c1x, c2x, ex) + 8;
+const minY = Math.min(sy, c1y, c2y, ey) - 8;
+const maxY = Math.max(sy, c1y, c2y, ey) + 8;
+return {
+d: 'M' + sx.toFixed(2) + ',' + sy.toFixed(2) + ' C' + c1x.toFixed(2) + ',' + c1y.toFixed(2) + ' ' + c2x.toFixed(2) + ',' + c2y.toFixed(2) + ' ' + ex.toFixed(2) + ',' + ey.toFixed(2),
+labelX: labelPoint.x,
+labelY: labelPoint.y,
+bbox: [minX, minY, maxX, maxY],
+};
+}
+function flowLayout(nodes, edges, options) {
+const opts = options || {};
+const direction = opts.direction === 'TB' ? 'TB' : 'LR';
+const list = (nodes || []).map((node, index) => Object.assign({}, node, { index }));
+const byId = new Map(list.map((node) => [node.id, node]));
+for (const node of list) {
+const box = flowNodeBox(node);
+node.w = box.w;
+node.h = box.h;
+node.x = 0;
+node.y = 0;
+}
+const validEdges = (edges || []).filter((edge) => byId.has(edge.from) && byId.has(edge.to));
+const undirected = new Map(list.map((node) => [node.id, new Set()]));
+for (const edge of validEdges) {
+if (edge.from === edge.to) {
+undirected.get(edge.from).add(edge.to);
+continue;
+}
+undirected.get(edge.from).add(edge.to);
+undirected.get(edge.to).add(edge.from);
+}
+const components = [];
+const seenNode = new Set();
+for (const node of list) {
+if (seenNode.has(node.id)) continue;
+const comp = [];
+const queue = [node.id];
+seenNode.add(node.id);
+for (let head = 0; head < queue.length; head += 1) {
+const id = queue[head];
+comp.push(byId.get(id));
+for (const next of undirected.get(id)) {
+if (seenNode.has(next)) continue;
+seenNode.add(next);
+queue.push(next);
+}
+}
+comp.sort((a, b) => a.index - b.index);
+components.push(comp);
+}
+const outgoing = new Map(list.map((node) => [node.id, []]));
+for (const edge of validEdges) {
+if (edge.from === edge.to) continue;
+outgoing.get(edge.from).push(edge);
+}
+const color = new Map();
+const backEdges = new Set();
+for (const node of list) {
+if (color.get(node.id)) continue;
+color.set(node.id, 1);
+const stack = [{ id: node.id, index: 0, edges: outgoing.get(node.id) }];
+while (stack.length) {
+const frame = stack[stack.length - 1];
+if (frame.index >= frame.edges.length) {
+color.set(frame.id, 2);
+stack.pop();
+continue;
+}
+const edge = frame.edges[frame.index];
+frame.index += 1;
+const state = color.get(edge.to) || 0;
+if (state === 0) {
+color.set(edge.to, 1);
+stack.push({ id: edge.to, index: 0, edges: outgoing.get(edge.to) });
+} else if (state === 1) {
+backEdges.add(edge.id);
+}
+}
+}
+const dagOutgoing = new Map(list.map((node) => [node.id, []]));
+const indegree = new Map(list.map((node) => [node.id, 0]));
+for (const edge of validEdges) {
+if (backEdges.has(edge.id) || edge.from === edge.to) continue;
+dagOutgoing.get(edge.from).push(edge.to);
+indegree.set(edge.to, indegree.get(edge.to) + 1);
+}
+const layer = new Map(list.map((node) => [node.id, 0]));
+const queue = list.filter((node) => indegree.get(node.id) === 0).map((node) => node.id);
+for (let head = 0; head < queue.length; head += 1) {
+const id = queue[head];
+const base = layer.get(id);
+for (const next of dagOutgoing.get(id)) {
+if (layer.get(next) < base + 1) layer.set(next, base + 1);
+indegree.set(next, indegree.get(next) - 1);
+if (indegree.get(next) === 0) queue.push(next);
+}
+}
+const placed = [];
+let componentX = 0;
+let componentY = 0;
+let rowHeight = 0;
+const maxRowWidth = opts.maxRowWidth || 1640;
+const compGap = 54;
+const layerGap = direction === 'TB' ? 54 : 92;
+const crossGap = direction === 'TB' ? 30 : 26;
+for (const comp of components) {
+const ids = new Set(comp.map((node) => node.id));
+const layers = new Map();
+for (const node of comp) {
+const key = layer.get(node.id) || 0;
+if (!layers.has(key)) layers.set(key, []);
+layers.get(key).push(node);
+}
+const layerKeys = [...layers.keys()].sort((a, b) => a - b);
+const parentEdges = new Map(comp.map((node) => [node.id, []]));
+for (const edge of validEdges) {
+if (!ids.has(edge.from) || !ids.has(edge.to) || edge.from === edge.to) continue;
+if (layer.get(edge.from) < layer.get(edge.to)) parentEdges.get(edge.to).push(edge.from);
+}
+for (const key of layerKeys) {
+const group = layers.get(key);
+if (key === layerKeys[0]) {
+group.sort((a, b) => a.index - b.index);
+continue;
+}
+const anchors = new Map();
+for (const node of group) {
+let sum = 0;
+let count = 0;
+for (const parentId of parentEdges.get(node.id) || []) {
+const parent = byId.get(parentId);
+if (parent && anchors.has(parentId)) {
+sum += anchors.get(parentId);
+count += 1;
+}
+}
+node.__bary = count ? sum / count : Number.MAX_SAFE_INTEGER;
+}
+group.sort((a, b) => (a.__bary === b.__bary ? a.index - b.index : a.__bary - b.__bary));
+group.forEach((node, index) => anchors.set(node.id, index));
+for (const node of group) delete node.__bary;
+for (const node of group) layers.set(key, group);
+}
+const anchors = new Map();
+for (const key of layerKeys) {
+const group = layers.get(key);
+if (key > layerKeys[0]) {
+for (const node of group) {
+let sum = 0;
+let count = 0;
+for (const parentId of parentEdges.get(node.id) || []) {
+if (anchors.has(parentId)) {
+sum += anchors.get(parentId);
+count += 1;
+}
+}
+node.__bary = count ? sum / count : Number.MAX_SAFE_INTEGER;
+}
+group.sort((a, b) => (a.__bary === b.__bary ? a.index - b.index : a.__bary - b.__bary));
+}
+group.forEach((node, index) => anchors.set(node.id, index));
+for (const node of group) delete node.__bary;
+}
+const layerSizes = new Map();
+let maxCross = 0;
+for (const key of layerKeys) {
+const group = layers.get(key);
+const mainSize = direction === 'TB' ? Math.max(...group.map((node) => node.h)) : Math.max(...group.map((node) => node.w));
+const crossSize = group.reduce((sum, node) => sum + (direction === 'TB' ? node.w : node.h), 0) + crossGap * Math.max(0, group.length - 1);
+layerSizes.set(key, { main: mainSize, cross: crossSize, group });
+maxCross = Math.max(maxCross, crossSize);
+}
+let mainCursor = 0;
+for (const key of layerKeys) {
+const info = layerSizes.get(key);
+let crossCursor = (maxCross - info.cross) / 2;
+for (const node of info.group) {
+if (direction === 'TB') {
+node.x = crossCursor;
+node.y = mainCursor + (info.main - node.h) / 2;
+crossCursor += node.w + crossGap;
+} else {
+node.y = crossCursor;
+node.x = mainCursor + (info.main - node.w) / 2;
+crossCursor += node.h + crossGap;
+}
+}
+mainCursor += info.main + layerGap;
+}
+let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
+for (const node of comp) {
+minX = Math.min(minX, node.x);
+minY = Math.min(minY, node.y);
+maxX = Math.max(maxX, node.x + node.w);
+maxY = Math.max(maxY, node.y + node.h);
+}
+const width = maxX - minX;
+const height = maxY - minY;
+if (componentX > 0 && componentX + width > maxRowWidth) {
+componentX = 0;
+componentY += rowHeight + compGap;
+rowHeight = 0;
+}
+for (const node of comp) {
+node.x = node.x - minX + componentX;
+node.y = node.y - minY + componentY;
+}
+placed.push(...comp);
+componentX += width + compGap;
+rowHeight = Math.max(rowHeight, height);
+}
+let width = 0;
+let height = 0;
+for (const node of placed) {
+width = Math.max(width, node.x + node.w);
+height = Math.max(height, node.y + node.h);
+}
+const layoutEdges = validEdges.map((edge) => {
+const from = byId.get(edge.from);
+const to = byId.get(edge.to);
+const geo = flowEdgeGeometry(edge, from, to, direction);
+return Object.assign({}, edge, geo, { index: edge.index });
+});
+layoutEdges.sort((a, b) => (a.index || 0) - (b.index || 0));
+return { nodes: placed, edges: layoutEdges, width: Math.ceil(width), height: Math.ceil(height), direction };
+}
+function flowReadPreference(name, fallback) {
+try {
+const raw = localStorage.getItem('dsh.canvas.flow.' + name);
+if (name === 'granularity' && (raw === 'module' || raw === 'function' || raw === 'line')) return raw;
+if (name === 'style' && (raw === 'paper' || raw === 'blueprint' || raw === 'neon')) return raw;
+} catch {
+}
+return fallback;
+}
+function flowWritePreference(name, value) {
+try {
+localStorage.setItem('dsh.canvas.flow.' + name, String(value));
+} catch {
+}
+}
+function flowDirOf(path) {
+const value = String(path || '').replace(/\\/g, '/');
+return value.includes('/') ? value.slice(0, value.lastIndexOf('/')) : '';
+}
+function flowBaseName(path) {
+const value = String(path || '').replace(/\\/g, '/');
+return value.split('/').pop() || value;
+}
+async function flowReadWhole(sessionId, path, signal, onPage) {
+const files = workspaceFiles();
+if (!files || typeof files.read !== 'function') throw new Error('workspaceFiles.read unavailable');
+const location = workspaceLocation(await workspaceRoot(sessionId, signal), path);
+const lines = [];
+let offset = 1;
+let version;
+let absolutePath = location.path;
+let pages = 0;
+for (;;) {
+if (signal && signal.aborted) throw new Error('aborted');
+const result = unwrap(await files.read(sessionId, location, { offset }, signal));
+if (!result) throw new Error('empty read result');
+if (result.absolutePath) absolutePath = String(result.absolutePath);
+if (result.version !== undefined) version = result.version;
+const count = Number(result.lines) || 0;
+if (count > 0) {
+const pageLines = String(result.text || '').split('\n');
+const limit = Math.min(count, pageLines.length);
+for (let i = 0; i < limit; i += 1) lines.push(pageLines[i]);
+for (let i = limit; i < count; i += 1) lines.push('');
+offset += count;
+}
+pages += 1;
+if (onPage) onPage({ lines: lines.length, pages, eof: Boolean(result.eof) });
+if (result.eof) break;
+if (!count) break;
+await new Promise((resolve) => setTimeout(resolve, 0));
+}
+return { lines, version, absolutePath };
+}
+function flowContextAround(lines, startLine, endLine) {
+try {
+const rows = lines || [];
+const startIndex = Math.max(0, Number(startLine) - 1);
+const offset = rows.slice(0, startIndex).reduce((sum, row) => sum + String(row).length + 1, 0);
+const source = rows.join('\n');
+const block = rows.slice(startIndex, Math.max(startIndex + 1, Number(endLine))).join('\n');
+return {
+before: source.slice(Math.max(0, offset - 24), offset),
+after: source.slice(offset + block.length, offset + block.length + 24),
+};
+} catch {
+return undefined;
+}
+}
+function flowNodePath(node, currentPath) {
+return String(node.path || currentPath || '');
+}
+function flowMarkHitsNode(node, mark, currentPath) {
+if (!mark || mark.kind !== 'text' || !Array.isArray(mark.lines) || node.synthetic) return false;
+if (!sameFile(mark.path, flowNodePath(node, currentPath))) return false;
+const from = Number(node.startLine) || 1;
+const to = Number(node.endLine) || from;
+return mark.lines[0] <= to && mark.lines[1] >= from;
+}
+function flowNodeExactMark(node, marks, currentPath) {
+const path = flowNodePath(node, currentPath);
+const from = Number(node.startLine) || 1;
+const to = Number(node.endLine) || from;
+return (marks || []).find(
+(mark) => mark && mark.kind === 'text' && Array.isArray(mark.lines) && mark.lines[0] === from && mark.lines[1] === to && sameFile(mark.path, path),
+);
+}
+function flowNodeCodeLabel(node, currentPath) {
+const path = flowNodePath(node, currentPath);
+const lang = flowLangOf(path);
+return lang;
+}
+function flowNodeSubtitle(node, labels) {
+if (node.kind === 'module') return labels.functionsCount.replace('{count}', String((node.functions || []).length));
+if (node.kind === 'start' || node.kind === 'end' || node.synthetic) return '';
+const from = node.headerLine || node.startLine || 1;
+const to = node.endLine || from;
+return labels.linesRange.replace('{from}', String(from)).replace('{to}', String(to));
+}
+function flowCodesForNode(node, currentPath) {
+return String(node.code || '');
+}
+function flowShapeElement(node, keyPrefix) {
+const w = node.w;
+const h = node.h;
+const components = [];
+const key = (name) => String(keyPrefix || 's') + ':' + name;
+if (node.kind === 'decision') {
+components.push(
+React.createElement('polygon', {
+key: key('shape'),
+className: 'dshcv-flowshape',
+points: w / 2 + ',0 ' + w + ',' + h / 2 + ' ' + w / 2 + ',' + h + ' 0,' + h / 2,
+}),
+);
+} else if (node.kind === 'io') {
+const skew = Math.min(20, w * 0.08);
+components.push(
+React.createElement('polygon', {
+key: key('shape'),
+className: 'dshcv-flowshape',
+points: skew + ',0 ' + w + ',0 ' + (w - skew) + ',' + h + ' 0,' + h,
+}),
+);
+} else if (node.kind === 'start' || node.kind === 'end' || node.kind === 'terminal') {
+components.push(
+React.createElement('rect', {
+key: key('shape'),
+className: 'dshcv-flowshape',
+x: 0.75,
+y: 0.75,
+width: Math.max(1, w - 1.5),
+height: Math.max(1, h - 1.5),
+rx: Math.min(h / 2, 24),
+ry: Math.min(h / 2, 24),
+}),
+);
+} else if (node.kind === 'connector') {
+components.push(
+React.createElement('rect', {
+key: key('shape'),
+className: 'dshcv-flowshape',
+x: 0.75,
+y: 0.75,
+width: Math.max(1, w - 1.5),
+height: Math.max(1, h - 1.5),
+rx: 8,
+ry: 8,
+}),
+);
+} else {
+const radius = node.kind === 'module' ? 10 : node.kind === 'jump' ? 8 : 12;
+components.push(
+React.createElement('rect', {
+key: key('shape'),
+className: 'dshcv-flowshape',
+x: 0.75,
+y: 0.75,
+width: Math.max(1, w - 1.5),
+height: Math.max(1, h - 1.5),
+rx: radius,
+ry: radius,
+}),
+);
+if (node.kind === 'function' || node.kind === 'method' || node.kind === 'constructor' || node.kind === 'arrow' || node.kind === 'subroutine' || node.kind === 'top') {
+components.push(
+React.createElement('line', {
+key: key('left'),
+className: 'dshcv-flowruleshape',
+x1: 11,
+y1: 9,
+x2: 11,
+y2: Math.max(9, h - 9),
+}),
+);
+components.push(
+React.createElement('line', {
+key: key('right'),
+className: 'dshcv-flowruleshape',
+x1: Math.max(11, w - 11),
+y1: 9,
+x2: Math.max(11, w - 11),
+y2: Math.max(9, h - 9),
+}),
+);
+}
+if (node.kind === 'module') {
+components.push(
+React.createElement('path', {
+key: key('tab'),
+className: 'dshcv-flowtabshape',
+d: 'M12,1 H' + Math.min(84, w - 14) + ' V9 H12 Z',
+}),
+);
+}
+}
+return React.createElement(
+'svg',
+{
+className: 'dshcv-flownodeshape',
+width: node.w,
+height: node.h,
+viewBox: '0 0 ' + node.w + ' ' + node.h,
+'aria-hidden': 'true',
+focusable: 'false',
+},
+components,
+);
+}
+function FlowCodePreview(props) {
+const code = String(props.code || '');
+const startLine = Number(props.startLine) || 1;
+const lang = props.lang || '';
+const manageable = code.length <= 240000 && code.split('\n').length <= 4000;
+const rows = React.useMemo(() => {
+if (!manageable) return null;
+const lines = code.split('\n');
+const tokens = buildCodeLines(code, lang);
+return lines.map((line, index) =>
+React.createElement(
+'div',
+{ key: 'line' + index, className: 'dshcv-flowline', 'data-flow-line': startLine + index },
+React.createElement('span', { className: 'dshcv-flownumcol' }, String(startLine + index)),
+React.createElement(
+'span',
+{ className: 'dshcv-flowtextcol' },
+tokens && tokens[index]
+? tokens[index].map(([text, cls], tokenIndex) =>
+React.createElement('span', { key: tokenIndex, className: cls ? 'dshcv-tok dshcv-tok-' + cls : undefined }, text),
+)
+: line || ' ',
+),
+),
+);
+}, [code, lang, startLine, manageable]);
+if (!manageable) {
+return React.createElement('pre', { className: 'dshcv-flowcodeplain' }, code);
+}
+return React.createElement('div', { className: 'dshcv-flowcode' }, rows);
+}
+function FlowCard(props) {
+const node = props.node;
+const pinned = Boolean(props.pinned);
+const currentPath = props.currentPath;
+const sourceLines = props.sourceLines || [];
+useVersion();
+const marks = store.marks;
+const nodePath = flowNodePath(node, currentPath);
+const nodeMarks = marks.filter((mark) => flowMarkHitsNode(node, mark, currentPath));
+const exactMark = flowNodeExactMark(node, marks, currentPath);
+const [note, setNote] = React.useState(exactMark ? exactMark.note || '' : '');
+const [message, setMessage] = React.useState('');
+const exactIdRef = React.useRef(exactMark ? exactMark.id : '');
+const noteRef = React.useRef(null);
+React.useEffect(() => {
+const currentId = exactMark ? exactMark.id : '';
+if (currentId !== exactIdRef.current) {
+exactIdRef.current = currentId;
+setNote(exactMark ? exactMark.note || '' : '');
+}
+}, [exactMark && exactMark.id]);
+const nodeLang = flowNodeCodeLabel(node, currentPath);
+const codeStart = node.startLine || (node.line ? node.line : 1);
+const codeHeight = Math.max(120, Math.min(420, props.maxCodeHeight || 360));
+const save = () => {
+try {
+const context = flowContextAround(
+sameFile(nodePath, currentPath) && sourceLines.length ? sourceLines : String(node.code || '').split('\n'),
+node.startLine,
+node.endLine,
+);
+if (exactMark) {
+if (typeof setMarkNote === 'function') setMarkNote(exactMark.id, note);
+setMessage(t('已更新标注'));
+return;
+}
+const number = addMark({
+kind: 'text',
+path: nodePath,
+lines: [node.startLine, node.endLine],
+quote: node.kind === 'module' ? '' : String(node.code || '').slice(0, 1200),
+note: note || '',
+flowLevel: props.granularity || 'function',
+flowLabel: node.label || '',
+context,
+});
+if (number) setMessage(t('已标注为 #{number}', { number }));
+else setMessage(t('未能添加标注'));
+} catch (error) {
+setMessage(t('未能添加标注'));
+}
+};
+const pathLine = node.kind === 'module' ? node.path : node.path && node.path !== currentPath ? node.path : '';
+const header = React.createElement(
+'div',
+{ className: 'dshcv-flowcardhead' },
+React.createElement(
+'div',
+{ className: 'dshcv-flowcardtitlewrap' },
+React.createElement('span', { className: 'dshcv-flowcardkind', 'data-kind': node.kind }, node.kind === 'module' ? 'M' : node.kind === 'line' ? 'L' : 'ƒ'),
+React.createElement('span', { className: 'dshcv-flowcardtitle', title: node.label }, node.label),
+),
+pinned
+? React.createElement(
+'button',
+{
+type: 'button',
+className: 'dshcv-btn',
+'data-kind': 'quiet',
+title: t('关闭'),
+'aria-label': t('关闭'),
+onClick: props.onClose,
+},
+'×',
+)
+: null,
+);
+const meta = React.createElement(
+'div',
+{ className: 'dshcv-flowcardmeta' },
+pathLine ? React.createElement('span', { className: 'dshcv-flowcardpath', title: pathLine }, pathLine) : null,
+pathLine && node.subtitle ? ' · ' : null,
+node.subtitle ? React.createElement('span', null, node.subtitle) : null,
+nodeMarks.length
+? React.createElement(
+'span',
+{ className: 'dshcv-flowcardtags' },
+nodeMarks.slice(0, 6).map((mark) => React.createElement('span', { key: mark.id, className: 'dshcv-flowtag', title: mark.note || '' }, '#' + mark.n)),
+nodeMarks.length > 6 ? React.createElement('span', { className: 'dshcv-flowtag' }, '+' + (nodeMarks.length - 6)) : null,
+)
+: null,
+);
+const editor = pinned
+? React.createElement(
+'div',
+{ className: 'dshcv-flowannot' },
+React.createElement('textarea', {
+ref: noteRef,
+className: 'dshcv-flowcardnote',
+value: note,
+placeholder: t('写下对这段代码的修改意见'),
+spellCheck: false,
+onChange: (event) => setNote(event.target.value),
+}),
+React.createElement(
+'div',
+{ className: 'dshcv-flowcardactions' },
+React.createElement(
+'button',
+{ type: 'button', className: 'dshcv-btn', 'data-kind': 'primary', onClick: save },
+exactMark ? t('更新标注') : t('添加标注'),
+),
+message ? React.createElement('span', { className: 'dshcv-msg' }, message) : null,
+),
+)
+: React.createElement('div', { className: 'dshcv-flowcardhint' }, t('点击节点可固定并添加标注'));
+const style = {
+left: props.left + 'px',
+top: props.top + 'px',
+width: props.width + 'px',
+maxHeight: props.maxHeight + 'px',
+};
+return React.createElement(
+'div',
+{
+className:
+'dshcv-flowcard' +
+(pinned ? ' is-pinned' : '') +
+(props.leaving ? ' is-leaving' : '') +
+(props.side === 'left' ? ' is-left' : ''),
+style,
+onPointerDown: (event) => event.stopPropagation(),
+role: pinned ? 'dialog' : undefined,
+'aria-label': node.label,
+},
+header,
+meta,
+React.createElement(
+'div',
+{ className: 'dshcv-flowcodewrap', style: { maxHeight: codeHeight + 'px' } },
+React.createElement(FlowCodePreview, { code: node.code || '', lang: nodeLang, startLine: codeStart }),
+),
+editor,
+);
+}
+function flowInitialView(layout, stage, granularity) {
+const padding = 54;
+if (!layout || !layout.nodes.length) return { zoom: 1, x: 0, y: 0 };
+const fit = Math.min(stage.w / (layout.width + padding * 2), stage.h / (layout.height + padding * 2), 1);
+if (fit >= 0.55) {
+return { zoom: fit, x: (stage.w - layout.width * fit) / 2, y: (stage.h - layout.height * fit) / 2 };
+}
+const focus =
+layout.nodes.find((node) => node.active) ||
+layout.nodes.find((node) => node.kind === 'function' || node.kind === 'module' || node.kind === 'method') ||
+layout.nodes.find((node) => node.kind === 'start') ||
+layout.nodes[0];
+const zoom = Math.max(0.62, Math.min(0.84, fit < 0.55 ? 0.78 : fit));
+const anchorY = granularity === 'line' || (layout.direction === 'TB') ? stage.h * 0.22 : stage.h * 0.5;
+return {
+zoom,
+x: stage.w / 2 - (focus.x + focus.w / 2) * zoom,
+y: anchorY - (focus.y + focus.h / 2) * zoom,
+};
+}
+function flowFitView(layout, stage) {
+if (!layout || !layout.nodes.length) return { zoom: 1, x: 0, y: 0 };
+const padding = 30;
+const fit = Math.min(stage.w / (layout.width + padding * 2), stage.h / (layout.height + padding * 2), 1.2);
+const zoom = Math.max(0.04, fit);
+return { zoom, x: (stage.w - layout.width * zoom) / 2, y: (stage.h - layout.height * zoom) / 2 };
+}
+function CodeFlowDoc(props) {
+const doc = props.doc;
+const sessionId = props.sessionId;
+const lang = props.lang || flowLangOf(doc.path);
+const flowLocaleKey = t('流程图');
+useVersion();
+useHoverVersion();
+const [reloadKey, setReloadKey] = React.useState(0);
+const [granularity, setGranularity] = React.useState(() => flowReadPreference('granularity', 'function'));
+const [style, setStyle] = React.useState(() => flowReadPreference('style', 'paper'));
+const [styleOpen, setStyleOpen] = React.useState(false);
+const [textState, setTextState] = React.useState({ status: 'loading', lines: [], revision: 0, error: '', count: 0 });
+const [progress, setProgress] = React.useState({ lines: 0, pages: 0 });
+const [moduleState, setModuleState] = React.useState({ status: 'idle', key: '', files: [], revision: 0, error: '', loaded: 0, total: 0 });
+const [model, setModel] = React.useState({ status: 'loading', layout: null, granularity: 'function', error: '' });
+const [stage, setStage] = React.useState({ w: 0, h: 0 });
+const [view, setView] = React.useState({ zoom: 1, x: 0, y: 0 });
+const viewRef = React.useRef(view);
+viewRef.current = view;
+const [pinnedId, setPinnedId] = React.useState(null);
+const pinnedRef = React.useRef(pinnedId);
+pinnedRef.current = pinnedId;
+const [hover, setHover] = React.useState({ id: '', closing: false });
+const hoverRef = React.useRef(hover);
+hoverRef.current = hover;
+const stageRef = React.useRef(null);
+const dragRef = React.useRef(null);
+const frameRef = React.useRef(0);
+const pendingViewRef = React.useRef(null);
+const enterTimer = React.useRef(0);
+const closeTimer = React.useRef(0);
+const fitKeyRef = React.useRef(null);
+const styleButtonRef = React.useRef(null);
+const moduleLoadKeyRef = React.useRef('');
+const markerRef = React.useRef('');
+if (!markerRef.current) markerRef.current = 'dshcv-flowarrow-' + Math.random().toString(36).slice(2);
+const labels = React.useMemo(
+() => ({
+top: t('顶层代码'),
+start: t('开始'),
+end: t('结束'),
+trueLabel: t('是'),
+falseLabel: t('否'),
+loopLabel: t('循环'),
+functionsCount: t('{count} 个函数'),
+linesRange: t('第 {from}-{to} 行'),
+}),
+[flowLocaleKey],
+);
+const styleLabels = {
+paper: t('纸墨'),
+blueprint: t('蓝图'),
+neon: t('霓虹'),
+};
+const applyView = React.useCallback((next, immediate) => {
+viewRef.current = next;
+if (immediate) {
+if (frameRef.current) {
+cancelAnimationFrame(frameRef.current);
+frameRef.current = 0;
+}
+pendingViewRef.current = null;
+setView(next);
+return;
+}
+pendingViewRef.current = next;
+if (!frameRef.current && typeof requestAnimationFrame === 'function') {
+frameRef.current = requestAnimationFrame(() => {
+frameRef.current = 0;
+if (pendingViewRef.current) setView(pendingViewRef.current);
+});
+}
+}, []);
+const clearEnterTimer = () => {
+if (enterTimer.current) {
+clearTimeout(enterTimer.current);
+enterTimer.current = 0;
+}
+};
+const clearCloseTimer = () => {
+if (closeTimer.current) {
+clearTimeout(closeTimer.current);
+closeTimer.current = 0;
+}
+};
+const hideHoverNow = () => {
+clearEnterTimer();
+clearCloseTimer();
+const next = { id: '', closing: false };
+hoverRef.current = next;
+setHover(next);
+};
+const openHoverNode = (nodeId) => {
+if (pinnedRef.current) return;
+const next = { id: nodeId, closing: false };
+hoverRef.current = next;
+setHover(next);
+};
+const maybeOpenHover = (nodeId) => {
+if (pinnedRef.current) return;
+clearEnterTimer();
+clearCloseTimer();
+if (hoverRef.current.id === nodeId) {
+if (hoverRef.current.closing) openHoverNode(nodeId);
+return;
+}
+if (hoverRef.current.id) {
+const old = hoverRef.current.id;
+const closing = { id: old, closing: true };
+hoverRef.current = closing;
+setHover(closing);
+closeTimer.current = setTimeout(() => {
+closeTimer.current = 0;
+if (hoverRef.current.id === old && hoverRef.current.closing) {
+const empty = { id: '', closing: false };
+hoverRef.current = empty;
+setHover(empty);
+}
+}, 180);
+}
+enterTimer.current = setTimeout(() => {
+enterTimer.current = 0;
+if (pinnedRef.current || hoverRef.current.id === nodeId) return;
+openHoverNode(nodeId);
+}, 800);
+};
+const leaveHoverNode = (nodeId) => {
+clearEnterTimer();
+if (hoverRef.current.id !== nodeId) return;
+const closing = { id: nodeId, closing: true };
+hoverRef.current = closing;
+setHover(closing);
+clearCloseTimer();
+closeTimer.current = setTimeout(() => {
+closeTimer.current = 0;
+if (hoverRef.current.id === nodeId && hoverRef.current.closing) {
+const empty = { id: '', closing: false };
+hoverRef.current = empty;
+setHover(empty);
+}
+}, 180);
+};
+const pinNode = (nodeId) => {
+clearEnterTimer();
+clearCloseTimer();
+const node = model.layout ? model.layout.nodes.find((item) => item.id === nodeId) : null;
+if (!node || node.interactive === false || node.synthetic) return;
+if (pinnedRef.current === nodeId) {
+pinnedRef.current = null;
+setPinnedId(null);
+return;
+}
+pinnedRef.current = nodeId;
+setPinnedId(nodeId);
+hideHoverNow();
+};
+const zoomAt = (nextZoom, clientX, clientY) => {
+const element = stageRef.current;
+if (!element) return;
+const rect = element.getBoundingClientRect();
+const current = viewRef.current;
+const zoom = Math.max(0.04, Math.min(2.4, nextZoom));
+const px = clientX - rect.left;
+const py = clientY - rect.top;
+const worldX = (px - current.x) / current.zoom;
+const worldY = (py - current.y) / current.zoom;
+applyView({ zoom, x: px - worldX * zoom, y: py - worldY * zoom }, true);
+};
+React.useEffect(() => {
+setTextState({ status: 'loading', lines: [], revision: 0, error: '', count: 0 });
+setModuleState({ status: 'idle', key: '', files: [], revision: 0, error: '', loaded: 0, total: 0 });
+setModel({ status: 'loading', layout: null, granularity, error: '' });
+if (!sessionId) return undefined;
+const controller = new AbortController();
+let cancelled = false;
+(async () => {
+try {
+const info = await readFileInfo(sessionId, doc.path, controller.signal);
+if (info && info.mtimeMs) noteFileVersion(doc.path, info.mtimeMs);
+const loaded = await flowReadWhole(sessionId, doc.path, controller.signal, (page) => {
+if (!cancelled) setProgress({ lines: page.lines, pages: page.pages });
+});
+if (cancelled) return;
+if (loaded.version !== undefined) noteFileVersion(doc.path, loaded.version);
+try {
+relocateMarks(doc.path, loaded.lines.join('\n'), Number(loaded.version) || 0);
+} catch {
+}
+setProgress({ lines: loaded.lines.length, pages: progress.pages });
+setTextState({ status: 'ready', lines: loaded.lines, revision: Date.now(), error: '', count: loaded.lines.length });
+} catch (error) {
+if (cancelled) return;
+setTextState({ status: 'error', lines: [], revision: Date.now(), error: errText(error), count: 0 });
+}
+})();
+return () => {
+cancelled = true;
+controller.abort();
+};
+}, [doc.path, sessionId, reloadKey]);
+React.useEffect(() => {
+if (!sessionId) return undefined;
+const key = sessionId + '|' + doc.path + '|' + reloadKey;
+if (granularity !== 'module' || textState.status !== 'ready') return undefined;
+if (moduleState.status === 'ready' && moduleState.key === key) return undefined;
+if (moduleLoadKeyRef.current === key) return undefined;
+moduleLoadKeyRef.current = key;
+const controller = new AbortController();
+let cancelled = false;
+setModuleState({ status: 'loading', key, files: [], revision: 0, error: '', loaded: 0, total: 0 });
+(async () => {
+try {
+const filesApi = workspaceFiles();
+if (!filesApi) throw new Error('workspaceFiles.list unavailable');
+const root = await workspaceRoot(sessionId, controller.signal);
+const dir = flowDirOf(doc.path);
+const listing = unwrap(await filesApi.list(sessionId, workspaceLocation(root, dir || '.'))) || {};
+if (cancelled) return;
+const entries = (listing.entries || [])
+.map((entry) => ({
+name: String(entry.name || entry.path || ''),
+dir: entry.type === 'directory' || entry.kind === 'directory' || entry.isDirectory === true,
+}))
+.filter((entry) => entry.name && !entry.name.startsWith('.') && !entry.dir && flowLangOf(entry.name));
+const active = normalizePath(doc.path);
+const files = [{ path: active, text: textState.lines.join('\n') }];
+const total = entries.length + 1;
+let loaded = 1;
+setModuleState({ status: 'loading', key, files, revision: 0, error: '', loaded, total });
+for (const entry of entries) {
+const path = dir ? dir + '/' + entry.name : entry.name;
+if (sameFile(path, active)) continue;
+if (cancelled) return;
+let text = '';
+try {
+const result = await flowReadWhole(sessionId, path, controller.signal);
+text = result.lines.join('\n');
+} catch {
+}
+loaded += 1;
+if (cancelled) return;
+files.push({ path, text });
+setModuleState({ status: 'loading', key, files: files.slice(), revision: 0, error: '', loaded, total });
+}
+if (cancelled) return;
+setModuleState({ status: 'ready', key, files, revision: Date.now(), error: '', loaded, total });
+} catch (error) {
+if (cancelled) return;
+setModuleState({
+status: 'ready',
+key,
+files: [{ path: normalizePath(doc.path), text: textState.lines.join('\n') }],
+revision: Date.now(),
+error: '',
+loaded: 1,
+total: 1,
+});
+} finally {
+if (moduleLoadKeyRef.current === key) moduleLoadKeyRef.current = '';
+}
+})();
+return () => {
+cancelled = true;
+controller.abort();
+if (moduleLoadKeyRef.current === key) moduleLoadKeyRef.current = '';
+};
+}, [granularity, sessionId, doc.path, reloadKey, textState.status, textState.revision]);
+React.useEffect(() => {
+if (granularity === 'module') return undefined;
+if (textState.status !== 'ready') {
+setModel({ status: 'loading', layout: null, granularity, error: '' });
+return undefined;
+}
+let cancelled = false;
+setModel({ status: 'analyzing', layout: null, granularity, error: '' });
+const timer = setTimeout(() => {
+try {
+const analysis = granularity === 'line' ? flowLineFlow(textState.lines, lang, labels, doc.path) : flowAnalyzeFunctions(textState.lines, lang, labels, doc.path);
+const nodes = analysis.nodes.map((node) => {
+const copy = Object.assign({}, node, { subtitle: flowNodeSubtitle(node, labels) });
+return copy;
+});
+const layout = flowLayout(nodes, analysis.edges, { direction: granularity === 'line' ? 'TB' : 'LR' });
+if (!cancelled) setModel({ status: 'ready', layout, granularity, error: '' });
+} catch (error) {
+if (!cancelled) setModel({ status: 'error', layout: null, granularity, error: errText(error) });
+}
+}, 0);
+return () => {
+cancelled = true;
+clearTimeout(timer);
+};
+}, [granularity, textState.status, textState.revision, doc.path, lang, flowLocaleKey]);
+React.useEffect(() => {
+if (granularity !== 'module') return undefined;
+if (moduleState.status !== 'ready') {
+setModel({ status: 'loading', layout: null, granularity, error: '' });
+return undefined;
+}
+let cancelled = false;
+setModel({ status: 'analyzing', layout: null, granularity, error: '' });
+const timer = setTimeout(() => {
+try {
+const analysis = flowAnalyzeModule(moduleState.files, normalizePath(doc.path), labels);
+const nodes = analysis.nodes.map((node) => Object.assign({}, node, { subtitle: flowNodeSubtitle(node, labels) }));
+const layout = flowLayout(nodes, analysis.edges, { direction: 'LR' });
+if (!cancelled) setModel({ status: 'ready', layout, granularity, error: '' });
+} catch (error) {
+if (!cancelled) setModel({ status: 'error', layout: null, granularity, error: errText(error) });
+}
+}, 0);
+return () => {
+cancelled = true;
+clearTimeout(timer);
+};
+}, [granularity, moduleState.status, moduleState.revision, doc.path, flowLocaleKey]);
+React.useEffect(() => {
+const element = stageRef.current;
+if (!element || typeof ResizeObserver === 'undefined') return undefined;
+const measure = () => {
+const w = element.clientWidth || 0;
+const h = element.clientHeight || 0;
+setStage((current) => (Math.abs(current.w - w) < 2 && Math.abs(current.h - h) < 2 ? current : { w, h }));
+};
+measure();
+const observer = makeObserver(ResizeObserver, measure);
+observer.observe(element);
+return () => observer.disconnect();
+}, []);
+React.useEffect(() => {
+const layout = model.layout;
+if (!layout || !layout.nodes.length || !stage.w || !stage.h) return;
+if (fitKeyRef.current === layout) return;
+fitKeyRef.current = layout;
+clearEnterTimer();
+clearCloseTimer();
+pinnedRef.current = null;
+setPinnedId(null);
+const empty = { id: '', closing: false };
+hoverRef.current = empty;
+setHover(empty);
+applyView(flowInitialView(layout, stage, model.granularity), true);
+}, [model.layout, stage.w, stage.h]);
+React.useEffect(() => {
+if (!styleOpen) return undefined;
+const onDown = (event) => {
+const target = event.target;
+if (target && typeof target.closest === 'function' && target.closest('.dshcv-flowstyle')) return;
+setStyleOpen(false);
+};
+window.addEventListener('pointerdown', onDown, true);
+return () => window.removeEventListener('pointerdown', onDown, true);
+}, [styleOpen]);
+React.useEffect(() => {
+const element = stageRef.current;
+if (!element) return undefined;
+const onWheel = (event) => {
+const target = event.target;
+if (target && typeof target.closest === 'function' && target.closest('.dshcv-flowcard')) return;
+event.preventDefault();
+const rect = element.getBoundingClientRect();
+const current = viewRef.current;
+if (event.ctrlKey || event.metaKey) {
+const factor = Math.exp(-event.deltaY * 0.0015);
+const zoom = Math.max(0.04, Math.min(2.4, current.zoom * factor));
+const px = event.clientX - rect.left;
+const py = event.clientY - rect.top;
+const worldX = (px - current.x) / current.zoom;
+const worldY = (py - current.y) / current.zoom;
+applyView({ zoom, x: px - worldX * zoom, y: py - worldY * zoom }, true);
+return;
+}
+applyView({ zoom: current.zoom, x: current.x - event.deltaX, y: current.y - event.deltaY }, false);
+};
+element.addEventListener('wheel', onWheel, { passive: false });
+return () => element.removeEventListener('wheel', onWheel);
+}, [applyView]);
+React.useEffect(() => {
+return () => {
+clearEnterTimer();
+clearCloseTimer();
+if (frameRef.current) cancelAnimationFrame(frameRef.current);
+frameRef.current = 0;
+};
+}, []);
+const hoverMark = store.hoverId ? store.marks.find((mark) => mark.id === store.hoverId) : null;
+const followRef = React.useRef('');
+React.useEffect(() => {
+const mark = hoverMark;
+const layout = model.layout;
+if (!mark || !layout) {
+followRef.current = '';
+return;
+}
+if (!followHoverOn() || followRef.current === mark.id) return;
+const target = layout.nodes.find((node) => flowMarkHitsNode(node, mark, doc.path));
+if (!target || !stageRef.current) return;
+followRef.current = mark.id;
+const rect = stageRef.current.getBoundingClientRect();
+const current = viewRef.current;
+const cx = current.x + (target.x + target.w / 2) * current.zoom;
+const cy = current.y + (target.y + target.h / 2) * current.zoom;
+if (cx < 70 || cx > rect.width - 70 || cy < 70 || cy > rect.height - 70) {
+applyView(
+{
+zoom: current.zoom,
+x: rect.width / 2 - (target.x + target.w / 2) * current.zoom,
+y: rect.height / 2 - (target.y + target.h / 2) * current.zoom,
+},
+true,
+);
+}
+}, [hoverMark && hoverMark.id, model.layout]);
+const layout = model.layout;
+let visibleNodes = [];
+let visibleEdges = [];
+const viewWorld = { x: -view.x / view.zoom, y: -view.y / view.zoom, w: stage.w / view.zoom, h: stage.h / view.zoom };
+if (layout) {
+const pad = 90;
+for (const node of layout.nodes) {
+if (node.x + node.w < viewWorld.x - pad || node.x > viewWorld.x + viewWorld.w + pad) continue;
+if (node.y + node.h < viewWorld.y - pad || node.y > viewWorld.y + viewWorld.h + pad) continue;
+visibleNodes.push(node);
+}
+for (const edge of layout.edges) {
+const box = edge.bbox;
+if (!box) continue;
+if (box[2] < viewWorld.x - pad || box[0] > viewWorld.x + viewWorld.w + pad) continue;
+if (box[3] < viewWorld.y - pad || box[1] > viewWorld.y + viewWorld.h + pad) continue;
+visibleEdges.push(edge);
+}
+}
+const hoverNode = hover.id && layout ? layout.nodes.find((node) => node.id === hover.id) : null;
+const pinnedNode = pinnedId && layout ? layout.nodes.find((node) => node.id === pinnedId) : null;
+const cardNode = pinnedNode || hoverNode;
+const cardPinned = Boolean(pinnedNode);
+const cardLeaving = !cardPinned && Boolean(hover.closing);
+let cardProps = null;
+if (cardNode && stage.w && stage.h) {
+const screenX = view.x + cardNode.x * view.zoom;
+const screenY = view.y + cardNode.y * view.zoom;
+const nodeW = cardNode.w * view.zoom;
+const nodeH = cardNode.h * view.zoom;
+const cardWidth = Math.round(Math.max(260, Math.min(460, stage.w - 28)));
+const canRight = screenX + nodeW + 18 + cardWidth <= stage.w - 12;
+const left = canRight ? screenX + nodeW + 18 : Math.max(12, screenX - cardWidth - 18);
+let top = Math.max(12, screenY - 8);
+top = Math.min(top, Math.max(12, stage.h - 230));
+cardProps = {
+node: cardNode,
+pinned: cardPinned,
+leaving: cardLeaving,
+side: canRight ? 'right' : 'left',
+left: Math.max(8, Math.min(stage.w - cardWidth - 8, left)),
+top,
+width: cardWidth,
+maxHeight: Math.max(160, stage.h - top - 14),
+maxCodeHeight: Math.max(120, Math.min(420, stage.h - top - 150)),
+currentPath: doc.path,
+sourceLines: textState.lines,
+granularity: model.granularity,
+onClose: () => {
+pinnedRef.current = null;
+setPinnedId(null);
+},
+};
+}
+const cardElement = cardProps
+? React.createElement(FlowCard, Object.assign({ key: cardNode.id + (cardPinned ? ':pin' : ':hover') }, cardProps))
+: null;
+const stageChildren = [
+React.createElement('div', {
+key: 'grid',
+className: 'dshcv-flowgrid',
+style: {
+backgroundSize: Math.max(8, 26 * view.zoom) + 'px ' + Math.max(8, 26 * view.zoom) + 'px',
+backgroundPosition: view.x + 'px ' + view.y + 'px',
+},
+}),
+];
+if (layout) {
+stageChildren.push(
+React.createElement(
+'svg',
+{
+key: 'edges',
+className: 'dshcv-flowedges',
+width: Math.max(0, stage.w),
+height: Math.max(0, stage.h),
+'aria-hidden': 'true',
+focusable: 'false',
+},
+React.createElement(
+'defs',
+null,
+React.createElement(
+'marker',
+{
+id: markerRef.current,
+viewBox: '0 0 10 10',
+refX: '8.4',
+refY: '5',
+markerWidth: '8',
+markerHeight: '8',
+orient: 'auto-start-reverse',
+markerUnits: 'userSpaceOnUse',
+},
+React.createElement('path', { className: 'dshcv-flowarrow', d: 'M0,0 L10,5 L0,10 Z' }),
+),
+),
+React.createElement(
+'g',
+{ transform: 'translate(' + view.x + ' ' + view.y + ') scale(' + view.zoom + ')' },
+visibleEdges.map((edge) => {
+const focusId = cardPinned ? pinnedId : hover.id;
+const hot = focusId && (edge.from === focusId || edge.to === focusId);
+return React.createElement(
+'g',
+{ key: edge.id, className: 'dshcv-flowedgegroup' + (hot ? ' is-hot' : '') + (edge.kind === 'loop' ? ' is-loop' : '') },
+React.createElement('path', {
+className: 'dshcv-flowedge' + (edge.kind === 'false' ? ' is-false' : edge.kind === 'loop' ? ' is-loop' : edge.kind === 'call' ? ' is-call' : edge.kind === 'import' ? ' is-import' : ''),
+d: edge.d,
+markerEnd: 'url(#' + markerRef.current + ')',
+}),
+edge.label
+? React.createElement('text', { className: 'dshcv-flowedgelabel', x: edge.labelX, y: edge.labelY, textAnchor: 'middle' }, edge.label)
+: null,
+);
+}),
+),
+),
+);
+}
+for (const node of visibleNodes) {
+const safe = node.interactive !== false && !node.synthetic;
+const handleEnter = safe ? () => maybeOpenHover(node.id) : undefined;
+const handleLeave = safe ? () => leaveHoverNode(node.id) : undefined;
+const handleKey = safe
+? (event) => {
+if (event.key === 'Enter' || event.key === ' ') {
+event.preventDefault();
+event.stopPropagation();
+pinNode(node.id);
+}
+}
+: undefined;
+const nodeMarks = store.marks.filter((mark) => flowMarkHitsNode(node, mark, doc.path));
+const markHot = hoverMark && flowMarkHitsNode(node, hoverMark, doc.path);
+const styleForNode = {
+left: (view.x + node.x * view.zoom) + 'px',
+top: (view.y + node.y * view.zoom) + 'px',
+width: node.w + 'px',
+height: node.h + 'px',
+transform: 'scale(' + view.zoom + ')',
+transformOrigin: '0 0',
+};
+const children = [React.createElement(React.Fragment, { key: 'shape' }, flowShapeElement(node, node.id))];
+if (node.line) {
+children.push(React.createElement('span', { key: 'line', className: 'dshcv-flowlinenum' }, 'L' + node.line));
+}
+children.push(
+React.createElement('div', { key: 'labelwrap', className: 'dshcv-flowtextwrap' }, React.createElement('span', { className: 'dshcv-flowlabel', title: node.label }, node.label)),
+);
+if (node.subtitle) children.push(React.createElement('span', { key: 'subtitle', className: 'dshcv-flowsub' }, node.subtitle));
+if (nodeMarks.length) {
+const shown = nodeMarks.slice(0, 3).map((mark) => React.createElement('span', { key: mark.id, className: 'dshcv-flowbadge', title: mark.note || '' }, String(mark.n)));
+if (nodeMarks.length > 3) shown.push(React.createElement('span', { key: 'more', className: 'dshcv-flowbadge' }, '+' + (nodeMarks.length - 3)));
+children.push(React.createElement('span', { key: 'badges', className: 'dshcv-flowbadges' }, shown));
+}
+stageChildren.push(
+React.createElement(
+'div',
+{
+key: node.id,
+className:
+'dshcv-flownode' +
+' kind-' + node.kind +
+(node.active ? ' is-active' : '') +
+(node.synthetic ? ' is-synthetic' : '') +
+(pinnedId === node.id ? ' is-pinned' : '') +
+(hover.id === node.id ? ' is-hovered' : '') +
+(markHot ? ' is-mark-hot' : '') +
+(nodeMarks.length ? ' is-annotated' : ''),
+'data-flow-node': node.id,
+'data-kind': node.kind,
+role: safe ? 'button' : undefined,
+tabIndex: safe ? 0 : undefined,
+'aria-label': safe ? t('流程图节点：{label}', { label: node.label }) : undefined,
+style: styleForNode,
+onPointerEnter: handleEnter,
+onPointerLeave: handleLeave,
+onKeyDown: handleKey,
+},
+children,
+),
+);
+}
+if (cardElement) stageChildren.push(cardElement);
+let overlay = null;
+if (model.status === 'error' || textState.status === 'error') {
+const message = model.error || textState.error || '';
+overlay = React.createElement(
+'div',
+{ key: 'state', className: 'dshcv-flowstate is-error' },
+React.createElement('div', null, t('无法生成流程图：{error}', { error: message })),
+React.createElement(
+'button',
+{ type: 'button', className: 'dshcv-btn', onClick: () => setReloadKey((value) => value + 1) },
+t('重试'),
+),
+);
+} else if (!layout || model.status !== 'ready') {
+let message = '';
+message = t('正在读取代码…');
+if (granularity === 'module' && moduleState.status === 'loading') {
+message = t('正在读取模块文件… {loaded}/{total}', { loaded: moduleState.loaded, total: moduleState.total });
+} else if (textState.status === 'ready') {
+message = granularity === 'module' && moduleState.status === 'ready' ? t('正在生成流程图…') : t('正在生成流程图…');
+} else if (progress.lines) {
+message = t('正在读取代码… {lines} 行', { lines: progress.lines });
+}
+overlay = React.createElement(
+'div',
+{ key: 'state', className: 'dshcv-flowstate' },
+React.createElement('span', { className: 'dshcv-flowspinner', 'aria-hidden': 'true' }),
+React.createElement('span', null, message),
+);
+} else if (!layout.nodes.length) {
+overlay = React.createElement('div', { key: 'state', className: 'dshcv-flowstate' }, React.createElement('span', null, t('这一级没有可显示的代码行。')));
+}
+const toolbar = React.createElement(
+'div',
+{ className: 'dshcv-tools dshcv-flowtools' },
+props.onBackToSource
+? React.createElement(
+'button',
+{
+type: 'button',
+className: 'dshcv-btn',
+'aria-pressed': 'true',
+onClick: props.onBackToSource,
+},
+t('源代码'),
+)
+: null,
+React.createElement(
+'span',
+{ className: 'dshcv-flowseg', role: 'group', 'aria-label': t('流程粒度') },
+[
+['module', t('模块')],
+['function', t('函数')],
+['line', t('逐行')],
+].map(([value, label]) =>
+React.createElement(
+'button',
+{
+key: value,
+type: 'button',
+className: 'dshcv-flowsegbtn',
+'aria-pressed': granularity === value ? 'true' : 'false',
+title: t('切换粒度'),
+onClick: () => {
+setGranularity(value);
+flowWritePreference('granularity', value);
+},
+},
+label,
+),
+),
+),
+React.createElement(
+'span',
+{ className: 'dshcv-flowstyle' },
+React.createElement(
+'button',
+{
+type: 'button',
+ref: styleButtonRef,
+className: 'dshcv-btn',
+title: t('选择流程图样式'),
+'aria-haspopup': 'menu',
+'aria-expanded': styleOpen ? 'true' : 'false',
+onClick: () => setStyleOpen((value) => !value),
+},
+t('样式') + '：' + styleLabels[style] + ' ▾',
+),
+styleOpen
+? React.createElement(
+'div',
+{ className: 'dshcv-flowstylemenu', role: 'menu' },
+['paper', 'blueprint', 'neon'].map((value) =>
+React.createElement(
+'button',
+{
+key: value,
+type: 'button',
+role: 'menuitemradio',
+'aria-checked': style === value ? 'true' : 'false',
+className: 'dshcv-flowstyleitem' + (style === value ? ' is-current' : ''),
+onClick: () => {
+setStyle(value);
+flowWritePreference('style', value);
+setStyleOpen(false);
+},
+},
+React.createElement('span', { className: 'dshcv-flowswatch', 'data-style': value }),
+styleLabels[value],
+),
+),
+)
+: null,
+),
+React.createElement('span', { className: 'dshcv-spacer' }),
+React.createElement(
+'button',
+{
+type: 'button',
+className: 'dshcv-btn',
+title: t('缩小（Ctrl+滚轮）'),
+'aria-label': t('缩小'),
+onClick: () => zoomAt(view.zoom / 1.22, stage.w / 2, stage.h / 2),
+},
+'−',
+),
+React.createElement('span', { className: 'dshcv-flowzoom' }, Math.round(view.zoom * 100) + '%'),
+React.createElement(
+'button',
+{
+type: 'button',
+className: 'dshcv-btn',
+title: t('放大（Ctrl+滚轮）'),
+'aria-label': t('放大'),
+onClick: () => zoomAt(view.zoom * 1.22, stage.w / 2, stage.h / 2),
+},
+'+',
+),
+React.createElement(
+'button',
+{
+type: 'button',
+className: 'dshcv-btn',
+title: t('适应窗口'),
+onClick: () => {
+if (layout) applyView(flowFitView(layout, stage), true);
+},
+},
+t('适应'),
+),
+layout && model.status === 'ready'
+? React.createElement('span', { className: 'dshcv-msg' }, t('{nodes} 个节点 · {edges} 条连线', { nodes: layout.nodes.length, edges: layout.edges.length }))
+: null,
+);
+return React.createElement(
+'div',
+{ className: 'dshcv-flow', 'data-style': style, 'data-granularity': granularity },
+toolbar,
+React.createElement(
+'div',
+{
+ref: stageRef,
+className: 'dshcv-flowstage' + (dragRef.current && dragRef.current.moved ? ' is-dragging' : ''),
+onPointerDown: (event) => {
+if (event.button !== undefined && event.button !== 0) return;
+const target = event.target;
+if (target && typeof target.closest === 'function' && target.closest('.dshcv-flowcard, .dshcv-flowstate, button, textarea, input, select, a')) return;
+const nodeElement = target && typeof target.closest === 'function' ? target.closest('[data-flow-node]') : null;
+dragRef.current = {
+pointerId: event.pointerId,
+startX: event.clientX,
+startY: event.clientY,
+x: viewRef.current.x,
+y: viewRef.current.y,
+moved: false,
+nodeId: nodeElement ? nodeElement.getAttribute('data-flow-node') : '',
+};
+try {
+if (event.currentTarget.setPointerCapture) event.currentTarget.setPointerCapture(event.pointerId);
+} catch {
+}
+event.preventDefault();
+clearEnterTimer();
+clearCloseTimer();
+},
+onPointerMove: (event) => {
+const drag = dragRef.current;
+if (!drag || drag.pointerId !== event.pointerId) return;
+const dx = event.clientX - drag.startX;
+const dy = event.clientY - drag.startY;
+if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 4) {
+drag.moved = true;
+hideHoverNow();
+if (typeof document !== 'undefined' && document.body) document.body.style.userSelect = 'none';
+}
+if (!drag.moved) return;
+applyView({ zoom: viewRef.current.zoom, x: drag.x + dx, y: drag.y + dy }, false);
+},
+onPointerUp: (event) => {
+const drag = dragRef.current;
+if (!drag || drag.pointerId !== event.pointerId) return;
+dragRef.current = null;
+if (typeof document !== 'undefined' && document.body) document.body.style.userSelect = '';
+try {
+if (event.currentTarget.releasePointerCapture) event.currentTarget.releasePointerCapture(event.pointerId);
+} catch {
+}
+if (drag.moved) return;
+if (drag.nodeId) {
+pinNode(drag.nodeId);
+return;
+}
+if (pinnedRef.current) {
+pinnedRef.current = null;
+setPinnedId(null);
+}
+},
+onPointerCancel: (event) => {
+const drag = dragRef.current;
+if (drag && drag.pointerId === event.pointerId) {
+dragRef.current = null;
+if (typeof document !== 'undefined' && document.body) document.body.style.userSelect = '';
+try {
+if (event.currentTarget.releasePointerCapture) event.currentTarget.releasePointerCapture(event.pointerId);
+} catch {
+}
+}
+},
+},
+stageChildren,
+overlay,
+),
+React.createElement(
+'div',
+{ className: 'dshcv-flowfoot' },
+React.createElement('span', null, t('拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注')),
+progress.lines && textState.status === 'loading' ? React.createElement('span', null, t('已读取 {lines} 行', { lines: progress.lines })) : null,
+),
 );
 }
 function PdfCanvasDoc(props) {
@@ -14896,7 +18212,7 @@ const GuardedPanel = guardPanel(CanvasPanel);
 const GuardedBridge = guardPanel(Bridge);
 const GuardedToolCard = guardPanel(CanvasToolCard);
 return {
-inject: ['slots', 'remote', 'remote.workspaceFiles', 'locale'],
+inject: ['slots', 'remote', 'remote:workspaceFiles', 'locale'],
 apply(ctx) {
 ctxRef = ctx;
 try {
@@ -14906,7 +18222,7 @@ console.error("[canvas] locale setup failed:", error && error.message ? error.me
 }
 devlog('apply', [
 'layout=' + typeof ctx.get('layout'),
-'files=' + typeof ctx.get('remote.workspaceFiles'),
+'files=' + typeof ctx.get('remote:workspaceFiles'),
 ]);
 ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_KEY }, GuardedPanel));
 ctx.slots.inject('conversation.composer.dock', () =>

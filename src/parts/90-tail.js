@@ -5840,7 +5840,7 @@ function CanvasPanel(props) {      useVersion();
     const GuardedToolCard = guardPanel(CanvasToolCard);
 
     return {
-      inject: ['slots', 'remote', 'remote.workspaceFiles', 'locale'],
+      inject: ['slots', 'remote', 'remote:workspaceFiles', 'locale'],
       apply(ctx) {
         ctxRef = ctx;
         // Register the panel dictionaries before anything renders, so the first paint is already
@@ -5852,7 +5852,7 @@ function CanvasPanel(props) {      useVersion();
         }
         devlog('apply', [
           'layout=' + typeof ctx.get('layout'),
-          'files=' + typeof ctx.get('remote.workspaceFiles'),
+          'files=' + typeof ctx.get('remote:workspaceFiles'),
         ]);
 
         ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_KEY }, GuardedPanel));
@@ -5906,5 +5906,4 @@ function CanvasPanel(props) {      useVersion();
     };
   },
 });
-
 

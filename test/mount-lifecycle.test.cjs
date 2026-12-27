@@ -268,6 +268,9 @@ global.fetch = async (url) => {
     if (text.includes('/dsh-canvas/file')) {
       return { ok: true, json: async () => ({ ok: true, size: 1024, mtimeMs: 1 }) };
     }
+    if (text.includes('/dsh-canvas/root')) {
+      return { ok: true, json: async () => ({ ok: true, root: '/work' }) };
+    }
     return { ok: false, json: async () => ({}) };
   };
 global.performance = { now: () => Date.now() };
@@ -469,18 +472,21 @@ const run = async () => {
   const registrations = [];
   const textBytes = new TextEncoder().encode('# 标题\n\n正文内容。\n');
   const workspaceFiles = {
-    read: async (sessionId, path, options) => ({
+    read: async (sessionId, location, options) => {
+      const path = typeof location === 'string' ? location : location && location.path || '';
+      return {
       text: path.endsWith('.md') || path.endsWith('.html') ? new TextDecoder().decode(textBytes) : '',
       lines: 3,
       eof: true,
       absolutePath: '/work/' + path,
       version: 1,
-    }),
+      };
+    },
     readBytes: async (sessionId, path) => ({ data: textBytes }),
     list: async () => ({ path: '.', entries: [] }),
   };
   const ctx = {
-    get: (name) => (name === 'remote.workspaceFiles' ? workspaceFiles : undefined),
+    get: (name) => (name === 'remote:workspaceFiles' || name === 'remote.workspaceFiles' ? workspaceFiles : undefined),
     effect: (fn) => fn(),
     slots: {
       inject: (name, fn) => registrations.push({ name, result: fn() }),

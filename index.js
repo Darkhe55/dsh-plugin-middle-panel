@@ -713,6 +713,65 @@ export function apply(ctx, config) {
     }),
   )
 
+  // The 0.4 workspace-files RPCs take an absolute WorkspaceLocation. The client opens files by
+  // workspace-relative path, so it asks this route once per operation for the session root.
+  ctx.effect(() =>
+    ctx.webServer.register({
+      path: '/dsh-canvas/root',
+      handler: async (request, response) => {
+        const nodeStyle = Boolean(response && typeof response.writeHead === 'function' && typeof response.end === 'function')
+        const headerOf = (name) => {
+          try {
+            if (request && request.headers && typeof request.headers.get === 'function') return request.headers.get(name) || ''
+            if (request && request.headers) return String(request.headers[String(name).toLowerCase()] || '')
+          } catch {
+            /* fall through */
+          }
+          return ''
+        }
+        const method = String((request && request.method) || '').toUpperCase()
+        const origin = headerOf('origin')
+        const cors = corsFor({ headers: { get: (name) => headerOf(name) } }, headerOf('host'))
+        const reply = (status, body, extra) => {
+          const headers = Object.assign(
+            { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+            cors || {},
+            extra || {},
+          )
+          if (nodeStyle) {
+            response.writeHead(status, headers)
+            response.end(JSON.stringify(body))
+            return undefined
+          }
+          return new Response(JSON.stringify(body), { status, headers })
+        }
+        if (method === 'OPTIONS') {
+          if (!cors) return reply(403, { error: 'origin not allowed', origin })
+          if (nodeStyle) {
+            response.writeHead(204, cors)
+            response.end()
+            return undefined
+          }
+          return new Response(null, { status: 204, headers: cors })
+        }
+        if (method !== 'GET') return reply(405, { error: 'GET only' })
+        if (!cors) return reply(403, { error: 'origin not allowed', origin })
+
+        let query
+        try {
+          query = new URL(String((request && request.url) || '/'), 'http://127.0.0.1').searchParams
+        } catch {
+          return reply(400, { error: 'unreadable url' })
+        }
+        const sessionId = String(query.get('sessionId') || '')
+        if (!sessionId) return reply(400, { error: 'sessionId is required' })
+        const root = sessionRootFromStore(ctx, sessionId) || recallSessionRoot(sessionId)
+        if (!root) return reply(403, { error: 'unknown session workspace: ' + sessionId })
+        return reply(200, { ok: true, root: normalize(root) })
+      },
+    }),
+  )
+
   // Playback side: a byte-range source for <video>. Reading media through the workspace
   // channel caps one full read at maxFileBytes and materialises the file in memory, which is
   // why a large video could not be previewed at all. A media element pointed here streams and

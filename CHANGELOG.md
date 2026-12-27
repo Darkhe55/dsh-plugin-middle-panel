@@ -2,6 +2,29 @@
 
 本项目的版本按 `主.次.修订` 递增；`npm` 上已发布的版本不可撤回，修正一律走新版本。
 
+## 未发布
+
+### 代码流程图
+
+- 代码文件工具栏新增「流程图 / 源代码」切换，并记住每个文件上次选择的视图；流程图工具栏左侧也可直接返回源码。Markdown、HTML、CSS、JSON、YAML 等文档不启用。
+- 识别 JavaScript / TypeScript / JSX / TSX、Python、Rust、Go、Java / Kotlin / Scala / Swift / Dart、C / C++ / C# / Objective-C、PHP、Ruby、Lua、Shell / PowerShell，以及 Dockerfile、Makefile 等代码文件。
+- 三档粒度：
+  - **函数**（默认）：函数、方法、构造器和箭头函数为节点，解析到的函数调用（含递归与互相调用）为连线。
+  - **模块**：当前文件同目录的代码文件为节点，`import` / `require` 与跨文件调用为连线，当前文件高亮，卡片显示函数数量。
+  - **逐行**：当前文件逐行转成近似流程图，判断行为菱形、循环画回边、`return` / `throw` 通向结束，跳过纯括号行并补开始 / 结束终端。
+- 流程图按页读取到文件末尾，不套用预览的页数上限；分析是只读源码的轻量静态解析，不执行代码，调用与控制流为近似结果。
+- 悬停节点 **0.8 秒** 打开完整源码卡片，移开约 **0.18 秒** 动画收回且不拦截鼠标；点击节点固定卡片，可写意见并「添加标注 / 更新标注」，沿用原有标注编号、列表、悬停联动、导入导出和发送流程，模块节点记为「整文件」。
+- 内置「纸墨」「蓝图」「霓虹」三种流程图样式；支持拖动平移、`Ctrl` / `Cmd` + 滚轮缩放、工具栏缩放与适应。**没有新增全局键盘快捷键**；节点聚焦时 `Enter` / `Space` 可固定卡片，不影响输入框快捷键。
+- 补齐 36 条界面文案的七种外语翻译（共 489 条），八种语言的插件描述、README 与 README.en 同步补充流程图说明。
+- 新增 `test/codeflow.test.cjs` 与 `test/codeflow-render.test.cjs`；`test/math.test.cjs` 的 KaTeX 体积检查排除流程图源码体积，`test/market-index.test.cjs` 在工作树的兼容范围尚未发布时改为提示。`npm test` 104 条全部通过。
+
+### 对齐 DSH 0.4
+
+- `engines.dsh` 改为 `^0.4.0-rc.1`，修复 DSH 0.4 以 `incompatible-version` 拒绝加载插件的问题。
+- 客户端注入与读取改用 0.4 的服务键 `remote:workspaceFiles`（原 `remote.workspaceFiles` 不再匹配）。
+- 0.4 的 workspaceFiles 改为接收绝对 `WorkspaceLocation`：宿主新增 `/dsh-canvas/root` 路由按当前会话返回工作区根路径，客户端的 `read` / `readBytes` / `list` 均改传绝对路径，并兼容 `readBytes` 的多种返回形态。
+- `test/mount-lifecycle.test.cjs` 的 mock 同步新服务键、绝对路径与 root 路由；README 的兼容范围同步为 0.4。
+
 ## 0.6.2（2026-12-13）
 
 ### 规范对齐（DSH 0.3）

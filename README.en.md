@@ -27,7 +27,7 @@ target: git+https://github.com/Darkhe55/dsh-plugin-middle-panel.git
 
 Restart DSH afterwards; if the UI looks unchanged, hard-reload once with `Ctrl+Shift+R`.
 
-Requires DSH `^0.3.0-rc.1` (0.3.x, prereleases included) and Node `>=24.9.0`. The only runtime dependency is `@deepseek-ai/schemastery`, the schema library DSH itself ships, used to declare the plugin config.
+Requires DSH `^0.4.0-rc.1` (0.4.x, prereleases included) and Node `>=24.9.0`. The only runtime dependency is `@deepseek-ai/schemastery`, the schema library DSH itself ships, used to declare the plugin config.
 
 ## Quick start
 
@@ -53,6 +53,7 @@ You can also open the panel from the **画布** button at the right of the sessi
 |---|---|---|
 | Web page | `.html` `.htm` | hover highlight, pick element (selector + text), pause and step frames |
 | Text | `.md` `.txt` | line range, editable and saveable |
+| Code | `.js` `.ts` `.tsx` `.py` `.rs` `.go` `.java` `.c` `.cpp` `.cs` `.php` `.rb` `.lua` `.sh`, … | source / flowchart toggle; hover a node for its code, click to pin it and annotate |
 | Image | `.png` `.jpg` `.webp` `.gif` `.bmp` `.svg` | region marquee, colour pick, ruler, `Ctrl` / `Cmd` + wheel zoom; SVG layers are pickable |
 | PDF | `.pdf` | text selection, region; encrypted files can be unlocked in place |
 | Office | `.docx` `.xlsx` `.pptx` | paragraphs, cells, paged text |
@@ -73,6 +74,25 @@ stays visible instead of a blank. Selecting a formula quotes its **TeX source**,
 `$5` / `$12.50` stay money rather than math.
 
 Oversized models are refused with the reason (192 MB preview ceiling) rather than freezing the panel.
+
+## Code flowcharts
+
+Open a code file and the toolbar gains a **Flowchart** button that switches the source into a flowchart; the **Source** button at the left of the flowchart toolbar takes you back. Each file remembers the last view you picked.
+
+Supported languages cover the common web, systems and scripting families: JavaScript / TypeScript / JSX / TSX, Python, Rust, Go, Java / Kotlin / Scala / Swift / Dart, C / C++ / C# / Objective-C, PHP, Ruby, Lua, Shell / PowerShell, plus Dockerfile and Makefile. Markdown, HTML, CSS, JSON and YAML do not enable flowcharts.
+
+- **Function** (default): every function, method, constructor and arrow function in the current file becomes a node; resolved calls become edges, including recursion and mutual calls.
+- **Module**: lists every code file in the current file's directory, drawing `import` / `require` and cross-file call edges and highlighting the current file; each module card shows its function count.
+- **Line by line**: turns the current file into an approximate flowchart — decision lines become diamonds, loops draw back edges, `return` / `throw` lead to End, pure brace/punctuation lines are skipped, and synthetic Start / End terminals bracket the graph.
+
+Files are read page by page until EOF without the preview's page cap; there is no fixed line ceiling for the flowchart, though the practical scale is limited by browser memory and the host's file reader. Analysis is **lightweight static parsing**: it reads source text without running it. Cross-file calls, dynamic calls and line-level control flow are approximations, not compiler-grade call or control-flow graphs.
+
+Interaction:
+
+- Hover a node for **0.8 s** to open a code card with that node's complete source; when the pointer leaves, the card retracts with a short (~0.18 s) animation and never intercepts the pointer.
+- Click a node to pin the card. Write a comment in the card and press **Add annotation** (it becomes **Update annotation** for the same node). Annotations share the existing numbering, rail, hover linking, import/export and send flow; a mark on a module node is labelled "whole file".
+- Three toolbar styles: **Paper & ink** (follows the UI theme), **Blueprint** and **Neon**. Drag empty space to pan, use `Ctrl` / `Cmd` + wheel to zoom, and `+` / `−` / **Fit** to adjust the view.
+- No new global keyboard shortcuts are added. With a node focused, `Enter` / `Space` pins its card; shortcuts inside text fields are untouched.
 
 ## Panel controls
 

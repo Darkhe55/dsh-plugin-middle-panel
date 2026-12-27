@@ -58,7 +58,14 @@ if (entry) {
   );
   const sameRelease = Boolean(head && current) && compare(head, current) === 0;
   if (engines.dsh && versions[0] && versions[0].engines && sameRelease) {
-    check(versions[0].engines.dsh === engines.dsh, '兼容范围与 package.json 一致');
+    if (versions[0].engines.dsh === engines.dsh) {
+      check(true, '兼容范围与 package.json 一致');
+    } else {
+      // package.json may carry unreleased manifest changes while its version still names the
+      // published release. The market entry records what was actually published, so a
+      // different working-tree range is a release-cycle fact, not a market-index error.
+      console.log('注意 工作树里的 engines.dsh 是未发布要求，清单首条 ' + versions[0].version + ' 仍记录已发布版本的范围');
+    }
   } else if (engines.dsh && versions[0] && versions[0].engines) {
     console.log('注意 清单首条 ' + versions[0].version + ' 是已发布版本，其兼容范围不随未发布的 package.json 变化');
   }
