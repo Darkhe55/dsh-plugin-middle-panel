@@ -4,18 +4,30 @@ const path = require('path');
 const { readSource } = require('./_source.cjs');
 
 const root = path.join(__dirname, '..');
-const coreFile = path.join(root, 'src', 'parts', '75-codeflow-analysis.js');
-const layoutFile = path.join(root, 'src', 'parts', '76-codeflow-layout.js');
-const viewFile = path.join(root, 'src', 'parts', '77-codeflow-view.js');
-const coreSource = fs.readFileSync(coreFile, 'utf8');
-const layoutSource = fs.readFileSync(layoutFile, 'utf8');
-const viewSource = fs.readFileSync(viewFile, 'utf8');
+const partsDir = path.join(root, 'src', 'parts');
+const flowParts = fs.readdirSync(partsDir).filter((name) => /^\d+-codeflow-.*\.js$/.test(name)).sort();
+const flowSource = (pattern) =>
+  flowParts
+    .filter((name) => pattern.test(name))
+    .map((name) => fs.readFileSync(path.join(partsDir, name), 'utf8'))
+    .join('\n');
+const coreSource = flowSource(/codeflow-(shared|language|syntax|functions|modules|lines)\.js$/);
+const layoutSource = flowSource(/codeflow-layout\.js$/);
+const dataSource = flowSource(/codeflow-data\.js$/);
+const viewSource = flowSource(/codeflow-(style|shapes|card|data|hooks|parts|doc)\.js$/);
 const src = readSource();
 const built = fs.readFileSync(path.join(root, 'client.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const labels = { top: 'TOP', start: 'START', end: 'END', trueLabel: 'YES', falseLabel: 'NO', loopLabel: 'LOOP', functionsCount: '{count} functions', linesRange: 'Lines {from}-{to}' };
 
-const api = new Function(coreSource + '\n' + layoutSource + '\nreturn { flowLangOf, flowAnalyzeFunctions, flowLineFlow, flowAnalyzeModule, flowLayout, flowImportSpecifiers, flowNodeBox };')();
+const api = new Function(
+  coreSource +
+    '\n' +
+    layoutSource +
+    '\n' +
+    dataSource +
+    '\nreturn { flowLangOf, flowAnalyzeFunctions, flowLineFlow, flowAnalyzeModule, flowLayout, flowImportSpecifiers, flowNodeBox, flowBuildLayout, flowCardPlacement, flowVisibleGraph, flowZoomAtPoint };',
+)();
 
 let failures = 0;
 const check = (ok, label, detail) => {
@@ -121,6 +133,17 @@ const moduleEdges = moduleResult.edges.map((edge) => edge.from + '>' + edge.to +
 check(moduleEdges.includes('mod:src/app.js>mod:src/util.js[import]'), '模块视图包含跨文件导入边', moduleEdges);
 check(moduleEdges.includes('mod:src/util.js>mod:src/util.js') === false, '模块视图没有自环依赖', moduleEdges);
 check(moduleResult.nodes.find((node) => node.path === 'src/app.js').code.includes('export function main'), '模块节点携带完整文件代码');
+const commentedImports = api.flowImportSpecifiers(
+  ["// import fake from './commented.js';", "import { real } from './real.js';", "/* require('./block-comment.js') */"],
+  'js',
+);
+check(
+  commentedImports.includes('./real.js') && !commentedImports.includes('./commented.js') && !commentedImports.includes('./block-comment.js'),
+  '导入解析忽略注释里的伪 import',
+  commentedImports.join(','),
+);
+const cImports = api.flowImportSpecifiers(['#include "util.h"', '// #include "commented.h"'], 'c');
+check(cImports.includes('util.h') && !cImports.includes('commented.h'), 'C 预处理 include 仍被识别', cImports.join(','));
 
 // —— line-level flow: each non-brace line is a node; branches and loops are real edges ——
 const lineSample = [
@@ -181,6 +204,50 @@ check(manyLineResult.nodes.length === 1402, '逐行节点数量不截断（1400 
 const manyLineLayout = api.flowLayout(manyLineResult.nodes, manyLineResult.edges, { direction: 'TB' });
 check(manyLineLayout.nodes.length === 1402, '长链布局不会递归爆栈');
 
+// —— extracted view-model helpers: subtitles, card placement, viewport culling and zoom anchor ——
+const builtLayout = api.flowBuildLayout(
+  { nodes: [{ id: 'f', kind: 'function', label: 'f', headerLine: 2, endLine: 4 }], edges: [] },
+  labels,
+  'LR',
+);
+check(builtLayout.nodes[0].subtitle === 'Lines 2-4' && builtLayout.nodes[0].w > 0, '视图布局为节点补行范围并保留布局尺寸', builtLayout.nodes[0].subtitle);
+const cardRight = api.flowCardPlacement({ x: 100, y: 100, w: 160, h: 60 }, { w: 1000, h: 700 }, { zoom: 1, x: 0, y: 0 });
+const cardLeft = api.flowCardPlacement({ x: 700, y: 100, w: 160, h: 60 }, { w: 1000, h: 700 }, { zoom: 1, x: 0, y: 0 });
+check(
+  cardRight && cardRight.side === 'right' && cardRight.left >= 8 && cardRight.left + cardRight.width <= 992,
+  '卡片在右侧有空间时放在节点右侧',
+  JSON.stringify(cardRight),
+);
+check(
+  cardLeft && cardLeft.side === 'left' && cardLeft.left >= 8 && cardLeft.left + cardLeft.width <= 992,
+  '卡片右侧空间不足时回退到左侧并限制在舞台内',
+  JSON.stringify(cardLeft),
+);
+check(api.flowCardPlacement({ x: 0, y: 0, w: 100, h: 40 }, { w: 0, h: 0 }, { zoom: 1, x: 0, y: 0 }) === null, '舞台未测量时不放置卡片');
+const culled = api.flowVisibleGraph(
+  {
+    nodes: [
+      { id: 'near', x: 0, y: 0, w: 100, h: 50 },
+      { id: 'far', x: 5000, y: 0, w: 100, h: 50 },
+    ],
+    edges: [
+      { id: 'e-near', bbox: [0, 0, 100, 100] },
+      { id: 'e-far', bbox: [5000, 0, 5100, 100] },
+      { id: 'e-nobox', bbox: null },
+    ],
+  },
+  { w: 800, h: 600 },
+  { zoom: 1, x: 0, y: 0 },
+);
+check(culled.nodes.length === 1 && culled.nodes[0].id === 'near' && culled.edges.length === 1 && culled.edges[0].id === 'e-near', '视口裁剪只保留可见节点与边');
+const anchored = api.flowZoomAtPoint({ zoom: 1, x: 0, y: 0 }, 2, 200, 100);
+check(
+  anchored.zoom === 2 && Math.abs(anchored.x - (200 - 200 * 2)) < 1e-9 && Math.abs(anchored.y - (100 - 100 * 2)) < 1e-9,
+  '缩放保持光标下的世界坐标不动',
+  JSON.stringify(anchored),
+);
+check(api.flowZoomAtPoint({ zoom: 1, x: 0, y: 0 }, 100, 0, 0).zoom === 2.4 && api.flowZoomAtPoint({ zoom: 1, x: 0, y: 0 }, 0.001, 0, 0).zoom === 0.04, '缩放比例夹在最小/最大范围内');
+
 // —— integration contracts: flow view, hover timing, annotation bridge and 0.4 APIs ——
 check(viewSource.includes('function CodeFlowDoc') && built.includes('function CodeFlowDoc'), '构建产物包含 CodeFlowDoc');
 check(viewSource.includes('}, 800);') && viewSource.includes('}, 180);'), '悬停等待 0.8 秒，移开触发 0.18 秒退场');
@@ -191,12 +258,20 @@ check(src.includes('flowLang') && src.includes("flowMode ? t('源代码') : t('�
 check(src.includes('onBackToSource: () => switchFlowMode(false)') && viewSource.includes('props.onBackToSource'), '流程图工具栏复用同一返回源码入口');
 check(viewSource.includes('if (node.line)') && viewSource.includes("className: 'dshcv-flowlinenum'"), '逐行节点显示源码行号');
 check(viewSource.includes("data-style") && src.includes('data-style="blueprint"') && src.includes('data-style="neon"'), '内置多种流程图样式');
-check(viewSource.includes("flowReadWhole") && viewSource.includes('result.eof') && !viewSource.includes('maxPages') && viewSource.includes('flowReadWhole(sessionId, doc.path'), '流程图读取完整文件，不受预览分页上限限制');
+check(viewSource.includes("flowReadWhole") && viewSource.includes('result.eof') && !viewSource.includes('maxPages') && viewSource.includes('flowReadWhole(sessionId, docPath'), '流程图读取完整文件，不受预览分页上限限制');
 check(!viewSource.includes("addEventListener('keydown'") && !viewSource.includes('addEventListener("keydown"'), '流程图不新增全局键盘快捷键');
 check(pkg.engines.dsh === '^0.4.0-rc.1', '声明运行中的 DSH 0.4 兼容范围');
 check(src.includes("inject: ['slots', 'remote', 'remote:workspaceFiles', 'locale']"), '客户端注入 remote:workspaceFiles（0.4 服务键）');
 check(src.includes("ctx.get('remote:workspaceFiles')") && src.includes('workspaceLocation('), 'workspaceFiles 使用绝对 WorkspaceLocation');
 check(fs.readFileSync(path.join(root, 'index.js'), 'utf8').includes("path: '/dsh-canvas/root'"), '宿主提供会话工作区根路径路由');
+const largestFlowPart = flowParts
+  .map((name) => ({ name, lines: fs.readFileSync(path.join(partsDir, name), 'utf8').split('\n').length - 1 }))
+  .sort((left, right) => right.lines - left.lines)[0];
+check(
+  largestFlowPart && largestFlowPart.lines <= 420,
+  '代码流程图各部件保持可维护的体量（每文件不超过 420 行）',
+  largestFlowPart ? largestFlowPart.name + ': ' + largestFlowPart.lines : 'missing',
+);
 
 if (failures) {
   console.log('失败 ' + failures + ' 项');

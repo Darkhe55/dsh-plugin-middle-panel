@@ -40,7 +40,7 @@ function flowNodeBox(node) {
   } else if (kind === 'module') {
     width = Math.min(380, Math.max(168, Math.max(label, subtitle) + 58));
     height = 70;
-  } else if (kind === 'function' || kind === 'method' || kind === 'constructor' || kind === 'arrow' || kind === 'subroutine' || kind === 'top') {
+  } else if (flowIsFunctionKind(kind)) {
     width = Math.min(380, Math.max(158, Math.max(label, subtitle) + 60));
     height = node.subtitle ? 68 : 54;
   } else if (kind === 'io') {
@@ -144,6 +144,47 @@ function flowEdgeGeometry(edge, from, to, direction) {
   };
 }
 
+// Group a weak component into layers and order each layer by the barycentre of its parents in
+// earlier layers. Anchors persist across layers; the first layer keeps source order so the
+// result is deterministic even when nodes have no parents.
+function flowOrderComponentLayers(comp, layer, validEdges) {
+  const layers = new Map();
+  for (const node of comp) {
+    const key = layer.get(node.id) || 0;
+    if (!layers.has(key)) layers.set(key, []);
+    layers.get(key).push(node);
+  }
+  const layerKeys = [...layers.keys()].sort((a, b) => a - b);
+  const ids = new Set(comp.map((node) => node.id));
+  const parentEdges = new Map(comp.map((node) => [node.id, []]));
+  for (const edge of validEdges) {
+    if (!ids.has(edge.from) || !ids.has(edge.to) || edge.from === edge.to) continue;
+    if (layer.get(edge.from) < layer.get(edge.to)) parentEdges.get(edge.to).push(edge.from);
+  }
+  const anchors = new Map();
+  for (const key of layerKeys) {
+    const group = layers.get(key);
+    if (key === layerKeys[0]) {
+      group.sort((a, b) => a.index - b.index);
+    } else {
+      for (const node of group) {
+        let sum = 0;
+        let count = 0;
+        for (const parentId of parentEdges.get(node.id) || []) {
+          if (!anchors.has(parentId)) continue;
+          sum += anchors.get(parentId);
+          count += 1;
+        }
+        node.__bary = count ? sum / count : Number.MAX_SAFE_INTEGER;
+      }
+      group.sort((a, b) => (a.__bary === b.__bary ? a.index - b.index : a.__bary - b.__bary));
+    }
+    group.forEach((node, index) => anchors.set(node.id, index));
+    for (const node of group) delete node.__bary;
+  }
+  return { layers, layerKeys };
+}
+
 function flowLayout(nodes, edges, options) {
   const opts = options || {};
   const direction = opts.direction === 'TB' ? 'TB' : 'LR';
@@ -244,67 +285,7 @@ function flowLayout(nodes, edges, options) {
   const layerGap = direction === 'TB' ? 54 : 92;
   const crossGap = direction === 'TB' ? 30 : 26;
   for (const comp of components) {
-    const ids = new Set(comp.map((node) => node.id));
-    const layers = new Map();
-    for (const node of comp) {
-      const key = layer.get(node.id) || 0;
-      if (!layers.has(key)) layers.set(key, []);
-      layers.get(key).push(node);
-    }
-    const layerKeys = [...layers.keys()].sort((a, b) => a - b);
-    // Order layers by the barycentre of their parents in earlier layers. This is a cheap
-    // crossing reduction that keeps branch order stable and deterministic.
-    const parentEdges = new Map(comp.map((node) => [node.id, []]));
-    for (const edge of validEdges) {
-      if (!ids.has(edge.from) || !ids.has(edge.to) || edge.from === edge.to) continue;
-      if (layer.get(edge.from) < layer.get(edge.to)) parentEdges.get(edge.to).push(edge.from);
-    }
-    for (const key of layerKeys) {
-      const group = layers.get(key);
-      if (key === layerKeys[0]) {
-        group.sort((a, b) => a.index - b.index);
-        continue;
-      }
-      const anchors = new Map();
-      for (const node of group) {
-        let sum = 0;
-        let count = 0;
-        for (const parentId of parentEdges.get(node.id) || []) {
-          const parent = byId.get(parentId);
-          if (parent && anchors.has(parentId)) {
-            sum += anchors.get(parentId);
-            count += 1;
-          }
-        }
-        node.__bary = count ? sum / count : Number.MAX_SAFE_INTEGER;
-      }
-      group.sort((a, b) => (a.__bary === b.__bary ? a.index - b.index : a.__bary - b.__bary));
-      group.forEach((node, index) => anchors.set(node.id, index));
-      for (const node of group) delete node.__bary;
-      for (const node of group) layers.set(key, group);
-    }
-    // Parent anchors were only stored per layer; rebuild them so later layers can use previous
-    // layer positions by running the pass once more with persistent anchors.
-    const anchors = new Map();
-    for (const key of layerKeys) {
-      const group = layers.get(key);
-      if (key > layerKeys[0]) {
-        for (const node of group) {
-          let sum = 0;
-          let count = 0;
-          for (const parentId of parentEdges.get(node.id) || []) {
-            if (anchors.has(parentId)) {
-              sum += anchors.get(parentId);
-              count += 1;
-            }
-          }
-          node.__bary = count ? sum / count : Number.MAX_SAFE_INTEGER;
-        }
-        group.sort((a, b) => (a.__bary === b.__bary ? a.index - b.index : a.__bary - b.__bary));
-      }
-      group.forEach((node, index) => anchors.set(node.id, index));
-      for (const node of group) delete node.__bary;
-    }
+    const { layers, layerKeys } = flowOrderComponentLayers(comp, layer, validEdges);
     const layerSizes = new Map();
     let maxCross = 0;
     for (const key of layerKeys) {

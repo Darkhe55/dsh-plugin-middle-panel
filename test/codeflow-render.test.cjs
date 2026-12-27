@@ -12,7 +12,7 @@ if (!source.includes(exportAnchor)) {
 }
 source = source.replace(
   exportAnchor,
-  'return {\nCodeFlowDoc, FlowCard, FlowCodePreview, flowShapeElement, flowNodeSubtitle, flowInitialView, flowFitView,\ninject:',
+  'return {\nCodeFlowDoc, FlowToolbar, FlowCard, FlowCodePreview, flowShapeElement, flowNodeSubtitle, flowInitialView, flowFitView,\ninject:',
 );
 
 const noop = () => {};
@@ -95,6 +95,26 @@ try {
   check(false, 'CodeFlowDoc 首次渲染不抛错', error && error.message ? error.message : String(error));
 }
 check(Boolean(docTree && docTree.type === 'div' && docTree.props && docTree.props.className.includes('dshcv-flow')), '首次渲染得到流程图外壳');
+let toolbarTree = null;
+try {
+  toolbarTree = exported.FlowToolbar({
+    layout: { nodes: [], edges: [] },
+    modelStatus: 'loading',
+    view: { zoom: 1, x: 0, y: 0 },
+    style: 'paper',
+    styleOpen: false,
+    styleLabels: { paper: '纸墨', blueprint: '蓝图', neon: '霓虹' },
+    granularity: 'function',
+    styleButtonRef: { current: null },
+    onGranularity: noop,
+    onToggleStyle: noop,
+    onPickStyle: noop,
+    onZoom: noop,
+    onFit: noop,
+  });
+} catch (error) {
+  check(false, '流程图工具栏可渲染', error && error.message ? error.message : String(error));
+}
 const buttons = [];
 const walk = (element, depth) => {
   if (!element || typeof element !== 'object' || depth > 30) return;
@@ -107,7 +127,7 @@ const walk = (element, depth) => {
     else if (element.props.children && typeof element.props.children === 'object') walk(element.props.children, depth + 1);
   }
 };
-if (docTree) walk(docTree, 0);
+if (toolbarTree) walk(toolbarTree, 0);
 check(buttons.includes('模块') && buttons.includes('函数') && buttons.includes('逐行'), '工具栏包含三档粒度', buttons.join(' | '));
 check(buttons.some((label) => label.includes('样式：')), '工具栏包含样式选择器', buttons.join(' | '));
 check(buttons.includes('−') && buttons.includes('+') && buttons.includes('适应'), '工具栏包含缩放/适应控件', buttons.join(' | '));

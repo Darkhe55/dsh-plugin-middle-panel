@@ -1,0 +1,127 @@
+// SVG shapes and the syntax-highlighted code preview used by flow nodes and code cards.
+
+function flowShapeRect(key, w, height, radius) {
+  return h('rect', {
+    key,
+    className: 'dshcv-flowshape',
+    x: 0.75,
+    y: 0.75,
+    width: Math.max(1, w - 1.5),
+    height: Math.max(1, height - 1.5),
+    rx: radius,
+    ry: radius,
+  });
+}
+
+function flowNodeGlyph(kind) {
+  if (kind === 'module') return 'M';
+  if (kind === 'line') return 'L';
+  return 'ƒ';
+}
+
+function flowShapeElement(node, keyPrefix) {
+  const w = node.w;
+  const height = node.h;
+  const components = [];
+  const key = (name) => String(keyPrefix || 's') + ':' + name;
+  if (node.kind === 'decision') {
+    components.push(
+      h('polygon', {
+        key: key('shape'),
+        className: 'dshcv-flowshape',
+        points: w / 2 + ',0 ' + w + ',' + height / 2 + ' ' + w / 2 + ',' + height + ' 0,' + height / 2,
+      }),
+    );
+  } else if (node.kind === 'io') {
+    const skew = Math.min(20, w * 0.08);
+    components.push(
+      h('polygon', {
+        key: key('shape'),
+        className: 'dshcv-flowshape',
+        points: skew + ',0 ' + w + ',0 ' + (w - skew) + ',' + height + ' 0,' + height,
+      }),
+    );
+  } else if (flowIsTerminalKind(node.kind)) {
+    components.push(flowShapeRect(key('shape'), w, height, Math.min(height / 2, 24)));
+  } else if (node.kind === 'connector') {
+    components.push(flowShapeRect(key('shape'), w, height, 8));
+  } else {
+    const radius = node.kind === 'module' ? 10 : node.kind === 'jump' ? 8 : 12;
+    components.push(flowShapeRect(key('shape'), w, height, radius));
+    if (flowIsFunctionKind(node.kind)) {
+      components.push(
+        h('line', {
+          key: key('left'),
+          className: 'dshcv-flowruleshape',
+          x1: 11,
+          y1: 9,
+          x2: 11,
+          y2: Math.max(9, height - 9),
+        }),
+      );
+      components.push(
+        h('line', {
+          key: key('right'),
+          className: 'dshcv-flowruleshape',
+          x1: Math.max(11, w - 11),
+          y1: 9,
+          x2: Math.max(11, w - 11),
+          y2: Math.max(9, height - 9),
+        }),
+      );
+    }
+    if (node.kind === 'module') {
+      components.push(
+        h('path', {
+          key: key('tab'),
+          className: 'dshcv-flowtabshape',
+          d: 'M12,1 H' + Math.min(84, w - 14) + ' V9 H12 Z',
+        }),
+      );
+    }
+  }
+  return h(
+    'svg',
+    {
+      className: 'dshcv-flownodeshape',
+      width: node.w,
+      height: node.h,
+      viewBox: '0 0 ' + node.w + ' ' + node.h,
+      'aria-hidden': 'true',
+      focusable: 'false',
+    },
+    components,
+  );
+}
+
+function FlowCodePreview(props) {
+  const code = String(props.code || '');
+  const startLine = Number(props.startLine) || 1;
+  const lang = props.lang || '';
+  const manageable = code.length <= 240000 && code.split('\n').length <= 4000;
+  const rows = React.useMemo(() => {
+    if (!manageable) return null;
+    const lines = code.split('\n');
+    const tokens = buildCodeLines(code, lang);
+    return lines.map((line, index) =>
+      h(
+        'div',
+        { key: 'line' + index, className: 'dshcv-flowline', 'data-flow-line': startLine + index },
+        h('span', { className: 'dshcv-flownumcol' }, String(startLine + index)),
+        h(
+          'span',
+          { className: 'dshcv-flowtextcol' },
+          tokens && tokens[index]
+            ? tokens[index].map(([text, cls], tokenIndex) =>
+                h('span', { key: tokenIndex, className: cls ? 'dshcv-tok dshcv-tok-' + cls : undefined }, text),
+              )
+            : line || ' ',
+        ),
+      ),
+    );
+  }, [code, lang, startLine, manageable]);
+  if (!manageable) {
+    return h('pre', { className: 'dshcv-flowcodeplain' }, code);
+  }
+  return h('div', { className: 'dshcv-flowcode' }, rows);
+}
