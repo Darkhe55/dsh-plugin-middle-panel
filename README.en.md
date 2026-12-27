@@ -53,7 +53,7 @@ You can also open the panel from the **画布** button at the right of the sessi
 |---|---|---|
 | Web page | `.html` `.htm` | hover highlight, pick element (selector + text), pause and step frames |
 | Text | `.md` `.txt` | line range, editable and saveable |
-| Code | `.js` `.ts` `.tsx` `.py` `.rs` `.go` `.java` `.c` `.cpp` `.cs` `.php` `.rb` `.lua` `.sh`, … | source / flowchart toggle; hover a node for its code, click to pin it and annotate |
+| Code | `.js` `.ts` `.tsx` `.py` `.rs` `.go` `.java` `.c` `.cpp` `.cs` `.php` `.rb` `.lua` `.sh`, … | source / flowchart toggle; hover a node for its code; pin a node or the hover card, annotate, and send to the composer in one step |
 | Image | `.png` `.jpg` `.webp` `.gif` `.bmp` `.svg` | region marquee, colour pick, ruler, `Ctrl` / `Cmd` + wheel zoom; SVG layers are pickable |
 | PDF | `.pdf` | text selection, region; encrypted files can be unlocked in place |
 | Office | `.docx` `.xlsx` `.pptx` | paragraphs, cells, paged text |
@@ -89,8 +89,8 @@ Files are read page by page until EOF without the preview's page cap; there is n
 
 Interaction:
 
-- Hover a node for **0.8 s** to open a code card with that node's complete source; when the pointer leaves, the card retracts with a short (~0.18 s) animation and never intercepts the pointer.
-- Click a node to pin the card. Write a comment in the card and press **Add annotation** (it becomes **Update annotation** for the same node). Annotations share the existing numbering, rail, hover linking, import/export and send flow; a mark on a module node is labelled "whole file".
+- Hover a node for **0.8 s** to open a code card with that node's complete source. The card stays open while the pointer is inside, so the source can be scrolled directly or with a wider, persistent scrollbar; it retracts about 0.18 s after leaving both node and card. The **Pin & annotate** button at the bottom of the hover card pins it, and clicking the node still pins it too.
+- With the card pinned, write a comment and press the primary **Add & send** button (it becomes **Update & send** when the node already has an annotation): this adds or updates the annotation and inserts just that numbered note into the composer in one step. To collect several annotations before sending, use **Add annotation / Update annotation** and then **Send annotations** in the rail. If the composer is unavailable, the note falls back to the clipboard with a message. Annotations share the existing numbering, rail, hover linking, import/export and send flow; a mark on a module node is labelled "whole file".
 - Three toolbar styles: **Paper & ink** (follows the UI theme), **Blueprint** and **Neon**. Drag empty space to pan, use `Ctrl` / `Cmd` + wheel to zoom, and `+` / `−` / **Fit** to adjust the view.
 - No new global keyboard shortcuts are added. With a node focused, `Enter` / `Space` pins its card; shortcuts inside text fields are untouched.
 

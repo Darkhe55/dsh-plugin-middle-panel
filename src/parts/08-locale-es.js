@@ -489,4 +489,7 @@ Object.assign(CANVAS_DICTS.es, {
   "{nodes} 个节点 · {edges} 条连线": "{nodes} nodos · {edges} conexiones",
   "拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Arrastra para desplazar · Ctrl+rueda para zoom · pasa el cursor 0,8 s para ver el código · haz clic en un nodo para fijarlo y anotarlo",
   "已读取 {lines} 行": "{lines} líneas leídas",
+  "添加并发送": "Añadir y enviar",
+  "更新并发送": "Actualizar y enviar",
+  "固定并标注": "Fijar y anotar",
 });

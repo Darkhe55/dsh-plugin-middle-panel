@@ -5723,6 +5723,9 @@ Object.assign(CANVAS_DICTS.en, {
 "{nodes} 个节点 · {edges} 条连线": "{nodes} nodes · {edges} edges",
 "拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Drag to pan · Ctrl+wheel to zoom · hover 0.8 s to show code · click a node to pin it and annotate",
 "已读取 {lines} 行": "{lines} lines read",
+"添加并发送": "Add & send",
+"更新并发送": "Update & send",
+"固定并标注": "Pin & annotate",
 });
 Object.assign(CANVAS_DICTS.ja, {
 "中": "中央",
@@ -6214,6 +6217,9 @@ Object.assign(CANVAS_DICTS.ja, {
 "{nodes} 个节点 · {edges} 条连线": "{nodes} 個のノード · {edges} 本の線",
 "拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "ドラッグで移動 · Ctrl+ホイールでズーム · 0.8 秒ホバーでコードを表示 · ノードをクリックで固定して注釈",
 "已读取 {lines} 行": "{lines} 行を読み込み済み",
+"添加并发送": "追加して送信",
+"更新并发送": "更新して送信",
+"固定并标注": "固定して注釈",
 });
 Object.assign(CANVAS_DICTS.es, {
 "中": "Centro",
@@ -6705,6 +6711,9 @@ Object.assign(CANVAS_DICTS.es, {
 "{nodes} 个节点 · {edges} 条连线": "{nodes} nodos · {edges} conexiones",
 "拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Arrastra para desplazar · Ctrl+rueda para zoom · pasa el cursor 0,8 s para ver el código · haz clic en un nodo para fijarlo y anotarlo",
 "已读取 {lines} 行": "{lines} líneas leídas",
+"添加并发送": "Añadir y enviar",
+"更新并发送": "Actualizar y enviar",
+"固定并标注": "Fijar y anotar",
 });
 Object.assign(CANVAS_DICTS.fr, {
 "中": "Centre",
@@ -7196,6 +7205,9 @@ Object.assign(CANVAS_DICTS.fr, {
 "{nodes} 个节点 · {edges} 条连线": "{nodes} nœuds · {edges} liaisons",
 "拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Faites glisser pour déplacer · Ctrl+molette pour zoomer · survolez 0,8 s pour voir le code · cliquez sur un nœud pour l'épingler et l'annoter",
 "已读取 {lines} 行": "{lines} lignes lues",
+"添加并发送": "Ajouter et envoyer",
+"更新并发送": "Mettre à jour et envoyer",
+"固定并标注": "Épingler et annoter",
 });
 Object.assign(CANVAS_DICTS.de, {
 "中": "Mitte",
@@ -7687,6 +7699,9 @@ Object.assign(CANVAS_DICTS.de, {
 "{nodes} 个节点 · {edges} 条连线": "{nodes} Knoten · {edges} Verbindungen",
 "拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Ziehen zum Verschieben · Strg+Mausrad zum Zoomen · 0,8 s verweilen für Code · Knoten anklicken zum Fixieren und Anmerken",
 "已读取 {lines} 行": "{lines} Zeilen gelesen",
+"添加并发送": "Hinzufügen und senden",
+"更新并发送": "Aktualisieren und senden",
+"固定并标注": "Anheften & anmerken",
 });
 Object.assign(CANVAS_DICTS.ru, {
 "中": "Центр",
@@ -8178,6 +8193,9 @@ Object.assign(CANVAS_DICTS.ru, {
 "{nodes} 个节点 · {edges} 条连线": "Узлов: {nodes} · связей: {edges}",
 "拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Перетаскивайте для перемещения · Ctrl+колесо для масштаба · наведите на 0,8 с, чтобы увидеть код · нажмите на узел, чтобы закрепить и добавить аннотацию",
 "已读取 {lines} 行": "Прочитано строк: {lines}",
+"添加并发送": "Добавить и отправить",
+"更新并发送": "Обновить и отправить",
+"固定并标注": "Закрепить и отметить",
 });
 Object.assign(CANVAS_DICTS.pt, {
 "中": "Centro",
@@ -8669,6 +8687,9 @@ Object.assign(CANVAS_DICTS.pt, {
 "{nodes} 个节点 · {edges} 条连线": "{nodes} nós · {edges} ligações",
 "拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Arraste para mover · Ctrl+roda para zoom · passe o mouse por 0,8 s para ver o código · clique em um nó para fixar e anotar",
 "已读取 {lines} 行": "{lines} linhas lidas",
+"添加并发送": "Adicionar e enviar",
+"更新并发送": "Atualizar e enviar",
+"固定并标注": "Fixar e anotar",
 });
 let pdfjsPromise = null;
 const VENDOR_PREFIX = '/dsh-canvas/vendor/pdfjs/';
@@ -9454,9 +9475,8 @@ const FLOW_CSS = [
 '.dshcv-flowlinenum{position:absolute;left:-5px;top:-8px;z-index:4;padding:2px 5px;border:1px solid var(--flow-node-border);border-radius:6px;background:var(--flow-node-bg);color:var(--flow-sub);font:600 9px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;pointer-events:none}',
 '.dshcv-flowbadges{position:absolute;top:-7px;right:-6px;z-index:3;display:flex;gap:2px;pointer-events:none}',
 '.dshcv-flowbadge{min-width:16px;height:16px;line-height:16px;padding:0 4px;border-radius:8px;background:var(--flow-mark);color:var(--flow-mark-ink);font:700 9.5px/16px ui-sans-serif,system-ui,sans-serif;text-align:center;box-shadow:0 2px 6px color-mix(in srgb,var(--flow-mark) 45%,transparent)}',
-'.dshcv-flowcard{position:absolute;z-index:20;display:flex;flex-direction:column;box-sizing:border-box;padding:11px 12px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:14px;background:color-mix(in srgb,var(--dsw-alias-bg-overlay) 92%,var(--dsw-alias-bg-base));color:var(--dsw-alias-label-primary);box-shadow:0 18px 48px rgba(0,0,0,.24),0 2px 8px rgba(0,0,0,.12);pointer-events:none;overflow:hidden;user-select:text;animation:dshcv-flowcard-in .18s cubic-bezier(.2,.8,.2,1) both}',
+'.dshcv-flowcard{position:absolute;z-index:20;display:flex;flex-direction:column;box-sizing:border-box;padding:11px 12px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:14px;background:color-mix(in srgb,var(--dsw-alias-bg-overlay) 92%,var(--dsw-alias-bg-base));color:var(--dsw-alias-label-primary);box-shadow:0 18px 48px rgba(0,0,0,.24),0 2px 8px rgba(0,0,0,.12);pointer-events:auto;overflow:hidden;user-select:text;animation:dshcv-flowcard-in .18s cubic-bezier(.2,.8,.2,1) both}',
 '.dshcv-flowcard.is-left{transform-origin:100% 0}',
-'.dshcv-flowcard.is-pinned{pointer-events:auto}',
 '.dshcv-flowcard.is-leaving{animation:dshcv-flowcard-out .18s ease-in both}',
 '.dshcv-flowcardhead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex:0 0 auto}',
 '.dshcv-flowcardtitlewrap{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}',
@@ -9466,17 +9486,23 @@ const FLOW_CSS = [
 '.dshcv-flowcardpath{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}',
 '.dshcv-flowcardtags{display:inline-flex;gap:4px;margin-left:6px}',
 '.dshcv-flowtag{color:var(--dsw-alias-brand-primary);font-weight:650;font-size:10.5px}',
-'.dshcv-flowcodewrap{flex:1 1 auto;min-height:0;overflow:auto;margin-bottom:8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1)}',
+'.dshcv-flowcodewrap{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;margin-bottom:8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1)}',
+'.dshcv-flowcodewrap::-webkit-scrollbar{width:14px;height:14px}',
+'.dshcv-flowcodewrap::-webkit-scrollbar-track{background:color-mix(in srgb,var(--dsw-alias-label-primary) 6%,transparent);border-radius:8px}',
+'.dshcv-flowcodewrap::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 62%,transparent);border:2px solid transparent;border-radius:999px;background-clip:padding-box;min-height:36px}',
+'.dshcv-flowcodewrap::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 82%,transparent);border:2px solid transparent;background-clip:padding-box}',
+'.dshcv-flowcodewrap::-webkit-scrollbar-thumb:active{background:color-mix(in srgb,var(--dsw-alias-label-primary) 72%,transparent);border:2px solid transparent;background-clip:padding-box}',
+'.dshcv-flowcodewrap::-webkit-scrollbar-corner{background:transparent}',
 '.dshcv-flowcode{padding:6px 0;font:11px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dsw-alias-label-primary)}',
 '.dshcv-flowline{display:flex;gap:10px;padding:0 10px;white-space:pre}',
 '.dshcv-flownumcol{flex:0 0 auto;min-width:34px;text-align:right;opacity:.65;color:var(--dsw-alias-label-secondary);user-select:none}',
 '.dshcv-flowtextcol{white-space:pre}',
-'.dshcv-flowcodeplain{margin:0;padding:10px;min-height:0;overflow:auto;white-space:pre;font:11px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dsw-alias-label-primary)}',
+'.dshcv-flowcodeplain{margin:0;padding:10px;min-height:0;overflow:visible;white-space:pre;font:11px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dsw-alias-label-primary)}',
 '.dshcv-flowannot{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}',
 '.dshcv-flowcardnote{width:100%;box-sizing:border-box;min-height:52px;max-height:150px;resize:vertical;padding:6px 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:1.45}',
 '.dshcv-flowcardnote:focus{outline:none;border-color:var(--dsw-alias-brand-primary)}',
 '.dshcv-flowcardactions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
-'.dshcv-flowcardhint{flex:0 0 auto;padding-top:2px;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:1.4}',
+'.dshcv-flowcardpin{width:100%;justify-content:center;height:26px;border-style:dashed;color:var(--dsw-alias-label-secondary);font-size:11.5px}',
 '.dshcv-flowstate{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:color-mix(in srgb,var(--flow-canvas) 78%,transparent);color:var(--flow-ink);font-size:12px;line-height:1.6}',
 '.dshcv-flowstate.is-error{color:var(--flow-ink)}',
 '.dshcv-flowspinner{width:20px;height:20px;border:2px solid color-mix(in srgb,var(--flow-accent) 24%,transparent);border-top-color:var(--flow-accent);border-radius:50%;animation:dshcv-flowspin .9s linear infinite}',
@@ -12243,18 +12269,17 @@ setNote(exactMark ? exactMark.note || '' : '');
 const nodeLang = flowLangOf(nodePath);
 const codeStart = node.startLine || node.line || 1;
 const codeHeight = Math.max(120, Math.min(420, props.maxCodeHeight || 360));
-const save = () => {
+const saveAnnotation = () => {
 try {
+if (exactMark) {
+if (typeof setMarkNote === 'function') setMarkNote(exactMark.id, note);
+return store.marks.find((mark) => mark.id === exactMark.id) || Object.assign({}, exactMark, { note });
+}
 const context = flowContextAround(
 sameFile(nodePath, currentPath) && sourceLines.length ? sourceLines : String(node.code || '').split('\n'),
 node.startLine,
 node.endLine,
 );
-if (exactMark) {
-if (typeof setMarkNote === 'function') setMarkNote(exactMark.id, note);
-setMessage(t('已更新标注'));
-return;
-}
 const number = addMark({
 kind: 'text',
 path: nodePath,
@@ -12265,11 +12290,33 @@ flowLevel: props.granularity || 'function',
 flowLabel: node.label || '',
 context,
 });
-if (number) setMessage(t('已标注为 #{number}', { number }));
-else setMessage(t('未能添加标注'));
+if (!number) return null;
+return store.marks.find((mark) => mark.n === number) || null;
 } catch (error) {
-setMessage(t('未能添加标注'));
+return null;
 }
+};
+const saveOnly = () => {
+const saved = saveAnnotation();
+if (!saved) {
+setMessage(t('未能添加标注'));
+return;
+}
+setMessage(exactMark ? t('已更新标注') : t('已标注为 #{number}', { number: saved.n }));
+};
+const saveAndSend = () => {
+const saved = saveAnnotation();
+if (!saved) {
+setMessage(t('未能添加标注'));
+return;
+}
+let result = 'failed';
+try {
+if (typeof sendOneMark === 'function') result = sendOneMark(saved);
+} catch (error) {
+result = 'failed';
+}
+setMessage(result === 'ok' ? t('已填入输入框') : result === 'copied' ? t('已复制到剪贴板') : t('发送失败'));
 };
 const pathLine = node.kind === 'module' ? node.path : node.path && node.path !== currentPath ? node.path : '';
 const header = h(
@@ -12328,13 +12375,22 @@ h(
 { className: 'dshcv-flowcardactions' },
 h(
 'button',
-{ type: 'button', className: 'dshcv-btn', 'data-kind': 'primary', onClick: save },
+{ type: 'button', className: 'dshcv-btn', 'data-kind': 'primary', onClick: saveAndSend },
+exactMark ? t('更新并发送') : t('添加并发送'),
+),
+h(
+'button',
+{ type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', onClick: saveOnly },
 exactMark ? t('更新标注') : t('添加标注'),
 ),
 message ? h('span', { className: 'dshcv-msg' }, message) : null,
 ),
 )
-: h('div', { className: 'dshcv-flowcardhint' }, t('点击节点可固定并添加标注'));
+: h(
+'button',
+{ type: 'button', className: 'dshcv-btn dshcv-flowcardpin', onClick: props.onPinFromCard },
+t('固定并标注'),
+);
 const style = {
 left: props.left + 'px',
 top: props.top + 'px',
@@ -12351,6 +12407,8 @@ className:
 (props.side === 'left' ? ' is-left' : ''),
 style,
 onPointerDown: (event) => event.stopPropagation(),
+onPointerEnter: pinned ? undefined : props.onHoverEnter,
+onPointerLeave: pinned ? undefined : props.onHoverLeave,
 role: pinned ? 'dialog' : undefined,
 'aria-label': node.label,
 },
@@ -12781,6 +12839,13 @@ clearEnterTimer();
 if (hoverRef.current.id !== nodeId) return;
 closeHoverAfterDelay(nodeId);
 };
+const holdHoverOpen = (nodeId) => {
+if (pinnedRef.current) return;
+clearEnterTimer();
+clearCloseTimer();
+if (hoverRef.current.id !== nodeId) return;
+if (hoverRef.current.closing) commitHover({ id: nodeId, closing: false });
+};
 React.useEffect(
 () => () => {
 clearEnterTimer();
@@ -12788,7 +12853,7 @@ clearCloseTimer();
 },
 [],
 );
-return { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode };
+return { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen };
 }
 function useFlowViewport(stageRef) {
 const [view, setView] = React.useState({ zoom: 1, x: 0, y: 0 });
@@ -13157,7 +13222,7 @@ const moduleState = useFlowModuleFiles({ sessionId, docPath: doc.path, reloadKey
 const model = useFlowModel({ granularity, textState, moduleState, docPath: doc.path, lang, labels, flowLocaleKey });
 const stage = useFlowStageSize(stageRef);
 const { view, viewRef, applyView, zoomAt } = useFlowViewport(stageRef);
-const { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode } =
+const { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen } =
 useFlowHover(pinnedRef);
 useFlowWheel(stageRef, viewRef, applyView);
 const layout = model.layout;
@@ -13245,6 +13310,9 @@ onClose: () => {
 pinnedRef.current = null;
 setPinnedId(null);
 },
+onHoverEnter: () => holdHoverOpen(cardNode.id),
+onHoverLeave: () => leaveHoverNode(cardNode.id),
+onPinFromCard: () => pinNode(cardNode.id),
 },
 placement,
 ),

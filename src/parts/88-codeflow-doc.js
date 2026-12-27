@@ -46,7 +46,7 @@ function CodeFlowDoc(props) {
   const model = useFlowModel({ granularity, textState, moduleState, docPath: doc.path, lang, labels, flowLocaleKey });
   const stage = useFlowStageSize(stageRef);
   const { view, viewRef, applyView, zoomAt } = useFlowViewport(stageRef);
-  const { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode } =
+  const { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen } =
     useFlowHover(pinnedRef);
   useFlowWheel(stageRef, viewRef, applyView);
   const layout = model.layout;
@@ -141,6 +141,9 @@ function CodeFlowDoc(props) {
                 pinnedRef.current = null;
                 setPinnedId(null);
               },
+              onHoverEnter: () => holdHoverOpen(cardNode.id),
+              onHoverLeave: () => leaveHoverNode(cardNode.id),
+              onPinFromCard: () => pinNode(cardNode.id),
             },
             placement,
           ),

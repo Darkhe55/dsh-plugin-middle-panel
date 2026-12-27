@@ -172,6 +172,7 @@ const collectText = (element, depth) => {
 };
 collectText(card, 0);
 check(cardText.includes('添加标注') || cardText.includes('更新标注'), '固定卡片提供标注操作', cardText.slice(0, 160));
+check(cardText.includes('添加并发送') && cardText.includes('添加标注'), '固定卡片提供一步发送与仅添加两种标注操作', cardText.slice(0, 160));
 let previewCode = '';
 const collectCode = (element, depth) => {
   if (!element || typeof element !== 'object' || depth > 40) return;
@@ -181,6 +182,27 @@ const collectCode = (element, depth) => {
 };
 collectCode(card, 0);
 check(previewCode.includes('return x + 1;'), '固定卡片显示节点完整代码', previewCode);
+const hoverCard = exported.FlowCard({
+  node,
+  pinned: false,
+  currentPath: 'demo/app.js',
+  sourceLines: [],
+  granularity: 'function',
+  left: 0,
+  top: 0,
+  width: 360,
+  maxHeight: 500,
+  maxCodeHeight: 200,
+  leaving: false,
+  side: 'right',
+  onHoverEnter: noop,
+  onHoverLeave: noop,
+  onPinFromCard: noop,
+});
+check(Boolean(hoverCard && typeof hoverCard.props.onPointerEnter === 'function' && typeof hoverCard.props.onPointerLeave === 'function'), '悬停卡片可接收指针以支持内部滚动');
+cardText = '';
+collectText(hoverCard, 0);
+check(cardText.includes('固定并标注'), '悬停卡片提供固定并标注按钮', cardText.slice(0, 160));
 
 const decision = exported.flowShapeElement({ kind: 'decision', w: 200, h: 80, label: 'if' }, 'n1');
 const decisionShape = decision && decision.props && decision.props.children ? decision.props.children[0] : null;

@@ -296,7 +296,11 @@ check(api.flowZoomAtPoint({ zoom: 1, x: 0, y: 0 }, 100, 0, 0).zoom === 2.4 && ap
 check(viewSource.includes('function CodeFlowDoc') && built.includes('function CodeFlowDoc'), '构建产物包含 CodeFlowDoc');
 check(viewSource.includes('}, 800);') && viewSource.includes('}, 180);'), '悬停等待 0.8 秒，移开触发 0.18 秒退场');
 check(viewSource.includes('onPointerEnter') && viewSource.includes('onPointerLeave') && viewSource.includes('maybeOpenHover') && viewSource.includes('leaveHoverNode'), '节点绑定悬停进入/离开');
+check(viewSource.includes('onHoverEnter') && viewSource.includes('holdHoverOpen') && viewSource.includes('onPinFromCard'), '悬停代码卡可进入、保持并可固定');
 check(viewSource.includes("addMark({") && viewSource.includes("flowLevel: props.granularity") && viewSource.includes('setMarkNote'), '流程节点复用原有标注存储');
+check(viewSource.includes('sendOneMark(saved)') && viewSource.includes("t('添加并发送')") && viewSource.includes("t('更新并发送')"), '代码卡支持添加并发送的一步标注操作');
+check(src.includes('scrollbar-gutter:stable') && src.includes('::-webkit-scrollbar-thumb') && src.includes('pointer-events:auto'), '代码卡可交互且滚动条加宽常驻');
+check(src.includes('.dshcv-flowcodeplain{margin:0;padding:10px;min-height:0;overflow:visible'), '大文件代码预览只保留外层单一滚动容器');
 check(viewSource.includes('flowMarkHitsNode') && src.includes("mark.flowLevel === 'module'"), '原有标注可在流程图中命中节点');
 check(src.includes('flowLang') && src.includes("flowMode ? t('源代码') : t('流程图')") && src.includes('h(CodeFlowDoc'), '代码文件提供源码/流程图切换');
 check(src.includes('onBackToSource: () => switchFlowMode(false)') && viewSource.includes('props.onBackToSource'), '流程图工具栏复用同一返回源码入口');

@@ -267,6 +267,15 @@ function useFlowHover(pinnedRef) {
     if (hoverRef.current.id !== nodeId) return;
     closeHoverAfterDelay(nodeId);
   };
+  // The hover card is interactive: once the pointer reaches it, cancel the leave animation
+  // and keep it open so its scrollbar and code area can be used.
+  const holdHoverOpen = (nodeId) => {
+    if (pinnedRef.current) return;
+    clearEnterTimer();
+    clearCloseTimer();
+    if (hoverRef.current.id !== nodeId) return;
+    if (hoverRef.current.closing) commitHover({ id: nodeId, closing: false });
+  };
 
   React.useEffect(
     () => () => {
@@ -277,7 +286,7 @@ function useFlowHover(pinnedRef) {
     [],
   );
 
-  return { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode };
+  return { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen };
 }
 
 function useFlowViewport(stageRef) {

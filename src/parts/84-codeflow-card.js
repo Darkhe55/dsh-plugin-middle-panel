@@ -24,18 +24,17 @@ function FlowCard(props) {
   const nodeLang = flowLangOf(nodePath);
   const codeStart = node.startLine || node.line || 1;
   const codeHeight = Math.max(120, Math.min(420, props.maxCodeHeight || 360));
-  const save = () => {
+  const saveAnnotation = () => {
     try {
+      if (exactMark) {
+        if (typeof setMarkNote === 'function') setMarkNote(exactMark.id, note);
+        return store.marks.find((mark) => mark.id === exactMark.id) || Object.assign({}, exactMark, { note });
+      }
       const context = flowContextAround(
         sameFile(nodePath, currentPath) && sourceLines.length ? sourceLines : String(node.code || '').split('\n'),
         node.startLine,
         node.endLine,
       );
-      if (exactMark) {
-        if (typeof setMarkNote === 'function') setMarkNote(exactMark.id, note);
-        setMessage(t('已更新标注'));
-        return;
-      }
       const number = addMark({
         kind: 'text',
         path: nodePath,
@@ -46,11 +45,33 @@ function FlowCard(props) {
         flowLabel: node.label || '',
         context,
       });
-      if (number) setMessage(t('已标注为 #{number}', { number }));
-      else setMessage(t('未能添加标注'));
+      if (!number) return null;
+      return store.marks.find((mark) => mark.n === number) || null;
     } catch (error) {
-      setMessage(t('未能添加标注'));
+      return null;
     }
+  };
+  const saveOnly = () => {
+    const saved = saveAnnotation();
+    if (!saved) {
+      setMessage(t('未能添加标注'));
+      return;
+    }
+    setMessage(exactMark ? t('已更新标注') : t('已标注为 #{number}', { number: saved.n }));
+  };
+  const saveAndSend = () => {
+    const saved = saveAnnotation();
+    if (!saved) {
+      setMessage(t('未能添加标注'));
+      return;
+    }
+    let result = 'failed';
+    try {
+      if (typeof sendOneMark === 'function') result = sendOneMark(saved);
+    } catch (error) {
+      result = 'failed';
+    }
+    setMessage(result === 'ok' ? t('已填入输入框') : result === 'copied' ? t('已复制到剪贴板') : t('发送失败'));
   };
   const pathLine = node.kind === 'module' ? node.path : node.path && node.path !== currentPath ? node.path : '';
   const header = h(
@@ -109,13 +130,22 @@ function FlowCard(props) {
           { className: 'dshcv-flowcardactions' },
           h(
             'button',
-            { type: 'button', className: 'dshcv-btn', 'data-kind': 'primary', onClick: save },
+            { type: 'button', className: 'dshcv-btn', 'data-kind': 'primary', onClick: saveAndSend },
+            exactMark ? t('更新并发送') : t('添加并发送'),
+          ),
+          h(
+            'button',
+            { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', onClick: saveOnly },
             exactMark ? t('更新标注') : t('添加标注'),
           ),
           message ? h('span', { className: 'dshcv-msg' }, message) : null,
         ),
       )
-    : h('div', { className: 'dshcv-flowcardhint' }, t('点击节点可固定并添加标注'));
+    : h(
+        'button',
+        { type: 'button', className: 'dshcv-btn dshcv-flowcardpin', onClick: props.onPinFromCard },
+        t('固定并标注'),
+      );
   const style = {
     left: props.left + 'px',
     top: props.top + 'px',
@@ -132,6 +162,8 @@ function FlowCard(props) {
         (props.side === 'left' ? ' is-left' : ''),
       style,
       onPointerDown: (event) => event.stopPropagation(),
+      onPointerEnter: pinned ? undefined : props.onHoverEnter,
+      onPointerLeave: pinned ? undefined : props.onHoverLeave,
       role: pinned ? 'dialog' : undefined,
       'aria-label': node.label,
     },
