@@ -49,12 +49,12 @@ for (const [file, meta] of metas) {
   check(!/^#/m.test(lines[0] || ''), file + '：没有标题');
 }
 
-// 4) 图片存在且符合约束：640×300、无脚本、无字体、无文字
+// 4) 图片存在且符合约束：16:9 640×360、无脚本、无字体、无文字
 {
   const svgPath = path.join(root, 'docs/preview.svg');
   check(fs.existsSync(svgPath), '预览图存在');
   const svg = fs.readFileSync(svgPath, 'utf8');
-  check(/width="640"/.test(svg) && /height="300"/.test(svg), '预览图尺寸 640×300');
+  check(/width="640"/.test(svg) && /height="360"/.test(svg) && /viewBox="0 0 640 360"/.test(svg), '预览图尺寸 640×360（16:9）');
   check(!/<script|<foreignObject|<style|on\w+=/i.test(svg), '预览图没有脚本或样式表');
   check(!/<text|<font|@font-face/i.test(svg), '预览图没有文字');
   // xmlns 只是命名空间标识，不算远程引用；要排除的是 href/src/url() 里的远程地址

@@ -1,1 +1,1 @@
-![The canvas panel between the file list and the conversation, with two annotations linked to their targets](preview.svg)
+![Canvas panel between the workspace file list and the conversation, showing a code flowchart with numbered node annotations, other deliverable tabs, an annotation rail, and numbered notes in the composer](preview.svg)
