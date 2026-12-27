@@ -157,6 +157,31 @@ function CodeFlowDoc(props) {
       },
     }),
   ];
+  for (const group of (layout && layout.groups) || []) {
+    stageChildren.push(
+      h(
+        'div',
+        {
+          key: 'group:' + group.id,
+          className: 'dshcv-flowgroup',
+          style: {
+            left: view.x + group.x * view.zoom + 'px',
+            top: view.y + group.y * view.zoom + 'px',
+            width: group.w + 'px',
+            height: group.h + 'px',
+            transform: 'scale(' + view.zoom + ')',
+            transformOrigin: '0 0',
+          },
+        },
+        h(
+          'div',
+          { className: 'dshcv-flowgrouptitle', title: group.title },
+          h('span', { className: 'dshcv-flowgroupdot' }),
+          h('span', null, group.title),
+        ),
+      ),
+    );
+  }
   if (layout) {
     stageChildren.push(
       h(FlowEdgeLayer, {

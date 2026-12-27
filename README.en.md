@@ -83,7 +83,7 @@ Supported languages cover the common web, systems and scripting families: JavaSc
 
 - **Function** (default): every function, method, constructor and arrow function in the current file becomes a node; resolved calls become edges, including recursion and mutual calls.
 - **Module**: lists every code file in the current file's directory, drawing `import` / `require` and cross-file call edges and highlighting the current file; each module card shows its function count.
-- **Line by line**: turns the current file into an approximate flowchart — decision lines become diamonds, loops draw back edges, `return` / `throw` lead to End, pure brace/punctuation lines are skipped, and synthetic Start / End terminals bracket the graph.
+- **Line by line**: splits the current file into one compact flowchart card per function (plus a top-level block). Each card flows from Start to End: decisions become diamonds, loops draw back edges, `return` / `throw` lead to End, and pure brace/punctuation lines are skipped. Cards sit in a grid (usually two columns), the initial view fits their width, and **Fit** shows the whole-file overview. Nodes align by layer and connectors use rounded right-angle routing with dedicated channels for long edges and loops, so lines never cut through unrelated nodes.
 
 Files are read page by page until EOF without the preview's page cap; there is no fixed line ceiling for the flowchart, though the practical scale is limited by browser memory and the host's file reader. Analysis is **lightweight static parsing**: it reads source text without running it. Cross-file calls, dynamic calls and line-level control flow are approximations, not compiler-grade call or control-flow graphs.
 

@@ -113,12 +113,21 @@ function flowNodeSubtitle(node, labels) {
 
 function flowBuildLayout(analysis, labels, direction) {
   const nodes = analysis.nodes.map((node) => Object.assign({}, node, { subtitle: flowNodeSubtitle(node, labels) }));
-  return flowLayout(nodes, analysis.edges, { direction });
+  return flowLayout(nodes, analysis.edges, { direction, groups: analysis.groups || [] });
 }
 
 function flowInitialView(layout, stage, granularity) {
   const padding = 54;
   if (!layout || !layout.nodes.length) return { zoom: 1, x: 0, y: 0 };
+  // Grouped line flows are a grid of small function charts: start with an overview instead of
+  // zooming into one function at random. Fit the grid width and anchor to its top edge; the
+  // toolbar's Fit button still gives the whole-file overview for large files.
+  if (layout.groups && layout.groups.length > 1) {
+    const sidePadding = 24;
+    const zoom = Math.max(FLOW_MIN_ZOOM, Math.min(1, (stage.w - sidePadding * 2) / layout.width));
+    const fitsHeight = layout.height * zoom <= stage.h - sidePadding * 2;
+    return { zoom, x: (stage.w - layout.width * zoom) / 2, y: fitsHeight ? (stage.h - layout.height * zoom) / 2 : sidePadding };
+  }
   const fit = Math.min(stage.w / (layout.width + padding * 2), stage.h / (layout.height + padding * 2), 1);
   if (fit >= 0.55) {
     return { zoom: fit, x: (stage.w - layout.width * fit) / 2, y: (stage.h - layout.height * fit) / 2 };

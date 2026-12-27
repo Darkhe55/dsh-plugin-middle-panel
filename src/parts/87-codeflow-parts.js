@@ -143,7 +143,7 @@ function FlowEdgeLayer(props) {
         {
           id: markerId,
           viewBox: '0 0 10 10',
-          refX: '8.4',
+          refX: '10',
           refY: '5',
           markerWidth: '8',
           markerHeight: '8',

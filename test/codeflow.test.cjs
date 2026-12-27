@@ -12,7 +12,7 @@ const flowSource = (pattern) =>
     .map((name) => fs.readFileSync(path.join(partsDir, name), 'utf8'))
     .join('\n');
 const coreSource = flowSource(/codeflow-(shared|language|syntax|functions|modules|lines)\.js$/);
-const layoutSource = flowSource(/codeflow-layout\.js$/);
+const layoutSource = flowSource(/codeflow-(topology|layout|routing)\.js$/);
 const dataSource = flowSource(/codeflow-data\.js$/);
 const viewSource = flowSource(/codeflow-(style|shapes|card|data|hooks|parts|doc)\.js$/);
 const src = readSource();
@@ -179,6 +179,46 @@ const pyLineEdges = pyLineResult.edges.map((edge) => edge.from + '>' + edge.to +
 check(pyLineEdges.includes('ln:1>ln:2[YES]') && pyLineEdges.includes('ln:1>ln:3[NO]'), 'Python 缩进块产生 if 双分支边', pyLineEdges);
 check(pyLineEdges.includes('ln:2>ln:5') && pyLineEdges.includes('ln:4>ln:5'), 'Python 分支汇合到后续语句', pyLineEdges);
 
+// —— line mode is split into one small flowchart per function (plus a top-level group) ——
+const multiLineSample = [
+  "import { seed } from './seed.js';",
+  '',
+  'export function visit(node) {',
+  '  if (!node) {',
+  '    return 0;',
+  '  }',
+  '  for (const child of node.children) {',
+  '    visit(child);',
+  '  }',
+  '  return node.value + seed;',
+  '}',
+  '',
+  'export function count(node) {',
+  '  return visit(node) + 1;',
+  '}',
+].join('\n');
+const multiLineFlow = api.flowLineFlow(multiLineSample.split('\n'), 'js', labels, 'multi.js');
+const groupOfNode = new Map(multiLineFlow.nodes.map((node) => [node.id, node.group]));
+const crossGroupEdges = multiLineFlow.edges.filter((edge) => groupOfNode.get(edge.from) !== groupOfNode.get(edge.to));
+check(multiLineFlow.groups.length === 3, '逐行模式按函数与顶层代码分组', JSON.stringify(multiLineFlow.groups.map((group) => group.title)));
+check(multiLineFlow.nodes.filter((node) => node.synthetic).length === 6, '每个逐行分组都有自己的开始/结束终端');
+check(crossGroupEdges.length === 0, '逐行模式不把不同函数串成同一条控制流', crossGroupEdges.map((edge) => edge.from + '>' + edge.to).join(','));
+const multiLineLayout = api.flowBuildLayout(multiLineFlow, labels, 'TB');
+check(
+  multiLineLayout.groups.length === 3 &&
+    multiLineLayout.groups.every((group) => group.x >= 0 && group.y >= 0 && group.x + group.w <= multiLineLayout.width + 0.01 && group.y + group.h <= multiLineLayout.height + 0.01),
+  '逐行函数卡片位于布局内',
+  JSON.stringify(multiLineLayout.groups.map((group) => [group.title, Math.round(group.w), Math.round(group.h)])),
+);
+check(multiLineLayout.edges.some((edge) => edge.d.includes(' Q')), '逐行连线使用圆角正交走线');
+const pyMulti = ['def first(x):', '    if x:', '        return 1', '    return 0', '', 'def second(y):', '    return first(y)'].join('\n');
+const pyMultiFlow = api.flowLineFlow(pyMulti.split('\n'), 'py', labels, 'multi.py');
+check(
+  pyMultiFlow.groups.length === 2 && pyMultiFlow.nodes.filter((node) => node.synthetic).length === 4,
+  'Python 逐行同样按函数分组',
+  JSON.stringify(pyMultiFlow.groups.map((group) => group.title)),
+);
+
 // —— layout: finite coordinates, edges drawn, cycles and long chains are safe ——
 const lineLayout = api.flowLayout(lineResult.nodes, lineResult.edges, { direction: 'TB' });
 check(lineLayout.nodes.length === lineResult.nodes.length && lineLayout.edges.length === lineResult.edges.length, '布局保留全部节点与边');
@@ -186,6 +226,10 @@ check(lineLayout.width > 0 && lineLayout.height > 0, '布局有正的包围盒')
 check(lineLayout.nodes.every((node) => [node.x, node.y, node.w, node.h].every((value) => Number.isFinite(value))), '节点坐标与尺寸有限');
 check(lineLayout.edges.every((edge) => typeof edge.d === 'string' && edge.d.startsWith('M') && [edge.labelX, edge.labelY].every((value) => Number.isFinite(value))), '每条边都有可绘制路径和标签坐标');
 check(lineLayout.edges.every((edge) => edge.bbox && edge.bbox.length === 4), '每条边都有视口裁剪包围盒');
+check(
+  lineLayout.edges.every((edge) => edge.bbox[0] >= 0 && edge.bbox[1] >= 0 && edge.bbox[2] <= lineLayout.width && edge.bbox[3] <= lineLayout.height),
+  '连线包围盒包含在布局范围内（循环与侧边回路不越界）',
+);
 const cycle = api.flowAnalyzeFunctions(jsSample.split('\n'), 'js', labels, 'demo.js');
 const cycleLayout = api.flowLayout(cycle.nodes.map((node) => Object.assign({}, node, { subtitle: 'L' + node.headerLine + '-' + node.endLine })), cycle.edges, { direction: 'LR' });
 check(cycleLayout.nodes.length === cycle.nodes.length, '循环调用图仍可布局');

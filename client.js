@@ -9404,12 +9404,17 @@ const FLOW_CSS = [
 '.dshcv-flowgrid{position:absolute;inset:0;z-index:0;pointer-events:none;background-image:var(--flow-grid-image)}',
 '.dshcv-flowedges{position:absolute;inset:0;z-index:1;overflow:visible;display:block;pointer-events:none}',
 '.dshcv-flowedgegroup{pointer-events:none}',
-'.dshcv-flowedge{fill:none;stroke:var(--flow-edge);stroke-width:1.55;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.92}',
+'.dshcv-flowedge{fill:none;stroke:var(--flow-edge);stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.92}',
 '.dshcv-flowedge.is-false{stroke-dasharray:4 4;stroke:var(--flow-edge-soft)}',
 '.dshcv-flowedge.is-loop{stroke-dasharray:7 4;stroke:var(--flow-accent);opacity:.7}',
 '.dshcv-flowedge.is-call{stroke:var(--flow-edge)}',
 '.dshcv-flowedge.is-import{stroke-dasharray:2 4;stroke:var(--flow-edge-soft)}',
 '.dshcv-flowedgegroup.is-hot .dshcv-flowedge{stroke:var(--flow-accent);stroke-width:2.2;opacity:1}',
+'.dshcv-flowgroup{position:absolute;z-index:0;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--flow-node-border) 82%,transparent);border-radius:14px;background:color-mix(in srgb,var(--flow-node-bg) 42%,transparent);overflow:hidden;pointer-events:none}',
+'.dshcv-flow[data-granularity="line"] .dshcv-flowgroup{background:color-mix(in srgb,var(--flow-node-bg) 26%,transparent)}',
+'.dshcv-flowgrouptitle{position:absolute;left:14px;top:10px;right:14px;display:flex;align-items:center;gap:7px;height:16px;font:650 11px/1.2 ui-sans-serif,system-ui,sans-serif;letter-spacing:.01em;color:var(--flow-sub);white-space:nowrap;overflow:hidden}',
+'.dshcv-flowgrouptitle>span:last-child{overflow:hidden;text-overflow:ellipsis}',
+'.dshcv-flowgroupdot{flex:0 0 auto;width:7px;height:7px;border-radius:3.5px;background:var(--flow-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--flow-accent) 14%,transparent)}',
 '.dshcv-flowarrow{fill:var(--flow-edge)}',
 '.dshcv-flowedgelabel{font:600 10.5px/1.2 ui-sans-serif,system-ui,sans-serif;fill:var(--flow-sub);paint-order:stroke;stroke:var(--flow-canvas);stroke-width:4px;stroke-linejoin:round;user-select:none}',
 '.dshcv-flow[data-style="blueprint"] .dshcv-flowgrid{background-image:linear-gradient(rgba(120,170,220,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(120,170,220,.14) 1px,transparent 1px)}',
@@ -9439,13 +9444,14 @@ const FLOW_CSS = [
 '.dshcv-flowtextwrap{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 22px;box-sizing:border-box;pointer-events:none;text-align:center}',
 '.dshcv-flownode.kind-decision .dshcv-flowtextwrap{padding:0 16%}',
 '.dshcv-flow[data-granularity="line"] .dshcv-flownode .dshcv-flowtextwrap{justify-content:flex-start;text-align:left;padding-left:28px;padding-right:14px}',
+'.dshcv-flow[data-granularity="line"] .dshcv-flownode.kind-terminal .dshcv-flowtextwrap,.dshcv-flow[data-granularity="line"] .dshcv-flownode.kind-start .dshcv-flowtextwrap,.dshcv-flow[data-granularity="line"] .dshcv-flownode.kind-end .dshcv-flowtextwrap,.dshcv-flow[data-granularity="line"] .dshcv-flownode.kind-jump .dshcv-flowtextwrap,.dshcv-flow[data-granularity="line"] .dshcv-flownode.kind-connector .dshcv-flowtextwrap{justify-content:center;text-align:center;padding-left:14px;padding-right:14px}',
 '.dshcv-flow[data-granularity="line"] .dshcv-flownode.kind-decision .dshcv-flowtextwrap{justify-content:center;text-align:center;padding:0 15%}',
 '.dshcv-flowlabel{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12px/1.25 ui-sans-serif,system-ui,sans-serif;letter-spacing:.003em}',
 '.dshcv-flow[data-granularity="line"] .dshcv-flowlabel{font:500 11px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace}',
 '.dshcv-flow[data-granularity="module"] .dshcv-flowlabel{font-weight:650}',
 '.dshcv-flowsub{position:absolute;left:0;right:0;bottom:6px;z-index:1;padding:0 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:9.5px;color:var(--flow-sub);pointer-events:none;opacity:.9}',
 '.dshcv-flow[data-granularity="line"] .dshcv-flowsub{display:none}',
-'.dshcv-flowlinenum{position:absolute;left:7px;top:6px;z-index:2;font:9px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--flow-sub);opacity:.8;pointer-events:none}',
+'.dshcv-flowlinenum{position:absolute;left:-5px;top:-8px;z-index:4;padding:2px 5px;border:1px solid var(--flow-node-border);border-radius:6px;background:var(--flow-node-bg);color:var(--flow-sub);font:600 9px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;pointer-events:none}',
 '.dshcv-flowbadges{position:absolute;top:-7px;right:-6px;z-index:3;display:flex;gap:2px;pointer-events:none}',
 '.dshcv-flowbadge{min-width:16px;height:16px;line-height:16px;padding:0 4px;border-radius:8px;background:var(--flow-mark);color:var(--flow-mark-ink);font:700 9.5px/16px ui-sans-serif,system-ui,sans-serif;text-align:center;box-shadow:0 2px 6px color-mix(in srgb,var(--flow-mark) 45%,transparent)}',
 '.dshcv-flowcard{position:absolute;z-index:20;display:flex;flex-direction:column;box-sizing:border-box;padding:11px 12px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:14px;background:color-mix(in srgb,var(--dsw-alias-bg-overlay) 92%,var(--dsw-alias-bg-base));color:var(--dsw-alias-label-primary);box-shadow:0 18px 48px rgba(0,0,0,.24),0 2px 8px rgba(0,0,0,.12);pointer-events:none;overflow:hidden;user-select:text;animation:dshcv-flowcard-in .18s cubic-bezier(.2,.8,.2,1) both}',
@@ -11027,37 +11033,45 @@ const limit = max || 120;
 if (clean.length <= limit) return clean;
 return clean.slice(0, Math.max(1, limit - 1)) + '…';
 }
-function flowLineFlow(lines, lang, labels, path) {
-const masked = flowMaskedLines(lines, lang);
-const real = [];
-for (let index = 0; index < lines.length; index += 1) {
-const raw = String(lines[index] || '');
-const trimmed = raw.trim();
-if (!trimmed) continue;
-if (/^[{}()[\];,]+$/.test(trimmed.replace(/\s/g, ''))) continue;
-const maskedLine = masked[index] || '';
-const kind = flowLineClassify(maskedLine.trim(), trimmed, lang);
-real.push({
-id: 'ln:' + (index + 1),
-kind,
-line: index + 1,
-index,
-label: flowLineLabel(trimmed, 140),
-text: trimmed,
-code: raw,
-path,
-startLine: index + 1,
-endLine: index + 1,
-terminal: kind === 'terminal',
-synthetic: false,
+function flowLineGroups(real, lines, lang, labels, path) {
+const units = flowAnalyzeFunctions(lines, lang, labels, path).nodes
+.filter((node) => node.kind !== 'top' && !node.synthetic)
+.map((node) => {
+const startLine = Math.max(1, Number(node.startLine) || Number(node.headerLine) || 1);
+const endLine = Math.max(startLine, Number(node.endLine) || Number(node.headerLine) || startLine);
+return { id: node.id, title: node.label || node.name || '', startLine, endLine, span: endLine - startLine };
+})
+.sort((left, right) => left.span - right.span || left.startLine - right.startLine);
+const byOwner = new Map();
+const topLevel = [];
+for (const node of real) {
+const owner = units.find((unit) => node.line >= unit.startLine && node.line <= unit.endLine);
+if (!owner) {
+topLevel.push(node);
+continue;
+}
+if (!byOwner.has(owner.id)) {
+byOwner.set(owner.id, { id: owner.id, title: owner.title, startLine: owner.startLine, endLine: owner.endLine, nodes: [] });
+}
+byOwner.get(owner.id).nodes.push(node);
+}
+const groups = [];
+if (topLevel.length) {
+groups.push({
+id: 'top',
+title: labels.top || 'Top-level code',
+startLine: topLevel[0].line,
+endLine: topLevel[topLevel.length - 1].line,
+nodes: topLevel,
 });
 }
-if (!real.length) return { nodes: [], edges: [] };
-const startNode = { id: 'flow:start', kind: 'start', label: labels.start || 'Start', path, synthetic: true, interactive: false, terminal: false };
-const endNode = { id: 'flow:end', kind: 'end', label: labels.end || 'End', path, synthetic: true, interactive: false, terminal: false };
-const nodes = [startNode].concat(real, [endNode]);
-const byLine = new Map(real.map((node) => [node.line, node]));
-const linesSorted = real.map((node) => node.line);
+for (const group of byOwner.values()) groups.push(group);
+groups.sort((left, right) => left.nodes[0].line - right.nodes[0].line);
+return groups;
+}
+function flowLineGroupEdges(groupNodes, blocks, labels, startNode, endNode) {
+const byLine = new Map(groupNodes.map((node) => [node.line, node]));
+const linesSorted = groupNodes.map((node) => node.line);
 const nextLineAfter = (line) => {
 for (const candidate of linesSorted) if (candidate > line) return candidate;
 return 0;
@@ -11083,16 +11097,14 @@ edgeMap.set(key, edge);
 return edge;
 };
 const removeEdge = (from, to) => {
-const key = from + '>' + to;
-edgeMap.delete(key);
+edgeMap.delete(from + '>' + to);
 };
-for (let index = 0; index < real.length; index += 1) {
-const node = real[index];
+for (let index = 0; index < groupNodes.length; index += 1) {
+const node = groupNodes[index];
 if (node.terminal) addEdge(node.id, endNode.id, 'flow');
-else if (index + 1 < real.length) addEdge(node.id, real[index + 1].id, 'flow');
+else if (index + 1 < groupNodes.length) addEdge(node.id, groupNodes[index + 1].id, 'flow');
 }
-addEdge(startNode.id, real[0].id, 'flow');
-const blocks = flowLineBlocks(lines, masked, lang, byLine);
+addEdge(startNode.id, groupNodes[0].id, 'flow');
 const branchHeaders = blocks.filter((block) => (block.kind === 'if' || block.kind === 'elif' || block.kind === 'else') && byLine.has(block.headerLine));
 const consumed = new Set();
 const loopHeaders = blocks.filter((block) => block.kind === 'loop' && byLine.has(block.headerLine));
@@ -11102,7 +11114,7 @@ const chain = [header];
 consumed.add(header);
 let current = header;
 for (let guard = 0; guard < 64; guard += 1) {
-let next = branchHeaders.find((candidate) => {
+const next = branchHeaders.find((candidate) => {
 if (candidate === current || consumed.has(candidate)) return false;
 if (candidate.kind !== 'elif' && candidate.kind !== 'else') return false;
 if (candidate.python) return candidate.headerLine === current.afterLine;
@@ -11121,9 +11133,7 @@ const block = chain[chainIndex];
 const headerNode = byLine.get(block.headerLine);
 const bodyStart = firstNodeAfter(block.headerLine);
 const nextBranch = chain[chainIndex + 1] || null;
-const falseTarget = nextBranch
-? (byLine.get(nextBranch.headerLine) || firstNodeAfter(nextBranch.headerLine))
-: chainEnd;
+const falseTarget = nextBranch ? (byLine.get(nextBranch.headerLine) || firstNodeAfter(nextBranch.headerLine)) : chainEnd;
 if (block.kind !== 'else') {
 if (bodyStart.id !== headerNode.id) {
 const trueEdge = addEdge(headerNode.id, bodyStart.id, 'flow', labels.trueLabel || 'yes');
@@ -11168,7 +11178,7 @@ removeEdge(bodyLast.id, byLine.get(nextAfter) ? byLine.get(nextAfter).id : '');
 if (bodyLast.id !== headerNode.id) addEdge(bodyLast.id, headerNode.id, 'loop', labels.loopLabel || 'loop');
 }
 }
-for (const node of real) {
+for (const node of groupNodes) {
 let hasOut = false;
 for (const edge of edgeMap.values()) {
 if (edge.from === node.id) {
@@ -11178,7 +11188,76 @@ break;
 }
 if (!hasOut) addEdge(node.id, endNode.id, 'flow');
 }
-return { nodes, edges: [...edgeMap.values()] };
+return [...edgeMap.values()];
+}
+function flowLineFlow(lines, lang, labels, path) {
+const masked = flowMaskedLines(lines, lang);
+const real = [];
+for (let index = 0; index < lines.length; index += 1) {
+const raw = String(lines[index] || '');
+const trimmed = raw.trim();
+if (!trimmed) continue;
+if (/^[{}()[\];,]+$/.test(trimmed.replace(/\s/g, ''))) continue;
+const maskedLine = masked[index] || '';
+const kind = flowLineClassify(maskedLine.trim(), trimmed, lang);
+real.push({
+id: 'ln:' + (index + 1),
+kind,
+line: index + 1,
+index,
+label: flowLineLabel(trimmed, 140),
+text: trimmed,
+code: raw,
+path,
+startLine: index + 1,
+endLine: index + 1,
+terminal: kind === 'terminal',
+synthetic: false,
+});
+}
+if (!real.length) return { nodes: [], edges: [], groups: [] };
+const allByLine = new Map(real.map((node) => [node.line, node]));
+const blocks = flowLineBlocks(lines, masked, lang, allByLine);
+const groups = flowLineGroups(real, lines, lang, labels, path);
+const multi = groups.length > 1;
+const nodes = [];
+const edges = [];
+groups.forEach((group, groupIndex) => {
+const startNode = {
+id: multi ? 'flow:start:' + (groupIndex + 1) : 'flow:start',
+kind: 'start',
+label: labels.start || 'Start',
+path,
+synthetic: true,
+interactive: false,
+terminal: false,
+group: group.id,
+};
+const endNode = {
+id: multi ? 'flow:end:' + (groupIndex + 1) : 'flow:end',
+kind: 'end',
+label: labels.end || 'End',
+path,
+synthetic: true,
+interactive: false,
+terminal: false,
+group: group.id,
+};
+const groupNodes = group.nodes.map((node) => Object.assign({}, node, { group: group.id }));
+nodes.push(startNode, ...groupNodes, endNode);
+edges.push(...flowLineGroupEdges(groupNodes, blocks, labels, startNode, endNode));
+});
+return {
+nodes,
+edges,
+groups: groups.map((group) => ({
+id: group.id,
+title: group.title,
+startLine: group.startLine,
+endLine: group.endLine,
+nodeCount: group.nodes.length,
+})),
+};
 }
 function flowLineBlocks(lines, masked, lang, byLine) {
 const blocks = [];
@@ -11283,6 +11362,395 @@ python: false,
 }
 return blocks;
 }
+function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metrics, byId) {
+const compIds = new Set(comp.map((node) => node.id));
+const compEdges = validEdges.filter((edge) => compIds.has(edge.from) && compIds.has(edge.to));
+const layers = new Map();
+const items = [];
+const realItems = new Map();
+for (const node of comp) {
+const item = { id: node.id, real: true, node, layer: layer.get(node.id) || 0, index: node.index, w: node.w, h: node.h, cross: 0, main: 0 };
+items.push(item);
+realItems.set(node.id, item);
+if (!layers.has(item.layer)) layers.set(item.layer, []);
+layers.get(item.layer).push(item);
+}
+const edgeInfo = new Map();
+for (const edge of compEdges) {
+const fromItem = realItems.get(edge.from);
+const toItem = realItems.get(edge.to);
+const self = edge.from === edge.to;
+const back = !self && (backEdges.has(edge.id) || toItem.layer <= fromItem.layer);
+const info = { back, self, dummies: [], lane: 0 };
+if (!self && !back) {
+for (let key = fromItem.layer + 1; key < toItem.layer; key += 1) {
+const dummy = {
+id: '__d:' + edge.id + ':' + key,
+real: false,
+layer: key,
+index: 1e9 + (edge.index || 0),
+order: edge.index || 0,
+w: direction === 'TB' ? metrics.dummyCross : metrics.dummyMain,
+h: direction === 'TB' ? metrics.dummyMain : metrics.dummyCross,
+cross: 0,
+main: 0,
+};
+items.push(dummy);
+info.dummies.push(dummy);
+if (!layers.has(key)) layers.set(key, []);
+layers.get(key).push(dummy);
+}
+}
+edgeInfo.set(edge.id, info);
+}
+const itemsById = new Map(items.map((item) => [item.id, item]));
+const layerKeys = [...layers.keys()].sort((left, right) => left - right);
+const prevLinks = new Map(items.map((item) => [item.id, []]));
+const nextLinks = new Map(items.map((item) => [item.id, []]));
+const link = (from, to) => {
+nextLinks.get(from.id).push(to);
+prevLinks.get(to.id).push(from);
+};
+for (const edge of compEdges) {
+const info = edgeInfo.get(edge.id);
+if (info.back || info.self) continue;
+let previous = realItems.get(edge.from);
+for (const dummy of info.dummies) {
+link(previous, dummy);
+previous = dummy;
+}
+link(previous, realItems.get(edge.to));
+}
+const positions = new Map();
+for (const key of layerKeys) layers.get(key).sort((left, right) => left.index - right.index || left.order - right.order);
+const assignPositions = () => {
+for (const key of layerKeys) layers.get(key).forEach((item, index) => positions.set(item.id, index));
+};
+assignPositions();
+const barycentre = (item, neighbours) => {
+const near = neighbours.get(item.id);
+if (!near.length) return positions.get(item.id);
+let sum = 0;
+let count = 0;
+for (const other of near) {
+const position = positions.get(other.id);
+if (position === undefined) continue;
+sum += position;
+count += 1;
+}
+return count ? sum / count : positions.get(item.id);
+};
+const sortLayer = (key, neighbours) => {
+const group = layers.get(key).slice();
+group.sort((left, right) => barycentre(left, neighbours) - barycentre(right, neighbours) || (positions.get(left.id) || 0) - (positions.get(right.id) || 0));
+layers.set(key, group);
+group.forEach((item, index) => positions.set(item.id, index));
+};
+const crossingCount = () => {
+let total = 0;
+for (let index = 1; index < layerKeys.length; index += 1) {
+const previous = layers.get(layerKeys[index - 1]);
+const currentPositions = new Map(layers.get(layerKeys[index]).map((item, position) => [item.id, position]));
+const links = [];
+previous.forEach((item, position) => {
+for (const next of nextLinks.get(item.id)) {
+const target = currentPositions.get(next.id);
+if (target !== undefined) links.push([position, target]);
+}
+});
+for (let a = 0; a < links.length; a += 1) {
+for (let b = a + 1; b < links.length; b += 1) {
+if (links[a][0] < links[b][0] && links[a][1] > links[b][1]) total += 1;
+}
+}
+}
+return total;
+};
+const snapshot = () => new Map(layerKeys.map((key) => [key, layers.get(key).map((item) => item.id)]));
+let best = { count: crossingCount(), order: snapshot() };
+for (let iteration = 0; iteration < 4; iteration += 1) {
+for (let index = 1; index < layerKeys.length; index += 1) sortLayer(layerKeys[index], prevLinks);
+for (let index = layerKeys.length - 2; index >= 0; index -= 1) sortLayer(layerKeys[index], nextLinks);
+const total = crossingCount();
+if (total < best.count) best = { count: total, order: snapshot() };
+}
+for (const key of layerKeys) layers.set(key, best.order.get(key).map((id) => itemsById.get(id)));
+assignPositions();
+const crossSize = (item) => (direction === 'TB' ? item.w : item.h);
+const mainSize = (item) => (direction === 'TB' ? item.h : item.w);
+const initialCross = new Map();
+for (const key of layerKeys) {
+const group = layers.get(key);
+const total = group.reduce((sum, item) => sum + crossSize(item), 0) + metrics.crossGap * Math.max(0, group.length - 1);
+let cursor = -total / 2;
+for (const item of group) {
+const size = crossSize(item);
+initialCross.set(item.id, cursor + size / 2);
+cursor += size + metrics.crossGap;
+}
+}
+const centers = new Map();
+for (let layerIndex = 0; layerIndex < layerKeys.length; layerIndex += 1) {
+const key = layerKeys[layerIndex];
+const group = layers.get(key);
+const desired = group.map((item) => {
+if (layerIndex === 0) return initialCross.get(item.id);
+const parents = prevLinks.get(item.id).filter((other) => other.layer === layerKeys[layerIndex - 1]);
+if (!parents.length) return initialCross.get(item.id);
+let sum = 0;
+for (const parent of parents) sum += centers.get(parent.id);
+return sum / parents.length;
+});
+const actual = [];
+let previousCenter = null;
+for (let index = 0; index < group.length; index += 1) {
+const item = group[index];
+let center = desired[index];
+if (previousCenter !== null) {
+center = Math.max(center, previousCenter + crossSize(group[index - 1]) / 2 + metrics.crossGap + crossSize(item) / 2);
+}
+actual.push(center);
+previousCenter = center;
+}
+const shift = desired.reduce((sum, value, index) => sum + value - actual[index], 0) / group.length;
+group.forEach((item, index) => centers.set(item.id, actual[index] + shift));
+}
+const bands = new Map();
+let mainCursor = 0;
+for (const key of layerKeys) {
+const group = layers.get(key);
+const bandSize = Math.max(...group.map(mainSize));
+bands.set(key, direction === 'TB' ? { top: mainCursor, bottom: mainCursor + bandSize } : { left: mainCursor, right: mainCursor + bandSize });
+for (const item of group) {
+item.main = mainCursor + (bandSize - mainSize(item)) / 2;
+if (direction === 'TB') {
+item.x = centers.get(item.id) - item.w / 2;
+item.y = item.main;
+} else {
+item.x = item.main;
+item.y = centers.get(item.id) - item.h / 2;
+}
+}
+mainCursor += bandSize + metrics.layerGap;
+}
+for (const item of items) {
+if (item.real) {
+item.node.x = item.x;
+item.node.y = item.y;
+}
+}
+let nodeMinX = Infinity;
+let nodeMinY = Infinity;
+let nodeMaxX = -Infinity;
+let nodeMaxY = -Infinity;
+for (const node of comp) {
+nodeMinX = Math.min(nodeMinX, node.x);
+nodeMinY = Math.min(nodeMinY, node.y);
+nodeMaxX = Math.max(nodeMaxX, node.x + node.w);
+nodeMaxY = Math.max(nodeMaxY, node.y + node.h);
+}
+const loopEdges = compEdges.filter((edge) => {
+const info = edgeInfo.get(edge.id);
+return info.back || info.self;
+});
+const compMidX = (nodeMinX + nodeMaxX) / 2;
+let leftLanes = 0;
+let rightLanes = 0;
+let bottomLanes = 0;
+for (const edge of loopEdges) {
+const info = edgeInfo.get(edge.id);
+if (direction === 'TB') {
+if (!info.self) {
+const source = byId.get(edge.from);
+const target = byId.get(edge.to);
+const average = (source.x + source.w / 2 + target.x + target.w / 2) / 2;
+info.laneSide = average < compMidX ? 'left' : 'right';
+} else {
+info.laneSide = 'right';
+}
+info.lane = info.laneSide === 'left' ? nodeMinX - 28 - leftLanes * 18 : nodeMaxX + 28 + rightLanes * 18;
+if (info.laneSide === 'left') leftLanes += 1;
+else rightLanes += 1;
+} else if (!info.self) {
+info.laneSide = 'bottom';
+info.lane = nodeMaxY + 28 + bottomLanes * 18;
+bottomLanes += 1;
+} else {
+info.laneSide = 'right';
+}
+}
+const layerIndexByKey = new Map(layerKeys.map((key, index) => [key, index]));
+const neighbourBand = (key, delta) => {
+const index = layerIndexByKey.get(key);
+if (index === undefined) return null;
+const nextKey = layerKeys[index + delta];
+return nextKey === undefined ? null : bands.get(nextKey);
+};
+const band = (key) => bands.get(key) || { top: 0, bottom: 0, left: 0, right: 0 };
+const gaps = direction === 'TB'
+? {
+below(key) {
+const current = band(key);
+const next = neighbourBand(key, 1);
+return next ? (current.bottom + next.top) / 2 : current.bottom + metrics.layerGap / 2;
+},
+above(key) {
+const current = band(key);
+const previous = neighbourBand(key, -1);
+return previous ? (previous.bottom + current.top) / 2 : current.top - metrics.layerGap / 2;
+},
+}
+: {
+right(key) {
+const current = band(key);
+const next = neighbourBand(key, 1);
+return next ? (current.right + next.left) / 2 : current.right + metrics.layerGap / 2;
+},
+left(key) {
+const current = band(key);
+const previous = neighbourBand(key, -1);
+return previous ? (previous.right + current.left) / 2 : current.left - metrics.layerGap / 2;
+},
+};
+const ports = flowPortAssignments(compEdges, byId, layer, direction);
+const routes = new Map();
+for (const edge of compEdges) {
+const info = edgeInfo.get(edge.id);
+const port = ports.get(edge.id) || { fromOffset: 0, toOffset: 0 };
+const route = flowRouteEdge(edge, byId.get(edge.from), byId.get(edge.to), {
+direction,
+fromOffset: port.fromOffset,
+toOffset: port.toOffset,
+fromLayer: realItems.get(edge.from).layer,
+toLayer: realItems.get(edge.to).layer,
+dummies: info.dummies,
+gaps,
+self: info.self,
+back: info.back,
+lane: info.lane,
+laneSide: info.laneSide,
+});
+routes.set(edge.id, route);
+}
+let rawMinX = nodeMinX;
+let rawMinY = nodeMinY;
+let rawMaxX = nodeMaxX;
+let rawMaxY = nodeMaxY;
+for (const route of routes.values()) {
+rawMinX = Math.min(rawMinX, route.bbox[0]);
+rawMinY = Math.min(rawMinY, route.bbox[1]);
+rawMaxX = Math.max(rawMaxX, route.bbox[2]);
+rawMaxY = Math.max(rawMaxY, route.bbox[3]);
+}
+return { comp, compEdges, routes, rawMinX, rawMinY, rawMaxX, rawMaxY };
+}
+function flowLayout(nodes, edges, options) {
+const opts = options || {};
+const direction = opts.direction === 'TB' ? 'TB' : 'LR';
+const metrics = flowLayoutMetrics(direction);
+const list = (nodes || []).map((node, index) => Object.assign({}, node, { index }));
+const byId = new Map(list.map((node) => [node.id, node]));
+for (const node of list) {
+const box = flowNodeBox(node);
+node.w = box.w;
+node.h = box.h;
+node.x = 0;
+node.y = 0;
+}
+const validEdges = (edges || [])
+.filter((edge) => byId.has(edge.from) && byId.has(edge.to))
+.map((edge, index) => Object.assign({}, edge, { index: edge.index === undefined ? index : edge.index }));
+const components = flowWeakComponents(list, validEdges, byId);
+const backEdges = flowBackEdgeIds(list, validEdges);
+const layer = flowAssignLayers(list, validEdges, backEdges);
+const groupsMeta = new Map((opts.groups || []).map((group) => [group.id, group]));
+const useFrames = (opts.groups || []).length > 1 && list.some((node) => node.group);
+const layoutItems = components.map((comp) => {
+const result = flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metrics, byId);
+const groupId = useFrames && comp.length && comp.every((node) => node.group && node.group === comp[0].group) && groupsMeta.has(comp[0].group) ? comp[0].group : '';
+const padX = groupId ? 16 : 0;
+const padTop = groupId ? 32 : 0;
+const padBottom = groupId ? 16 : 0;
+const boxW = result.rawMaxX - result.rawMinX + padX * 2;
+const boxH = result.rawMaxY - result.rawMinY + padTop + padBottom;
+const frame = groupId ? { id: groupId, title: groupsMeta.get(groupId).title || groupId, x: 0, y: 0, w: boxW, h: boxH } : null;
+return { result, frame, shiftX: -result.rawMinX + padX, shiftY: -result.rawMinY + padTop, boxW, boxH, packX: 0, packY: 0 };
+});
+let width = 0;
+let height = 0;
+if (useFrames && layoutItems.length) {
+const gap = metrics.groupGap;
+const maxRowWidth = opts.maxRowWidth || 1640;
+const cellWidth = Math.max(...layoutItems.map((item) => item.boxW));
+const columnsByWidth = Math.max(1, Math.floor((maxRowWidth + gap) / (cellWidth + gap)));
+const maxColumns = Math.min(columnsByWidth, cellWidth <= 420 ? 3 : 2);
+const rowCount = Math.ceil(layoutItems.length / maxColumns);
+const base = Math.floor(layoutItems.length / rowCount);
+const extra = layoutItems.length % rowCount;
+const widestRow = base + (extra > 0 ? 1 : 0);
+const gridWidth = widestRow * cellWidth + (widestRow - 1) * gap;
+let cursorY = 0;
+let itemIndex = 0;
+for (let row = 0; row < rowCount; row += 1) {
+const count = base + (row < extra ? 1 : 0);
+const rowWidth = count * cellWidth + (count - 1) * gap;
+const startX = (gridWidth - rowWidth) / 2;
+let rowHeight = 0;
+for (let column = 0; column < count; column += 1) {
+const item = layoutItems[itemIndex];
+itemIndex += 1;
+item.packX = startX + column * (cellWidth + gap) + (cellWidth - item.boxW) / 2;
+item.packY = cursorY;
+rowHeight = Math.max(rowHeight, item.boxH);
+}
+cursorY += rowHeight + gap;
+height = cursorY - gap;
+}
+width = gridWidth;
+} else {
+const gap = metrics.compGap;
+const maxRowWidth = opts.maxRowWidth || 1640;
+let componentX = 0;
+let componentY = 0;
+let rowHeight = 0;
+for (const item of layoutItems) {
+if (componentX > 0 && componentX + item.boxW > maxRowWidth) {
+componentX = 0;
+componentY += rowHeight + gap;
+rowHeight = 0;
+}
+item.packX = componentX;
+item.packY = componentY;
+componentX += item.boxW + gap;
+rowHeight = Math.max(rowHeight, item.boxH);
+width = Math.max(width, item.packX + item.boxW);
+height = Math.max(height, item.packY + item.boxH);
+}
+}
+const placed = [];
+const layoutEdges = [];
+const groupFrames = [];
+for (const item of layoutItems) {
+const offsetX = item.packX + item.shiftX;
+const offsetY = item.packY + item.shiftY;
+for (const node of item.result.comp) {
+node.x += offsetX;
+node.y += offsetY;
+placed.push(node);
+}
+if (item.frame) {
+item.frame.x = item.packX;
+item.frame.y = item.packY;
+groupFrames.push(item.frame);
+}
+for (const edge of item.result.compEdges) {
+const geometry = flowRouteToSvg(item.result.routes.get(edge.id), offsetX, offsetY);
+layoutEdges.push(Object.assign({}, edge, geometry));
+}
+}
+layoutEdges.sort((left, right) => (left.index || 0) - (right.index || 0));
+return { nodes: placed, edges: layoutEdges, width: Math.ceil(width), height: Math.ceil(height), direction, groups: groupFrames };
+}
 function flowEstimateTextWidth(text, size) {
 const value = String(text || '');
 const fontSize = size || 12;
@@ -11298,242 +11766,322 @@ else width += fontSize * 0.6;
 return width;
 }
 function flowNodeBox(node) {
-const label = flowEstimateTextWidth(node.label, node.kind === 'decision' ? 13 : 12);
-const subtitle = node.subtitle ? flowEstimateTextWidth(node.subtitle, 10) : 0;
+const lineLevel = node.line !== undefined;
 const kind = node.kind || 'process';
+const decision = kind === 'decision';
+const labelSize = decision ? (lineLevel ? 11.5 : 13) : lineLevel ? 11 : 12;
+const label = flowEstimateTextWidth(node.label, labelSize);
+const subtitle = node.subtitle ? flowEstimateTextWidth(node.subtitle, 10) : 0;
 let width;
 let height;
 if (kind === 'start' || kind === 'end') {
-width = Math.min(210, Math.max(96, label + 48));
-height = 36;
+width = Math.min(210, Math.max(lineLevel ? 84 : 96, label + (lineLevel ? 38 : 48)));
+height = lineLevel ? 34 : 36;
 } else if (kind === 'connector') {
 width = Math.min(180, Math.max(46, label + 30));
 height = 30;
-} else if (kind === 'decision') {
-width = Math.min(540, Math.max(210, label * 1.55 + 70));
-height = 84;
+} else if (decision) {
+width = lineLevel ? Math.min(420, Math.max(196, label * 1.52 + 58)) : Math.min(540, Math.max(210, label * 1.55 + 70));
+height = lineLevel ? 74 : 84;
 } else if (kind === 'terminal') {
-width = Math.min(470, Math.max(150, label + 64));
-height = 44;
+width = lineLevel ? Math.min(440, Math.max(132, label + 54)) : Math.min(470, Math.max(150, label + 64));
+height = lineLevel ? 40 : 44;
 } else if (kind === 'jump') {
-width = Math.min(300, Math.max(118, label + 46));
-height = 34;
+width = lineLevel ? Math.min(260, Math.max(104, label + 38)) : Math.min(300, Math.max(118, label + 46));
+height = lineLevel ? 32 : 34;
 } else if (kind === 'module') {
 width = Math.min(380, Math.max(168, Math.max(label, subtitle) + 58));
 height = 70;
 } else if (flowIsFunctionKind(kind)) {
+if (lineLevel) {
+width = Math.min(390, Math.max(150, label + 54));
+height = 48;
+} else {
 width = Math.min(380, Math.max(158, Math.max(label, subtitle) + 60));
 height = node.subtitle ? 68 : 54;
+}
 } else if (kind === 'io') {
-width = Math.min(470, Math.max(160, label + 64));
-height = 52;
+width = lineLevel ? Math.min(440, Math.max(148, label + 54)) : Math.min(470, Math.max(160, label + 64));
+height = lineLevel ? 48 : 52;
 } else if (kind === 'comment') {
-width = Math.min(500, Math.max(150, label + 44));
-height = 46;
+width = lineLevel ? Math.min(460, Math.max(140, label + 42)) : Math.min(500, Math.max(150, label + 44));
+height = lineLevel ? 42 : 46;
 } else if (kind === 'merge') {
-width = Math.min(360, Math.max(120, label + 44));
-height = 40;
+width = lineLevel ? Math.min(340, Math.max(116, label + 42)) : Math.min(360, Math.max(120, label + 44));
+height = lineLevel ? 38 : 40;
 } else {
-width = Math.min(500, Math.max(156, label + 48));
-height = subtitle ? 60 : 48;
+width = lineLevel ? Math.min(460, Math.max(148, label + 42)) : Math.min(500, Math.max(156, label + 48));
+height = lineLevel ? 44 : subtitle ? 60 : 48;
 }
 return { w: Math.round(width), h: Math.round(height) };
 }
-function flowEdgePoint(c1x, c1y, c2x, c2y, ex, ey, sx, sy, t) {
-const u = 1 - t;
-const x = u * u * u * sx + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t * t * t * ex;
-const y = u * u * u * sy + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t * t * t * ey;
-return { x, y };
+function flowCanSpreadAnchors(node) {
+return !['decision', 'start', 'end', 'connector', 'jump'].includes(node.kind);
 }
-function flowEdgeGeometry(edge, from, to, direction) {
-let sx; let sy; let c1x; let c1y; let c2x; let c2y; let ex; let ey; let labelT = 0.5;
-if (direction === 'TB') {
-if (edge.from === edge.to) {
-sx = from.x + from.w * 0.68;
-sy = from.y + 2;
-ex = from.x + from.w * 0.32;
-ey = from.y + 2;
-c1x = from.x + from.w * 0.86;
-c1y = from.y - 46;
-c2x = from.x + from.w * 0.14;
-c2y = from.y - 46;
-} else if (to.y >= from.y + from.h - 2) {
-sx = from.x + from.w / 2;
-sy = from.y + from.h;
-ex = to.x + to.w / 2;
-ey = to.y;
-const lead = Math.max(26, Math.min(140, (ey - sy) * 0.45));
-c1x = sx;
-c1y = sy + lead;
-c2x = ex;
-c2y = ey - lead;
-} else {
-sx = from.x + from.w;
-sy = from.y + from.h * 0.5;
-ex = to.x + to.w;
-ey = to.y + to.h * 0.5;
-const side = Math.max(58, Math.min(180, Math.abs(ey - sy) * 0.35 + 52));
-c1x = sx + side;
-c1y = sy;
-c2x = ex + side;
-c2y = ey;
-labelT = 0.5;
+function flowAnchorOffsets(count, span) {
+if (count <= 1) return [0];
+const usable = Math.min(span * 0.5, 150);
+const offset = [];
+for (let index = 0; index < count; index += 1) offset.push(-usable / 2 + (usable * index) / (count - 1));
+return offset;
 }
-} else if (edge.from === edge.to) {
-sx = from.x + from.w * 0.68;
-sy = from.y + 2;
-ex = from.x + from.w * 0.32;
-ey = from.y + 2;
-c1x = from.x + from.w * 0.88;
-c1y = from.y - 42;
-c2x = from.x + from.w * 0.12;
-c2y = from.y - 42;
-} else if (to.x >= from.x + from.w - 2) {
-sx = from.x + from.w;
-sy = from.y + from.h / 2;
-ex = to.x;
-ey = to.y + to.h / 2;
-const lead = Math.max(30, Math.min(170, (ex - sx) * 0.5));
-c1x = sx + lead;
-c1y = sy;
-c2x = ex - lead;
-c2y = ey;
-} else {
-sx = from.x + from.w * 0.5;
-sy = from.y + from.h;
-ex = to.x + to.w * 0.5;
-ey = to.y + to.h;
-const drop = Math.max(42, Math.min(160, Math.abs(ex - sx) * 0.22 + 42));
-c1x = sx;
-c1y = sy + drop;
-c2x = ex;
-c2y = ey + drop;
-labelT = 0.5;
+function flowPortAssignments(edges, byId, layer, direction) {
+const outgoing = new Map();
+const incoming = new Map();
+for (const edge of edges) {
+if (edge.from === edge.to) continue;
+if (!outgoing.has(edge.from)) outgoing.set(edge.from, []);
+if (!incoming.has(edge.to)) incoming.set(edge.to, []);
+outgoing.get(edge.from).push(edge);
+incoming.get(edge.to).push(edge);
 }
-const labelPoint = flowEdgePoint(c1x, c1y, c2x, c2y, ex, ey, sx, sy, edge.label ? Math.min(labelT, 0.38) : labelT);
-const minX = Math.min(sx, c1x, c2x, ex) - 8;
-const maxX = Math.max(sx, c1x, c2x, ex) + 8;
-const minY = Math.min(sy, c1y, c2y, ey) - 8;
-const maxY = Math.max(sy, c1y, c2y, ey) + 8;
-return {
-d: 'M' + sx.toFixed(2) + ',' + sy.toFixed(2) + ' C' + c1x.toFixed(2) + ',' + c1y.toFixed(2) + ' ' + c2x.toFixed(2) + ',' + c2y.toFixed(2) + ' ' + ex.toFixed(2) + ',' + ey.toFixed(2),
-labelX: labelPoint.x,
-labelY: labelPoint.y,
-bbox: [minX, minY, maxX, maxY],
+const offsets = new Map();
+const slot = (edge) => {
+if (!offsets.has(edge.id)) offsets.set(edge.id, { fromOffset: 0, toOffset: 0 });
+return offsets.get(edge.id);
 };
+for (const [nodeId, list] of outgoing) {
+const node = byId.get(nodeId);
+if (!node || !flowCanSpreadAnchors(node)) continue;
+const sorted = list.slice().sort((left, right) => (layer.get(left.to) || 0) - (layer.get(right.to) || 0) || left.index - right.index);
+const values = flowAnchorOffsets(sorted.length, direction === 'TB' ? node.w : node.h);
+sorted.forEach((edge, index) => {
+slot(edge).fromOffset = values[index];
+});
 }
-function flowOrderComponentLayers(comp, layer, validEdges) {
-const layers = new Map();
-for (const node of comp) {
-const key = layer.get(node.id) || 0;
-if (!layers.has(key)) layers.set(key, []);
-layers.get(key).push(node);
+for (const [nodeId, list] of incoming) {
+const node = byId.get(nodeId);
+if (!node || !flowCanSpreadAnchors(node)) continue;
+const sorted = list.slice().sort((left, right) => (layer.get(left.from) || 0) - (layer.get(right.from) || 0) || left.index - right.index);
+const values = flowAnchorOffsets(sorted.length, direction === 'TB' ? node.w : node.h);
+sorted.forEach((edge, index) => {
+slot(edge).toOffset = values[index];
+});
 }
-const layerKeys = [...layers.keys()].sort((a, b) => a - b);
-const ids = new Set(comp.map((node) => node.id));
-const parentEdges = new Map(comp.map((node) => [node.id, []]));
-for (const edge of validEdges) {
-if (!ids.has(edge.from) || !ids.has(edge.to) || edge.from === edge.to) continue;
-if (layer.get(edge.from) < layer.get(edge.to)) parentEdges.get(edge.to).push(edge.from);
+return offsets;
 }
-const anchors = new Map();
-for (const key of layerKeys) {
-const group = layers.get(key);
-if (key === layerKeys[0]) {
-group.sort((a, b) => a.index - b.index);
-} else {
-for (const node of group) {
-let sum = 0;
-let count = 0;
-for (const parentId of parentEdges.get(node.id) || []) {
-if (!anchors.has(parentId)) continue;
-sum += anchors.get(parentId);
-count += 1;
+function flowRoundedPath(points, radius) {
+const rounded = [];
+for (const point of points) {
+const previous = rounded[rounded.length - 1];
+if (!previous || Math.abs(previous.x - point.x) > 0.01 || Math.abs(previous.y - point.y) > 0.01) rounded.push(point);
 }
-node.__bary = count ? sum / count : Number.MAX_SAFE_INTEGER;
+if (!rounded.length) return '';
+const clean = [rounded[0]];
+for (let index = 1; index < rounded.length - 1; index += 1) {
+const previous = clean[clean.length - 1];
+const current = rounded[index];
+const next = rounded[index + 1];
+const vertical = Math.abs(previous.x - current.x) <= 0.01 && Math.abs(current.x - next.x) <= 0.01;
+const horizontal = Math.abs(previous.y - current.y) <= 0.01 && Math.abs(current.y - next.y) <= 0.01;
+if (!vertical && !horizontal) clean.push(current);
 }
-group.sort((a, b) => (a.__bary === b.__bary ? a.index - b.index : a.__bary - b.__bary));
-}
-group.forEach((node, index) => anchors.set(node.id, index));
-for (const node of group) delete node.__bary;
-}
-return { layers, layerKeys };
-}
-function flowLayout(nodes, edges, options) {
-const opts = options || {};
-const direction = opts.direction === 'TB' ? 'TB' : 'LR';
-const list = (nodes || []).map((node, index) => Object.assign({}, node, { index }));
-const byId = new Map(list.map((node) => [node.id, node]));
-for (const node of list) {
-const box = flowNodeBox(node);
-node.w = box.w;
-node.h = box.h;
-node.x = 0;
-node.y = 0;
-}
-const validEdges = (edges || []).filter((edge) => byId.has(edge.from) && byId.has(edge.to));
-const undirected = new Map(list.map((node) => [node.id, new Set()]));
-for (const edge of validEdges) {
-if (edge.from === edge.to) {
-undirected.get(edge.from).add(edge.to);
+if (rounded.length > 1) clean.push(rounded[rounded.length - 1]);
+if (clean.length === 1) return 'M' + clean[0].x.toFixed(2) + ' ' + clean[0].y.toFixed(2);
+const limit = radius || 10;
+let path = 'M' + clean[0].x.toFixed(2) + ' ' + clean[0].y.toFixed(2);
+for (let index = 1; index < clean.length - 1; index += 1) {
+const previous = clean[index - 1];
+const current = clean[index];
+const next = clean[index + 1];
+const d1 = Math.hypot(current.x - previous.x, current.y - previous.y);
+const d2 = Math.hypot(next.x - current.x, next.y - current.y);
+const r = Math.min(limit, d1 / 2, d2 / 2);
+if (r < 0.5) {
+path += ' L' + current.x.toFixed(2) + ' ' + current.y.toFixed(2);
 continue;
 }
-undirected.get(edge.from).add(edge.to);
-undirected.get(edge.to).add(edge.from);
+const before = { x: current.x + ((previous.x - current.x) * r) / d1, y: current.y + ((previous.y - current.y) * r) / d1 };
+const after = { x: current.x + ((next.x - current.x) * r) / d2, y: current.y + ((next.y - current.y) * r) / d2 };
+path += ' L' + before.x.toFixed(2) + ' ' + before.y.toFixed(2) + ' Q' + current.x.toFixed(2) + ' ' + current.y.toFixed(2) + ' ' + after.x.toFixed(2) + ' ' + after.y.toFixed(2);
+}
+const last = clean[clean.length - 1];
+return path + ' L' + last.x.toFixed(2) + ' ' + last.y.toFixed(2);
+}
+function flowRouteBounds(points, labelPoint, padding) {
+let minX = Infinity;
+let minY = Infinity;
+let maxX = -Infinity;
+let maxY = -Infinity;
+for (const point of points) {
+minX = Math.min(minX, point.x);
+minY = Math.min(minY, point.y);
+maxX = Math.max(maxX, point.x);
+maxY = Math.max(maxY, point.y);
+}
+if (labelPoint) {
+minX = Math.min(minX, labelPoint.x - 14);
+maxX = Math.max(maxX, labelPoint.x + 14);
+minY = Math.min(minY, labelPoint.y - 8);
+maxY = Math.max(maxY, labelPoint.y + 8);
+}
+const pad = padding === undefined ? 10 : padding;
+return [minX - pad, minY - pad, maxX + pad, maxY + pad];
+}
+function flowRouteEdge(edge, from, to, options) {
+const direction = options.direction;
+const points = [];
+let label = null;
+if (options.self) {
+if (direction === 'TB') {
+const centerX = from.x + from.w / 2;
+const downY = options.gaps.below(options.fromLayer);
+const upY = options.gaps.above(options.toLayer);
+points.push(
+{ x: centerX, y: from.y + from.h },
+{ x: centerX, y: downY },
+{ x: options.lane, y: downY },
+{ x: options.lane, y: upY },
+{ x: centerX, y: upY },
+{ x: centerX, y: from.y },
+);
+if (edge.label) label = { x: options.lane - 16, y: (downY + upY) / 2 };
+} else {
+const loopX = from.x + from.w + 28;
+const centerY = from.y + from.h / 2;
+const drop = Math.min(18, from.h * 0.28);
+points.push({ x: from.x + from.w, y: centerY }, { x: loopX, y: centerY }, { x: loopX, y: centerY + drop }, { x: from.x + from.w, y: centerY + drop });
+if (edge.label) label = { x: loopX + 14, y: centerY + drop / 2 };
+}
+} else if (direction === 'TB') {
+const sourceX = from.x + from.w / 2 + (options.fromOffset || 0);
+const targetX = to.x + to.w / 2 + (options.toOffset || 0);
+const sourceY = from.y + from.h;
+const targetY = to.y;
+if (options.back) {
+const downY = options.gaps.below(options.fromLayer);
+const upY = options.gaps.above(options.toLayer);
+const laneX = options.lane;
+points.push({ x: sourceX, y: sourceY }, { x: sourceX, y: downY }, { x: laneX, y: downY }, { x: laneX, y: upY }, { x: targetX, y: upY }, { x: targetX, y: targetY });
+if (edge.label) label = { x: laneX + (options.laneSide === 'left' ? 16 : -16), y: (downY + upY) / 2 };
+} else {
+let previousLayer = options.fromLayer;
+let currentX = sourceX;
+points.push({ x: sourceX, y: sourceY });
+for (const dummy of options.dummies) {
+const gapY = options.gaps.below(previousLayer);
+const dummyX = dummy.x + dummy.w / 2;
+const dummyY = dummy.y + dummy.h / 2;
+points.push({ x: currentX, y: gapY }, { x: dummyX, y: gapY }, { x: dummyX, y: dummyY });
+currentX = dummyX;
+previousLayer = dummy.layer;
+}
+const endGapY = options.gaps.below(previousLayer);
+points.push({ x: currentX, y: endGapY }, { x: targetX, y: endGapY }, { x: targetX, y: targetY });
+if (edge.label) {
+const side = Math.abs(targetX - sourceX) > 2 ? Math.sign(targetX - sourceX) : edge.kind === 'false' ? 1 : -1;
+const gap = points[1] ? points[1].y - sourceY : 20;
+label = { x: sourceX + side * 17, y: sourceY + Math.max(9, Math.min(20, gap * 0.6)) };
+}
+}
+} else {
+const sourceY = from.y + from.h / 2 + (options.fromOffset || 0);
+const targetY = to.y + to.h / 2 + (options.toOffset || 0);
+if (options.back) {
+const sourceGap = options.gaps.left(options.fromLayer);
+const targetGap = options.gaps.left(options.toLayer);
+const laneY = options.lane;
+points.push({ x: from.x, y: sourceY }, { x: sourceGap, y: sourceY }, { x: sourceGap, y: laneY }, { x: targetGap, y: laneY }, { x: targetGap, y: targetY }, { x: to.x, y: targetY });
+if (edge.label) label = { x: sourceGap - 14, y: laneY + 14 };
+} else {
+const sourceX = from.x + from.w;
+const targetX = to.x;
+let previousLayer = options.fromLayer;
+let currentY = sourceY;
+points.push({ x: sourceX, y: sourceY });
+for (const dummy of options.dummies) {
+const gapX = options.gaps.right(previousLayer);
+const dummyX = dummy.x + dummy.w / 2;
+const dummyY = dummy.y + dummy.h / 2;
+points.push({ x: gapX, y: currentY }, { x: gapX, y: dummyY }, { x: dummyX, y: dummyY });
+currentY = dummyY;
+previousLayer = dummy.layer;
+}
+const endGapX = options.gaps.right(previousLayer);
+points.push({ x: endGapX, y: currentY }, { x: endGapX, y: targetY }, { x: targetX, y: targetY });
+if (edge.label) label = { x: sourceX + 16, y: sourceY - 10 };
+}
+}
+return { points, label, bbox: flowRouteBounds(points, label, 10) };
+}
+function flowRouteToSvg(route, offsetX, offsetY) {
+const points = route.points.map((point) => ({ x: point.x + offsetX, y: point.y + offsetY }));
+return {
+d: flowRoundedPath(points, 10),
+labelX: route.label ? route.label.x + offsetX : 0,
+labelY: route.label ? route.label.y + offsetY : 0,
+bbox: [route.bbox[0] + offsetX, route.bbox[1] + offsetY, route.bbox[2] + offsetX, route.bbox[3] + offsetY],
+};
+}
+function flowLayoutMetrics(direction) {
+return direction === 'TB'
+? { layerGap: 42, crossGap: 22, compGap: 44, groupGap: 24, dummyCross: 12, dummyMain: 12 }
+: { layerGap: 68, crossGap: 22, compGap: 44, groupGap: 24, dummyCross: 12, dummyMain: 12 };
+}
+function flowWeakComponents(list, validEdges, byId) {
+const neighbours = new Map(list.map((node) => [node.id, new Set()]));
+for (const edge of validEdges) {
+neighbours.get(edge.from).add(edge.to);
+neighbours.get(edge.to).add(edge.from);
 }
 const components = [];
-const seenNode = new Set();
+const seen = new Set();
 for (const node of list) {
-if (seenNode.has(node.id)) continue;
+if (seen.has(node.id)) continue;
 const comp = [];
 const queue = [node.id];
-seenNode.add(node.id);
+seen.add(node.id);
 for (let head = 0; head < queue.length; head += 1) {
 const id = queue[head];
 comp.push(byId.get(id));
-for (const next of undirected.get(id)) {
-if (seenNode.has(next)) continue;
-seenNode.add(next);
+for (const next of neighbours.get(id)) {
+if (seen.has(next)) continue;
+seen.add(next);
 queue.push(next);
 }
 }
-comp.sort((a, b) => a.index - b.index);
+comp.sort((left, right) => left.index - right.index);
 components.push(comp);
 }
+return components;
+}
+function flowBackEdgeIds(list, validEdges) {
 const outgoing = new Map(list.map((node) => [node.id, []]));
 for (const edge of validEdges) {
-if (edge.from === edge.to) continue;
-outgoing.get(edge.from).push(edge);
+if (edge.from !== edge.to) outgoing.get(edge.from).push(edge);
 }
-const color = new Map();
+const colour = new Map();
 const backEdges = new Set();
 for (const node of list) {
-if (color.get(node.id)) continue;
-color.set(node.id, 1);
+if (colour.get(node.id)) continue;
+colour.set(node.id, 1);
 const stack = [{ id: node.id, index: 0, edges: outgoing.get(node.id) }];
 while (stack.length) {
 const frame = stack[stack.length - 1];
 if (frame.index >= frame.edges.length) {
-color.set(frame.id, 2);
+colour.set(frame.id, 2);
 stack.pop();
 continue;
 }
 const edge = frame.edges[frame.index];
 frame.index += 1;
-const state = color.get(edge.to) || 0;
+const state = colour.get(edge.to) || 0;
 if (state === 0) {
-color.set(edge.to, 1);
+colour.set(edge.to, 1);
 stack.push({ id: edge.to, index: 0, edges: outgoing.get(edge.to) });
 } else if (state === 1) {
 backEdges.add(edge.id);
 }
 }
 }
-const dagOutgoing = new Map(list.map((node) => [node.id, []]));
+return backEdges;
+}
+function flowAssignLayers(list, validEdges, backEdges) {
+const outgoing = new Map(list.map((node) => [node.id, []]));
 const indegree = new Map(list.map((node) => [node.id, 0]));
 for (const edge of validEdges) {
 if (backEdges.has(edge.id) || edge.from === edge.to) continue;
-dagOutgoing.get(edge.from).push(edge.to);
+outgoing.get(edge.from).push(edge.to);
 indegree.set(edge.to, indegree.get(edge.to) + 1);
 }
 const layer = new Map(list.map((node) => [node.id, 0]));
@@ -11541,84 +12089,13 @@ const queue = list.filter((node) => indegree.get(node.id) === 0).map((node) => n
 for (let head = 0; head < queue.length; head += 1) {
 const id = queue[head];
 const base = layer.get(id);
-for (const next of dagOutgoing.get(id)) {
+for (const next of outgoing.get(id)) {
 if (layer.get(next) < base + 1) layer.set(next, base + 1);
 indegree.set(next, indegree.get(next) - 1);
 if (indegree.get(next) === 0) queue.push(next);
 }
 }
-const placed = [];
-let componentX = 0;
-let componentY = 0;
-let rowHeight = 0;
-const maxRowWidth = opts.maxRowWidth || 1640;
-const compGap = 54;
-const layerGap = direction === 'TB' ? 54 : 92;
-const crossGap = direction === 'TB' ? 30 : 26;
-for (const comp of components) {
-const { layers, layerKeys } = flowOrderComponentLayers(comp, layer, validEdges);
-const layerSizes = new Map();
-let maxCross = 0;
-for (const key of layerKeys) {
-const group = layers.get(key);
-const mainSize = direction === 'TB' ? Math.max(...group.map((node) => node.h)) : Math.max(...group.map((node) => node.w));
-const crossSize = group.reduce((sum, node) => sum + (direction === 'TB' ? node.w : node.h), 0) + crossGap * Math.max(0, group.length - 1);
-layerSizes.set(key, { main: mainSize, cross: crossSize, group });
-maxCross = Math.max(maxCross, crossSize);
-}
-let mainCursor = 0;
-for (const key of layerKeys) {
-const info = layerSizes.get(key);
-let crossCursor = (maxCross - info.cross) / 2;
-for (const node of info.group) {
-if (direction === 'TB') {
-node.x = crossCursor;
-node.y = mainCursor + (info.main - node.h) / 2;
-crossCursor += node.w + crossGap;
-} else {
-node.y = crossCursor;
-node.x = mainCursor + (info.main - node.w) / 2;
-crossCursor += node.h + crossGap;
-}
-}
-mainCursor += info.main + layerGap;
-}
-let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
-for (const node of comp) {
-minX = Math.min(minX, node.x);
-minY = Math.min(minY, node.y);
-maxX = Math.max(maxX, node.x + node.w);
-maxY = Math.max(maxY, node.y + node.h);
-}
-const width = maxX - minX;
-const height = maxY - minY;
-if (componentX > 0 && componentX + width > maxRowWidth) {
-componentX = 0;
-componentY += rowHeight + compGap;
-rowHeight = 0;
-}
-for (const node of comp) {
-node.x = node.x - minX + componentX;
-node.y = node.y - minY + componentY;
-}
-placed.push(...comp);
-componentX += width + compGap;
-rowHeight = Math.max(rowHeight, height);
-}
-let width = 0;
-let height = 0;
-for (const node of placed) {
-width = Math.max(width, node.x + node.w);
-height = Math.max(height, node.y + node.h);
-}
-const layoutEdges = validEdges.map((edge) => {
-const from = byId.get(edge.from);
-const to = byId.get(edge.to);
-const geo = flowEdgeGeometry(edge, from, to, direction);
-return Object.assign({}, edge, geo, { index: edge.index });
-});
-layoutEdges.sort((a, b) => (a.index || 0) - (b.index || 0));
-return { nodes: placed, edges: layoutEdges, width: Math.ceil(width), height: Math.ceil(height), direction };
+return layer;
 }
 function flowShapeRect(key, w, height, radius) {
 return h('rect', {
@@ -11982,11 +12459,17 @@ return labels.linesRange.replace('{from}', String(from)).replace('{to}', String(
 }
 function flowBuildLayout(analysis, labels, direction) {
 const nodes = analysis.nodes.map((node) => Object.assign({}, node, { subtitle: flowNodeSubtitle(node, labels) }));
-return flowLayout(nodes, analysis.edges, { direction });
+return flowLayout(nodes, analysis.edges, { direction, groups: analysis.groups || [] });
 }
 function flowInitialView(layout, stage, granularity) {
 const padding = 54;
 if (!layout || !layout.nodes.length) return { zoom: 1, x: 0, y: 0 };
+if (layout.groups && layout.groups.length > 1) {
+const sidePadding = 24;
+const zoom = Math.max(FLOW_MIN_ZOOM, Math.min(1, (stage.w - sidePadding * 2) / layout.width));
+const fitsHeight = layout.height * zoom <= stage.h - sidePadding * 2;
+return { zoom, x: (stage.w - layout.width * zoom) / 2, y: fitsHeight ? (stage.h - layout.height * zoom) / 2 : sidePadding };
+}
 const fit = Math.min(stage.w / (layout.width + padding * 2), stage.h / (layout.height + padding * 2), 1);
 if (fit >= 0.55) {
 return { zoom: fit, x: (stage.w - layout.width * fit) / 2, y: (stage.h - layout.height * fit) / 2 };
@@ -12508,7 +12991,7 @@ h(
 {
 id: markerId,
 viewBox: '0 0 10 10',
-refX: '8.4',
+refX: '10',
 refY: '5',
 markerWidth: '8',
 markerHeight: '8',
@@ -12777,6 +13260,31 @@ backgroundPosition: view.x + 'px ' + view.y + 'px',
 },
 }),
 ];
+for (const group of (layout && layout.groups) || []) {
+stageChildren.push(
+h(
+'div',
+{
+key: 'group:' + group.id,
+className: 'dshcv-flowgroup',
+style: {
+left: view.x + group.x * view.zoom + 'px',
+top: view.y + group.y * view.zoom + 'px',
+width: group.w + 'px',
+height: group.h + 'px',
+transform: 'scale(' + view.zoom + ')',
+transformOrigin: '0 0',
+},
+},
+h(
+'div',
+{ className: 'dshcv-flowgrouptitle', title: group.title },
+h('span', { className: 'dshcv-flowgroupdot' }),
+h('span', null, group.title),
+),
+),
+);
+}
 if (layout) {
 stageChildren.push(
 h(FlowEdgeLayer, {
