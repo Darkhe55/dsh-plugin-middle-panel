@@ -140,6 +140,11 @@ function CodeFlowDoc(props) {
     if (styleButtonRef.current && typeof styleButtonRef.current.focus === 'function') styleButtonRef.current.focus();
   };
   const focus = useFlowNodeFocus({ stageRef, layout, stage, viewRef, applyView });
+  const search = useFlowSearch(layout, focus.focusNode);
+  const zoomTo100 = () => applyView(flowZoomAtPoint(viewRef.current, 1, stage.w / 2, stage.h / 2), true);
+  const resetView = () => {
+    if (layout) applyView(flowInitialView(layout, stage, model.granularity), true);
+  };
   const stageKeys = useFlowStageKeys({
     focusId: focus.focusId,
     focusNode: focus.focusNode,
@@ -351,34 +356,26 @@ function CodeFlowDoc(props) {
     styleLabels,
     granularity,
     styleButtonRef,
+    styleMenuRef,
     zoomLabelRef,
     legendOpen,
     showNotes,
-    onToggleLegend: () => {
-      const next = !legendOpen;
-      setLegendOpen(next);
-      flowWritePreference('legend', next ? '1' : '0');
-    },
-    onToggleNotes: () => {
-      const next = !showNotes;
-      setShowNotes(next);
-      flowWritePreference('notes', next ? '1' : '0');
-    },
+    query: search.query,
+    matchCount: search.matches.length,
+    onQuery: search.setQuery,
+    onPrev: () => search.jump(-1),
+    onNext: () => search.jump(1),
+    onToggleLegend: () => { setLegendOpen(!legendOpen); flowWritePreference('legend', legendOpen ? '0' : '1'); },
+    onToggleNotes: () => { setShowNotes(!showNotes); flowWritePreference('notes', showNotes ? '0' : '1'); },
     onBackToSource: props.onBackToSource,
-    onGranularity: (value) => {
-      setGranularity(value);
-      flowWritePreference('granularity', value);
-    },
-    styleMenuRef,
+    onGranularity: (value) => { setGranularity(value); flowWritePreference('granularity', value); },
     onCloseStyle: closeStyle,
     onToggleStyle: () => setStyleOpen((value) => !value),
-    onPickStyle: (value) => {
-      setStyle(value);
-      flowWritePreference('style', value);
-      setStyleOpen(false);
-    },
+    onPickStyle: (value) => { setStyle(value); flowWritePreference('style', value); setStyleOpen(false); },
     onZoom: zoomBy,
+    onZoom100: zoomTo100,
     onFit: fitView,
+    onResetView: resetView,
   });
 
   return h(
@@ -407,10 +404,7 @@ function CodeFlowDoc(props) {
       path: doc.path,
       detected,
       override: langOverride,
-      onPickLang: (value) => {
-        flowWriteLangOverride(doc.path, value);
-        setLangOverride(value);
-      },
+      onPickLang: (value) => { flowWriteLangOverride(doc.path, value); setLangOverride(value); },
     }),
   );
 }

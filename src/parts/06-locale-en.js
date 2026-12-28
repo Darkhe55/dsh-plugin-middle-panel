@@ -526,5 +526,12 @@ Object.assign(CANVAS_DICTS.en, {
   "贯穿": "Fall through",
   "注释": "Comments",
   "显示注释": "Show comments",
-  "放大查看细节": "Zoom in to see details"
+  "放大查看细节": "Zoom in to see details",
+  "搜索节点或行号": "Search nodes or a line number",
+  "上一个匹配": "Previous match",
+  "下一个匹配": "Next match",
+  "{count} 个匹配": "{count} matches",
+  "没有匹配": "No matches",
+  "实际大小": "Actual size",
+  "回到初始视图": "Back to the initial view"
 });

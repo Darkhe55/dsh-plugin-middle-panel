@@ -117,6 +117,58 @@ function FlowToolbar(props) {
       },
       t('图例'),
     ),
+    h(
+      'span',
+      { className: 'dshcv-flowsearch' },
+      h('input', {
+        type: 'search',
+        className: 'dshcv-flowsearchinput',
+        value: props.query || '',
+        placeholder: t('搜索节点或行号'),
+        'aria-label': t('搜索节点或行号'),
+        onChange: (event) => props.onQuery(event.target.value),
+        onKeyDown: (event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            if (event.shiftKey) props.onPrev();
+            else props.onNext();
+            return;
+          }
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            props.onQuery('');
+          }
+        },
+      }),
+      props.query
+        ? h('span', { className: 'dshcv-flowsearchcount' }, props.matchCount ? t('{count} 个匹配', { count: props.matchCount }) : t('没有匹配'))
+        : null,
+      h(
+        'button',
+        {
+          type: 'button',
+          className: 'dshcv-btn',
+          title: t('上一个匹配'),
+          'aria-label': t('上一个匹配'),
+          disabled: !props.matchCount,
+          onClick: props.onPrev,
+        },
+        '↑',
+      ),
+      h(
+        'button',
+        {
+          type: 'button',
+          className: 'dshcv-btn',
+          title: t('下一个匹配'),
+          'aria-label': t('下一个匹配'),
+          disabled: !props.matchCount,
+          onClick: props.onNext,
+        },
+        '↓',
+      ),
+    ),
     h('span', { className: 'dshcv-spacer' }),
     h(
       'button',
@@ -150,6 +202,26 @@ function FlowToolbar(props) {
         onClick: props.onFit,
       },
       t('适应'),
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        className: 'dshcv-btn',
+        title: t('实际大小'),
+        onClick: props.onZoom100,
+      },
+      t('实际大小'),
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        className: 'dshcv-btn',
+        title: t('回到初始视图'),
+        onClick: props.onResetView,
+      },
+      t('回到初始视图'),
     ),
     layout && modelStatus === 'ready'
       ? h(

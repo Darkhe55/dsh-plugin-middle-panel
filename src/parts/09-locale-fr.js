@@ -525,5 +525,12 @@ Object.assign(CANVAS_DICTS.fr, {
   "贯穿": "Propagation",
   "注释": "Commentaires",
   "显示注释": "Afficher les commentaires",
-  "放大查看细节": "Zoomez pour voir les détails"
+  "放大查看细节": "Zoomez pour voir les détails",
+  "搜索节点或行号": "Rechercher un nœud ou un numéro de ligne",
+  "上一个匹配": "Correspondance précédente",
+  "下一个匹配": "Correspondance suivante",
+  "{count} 个匹配": "{count} correspondances",
+  "没有匹配": "Aucune correspondance",
+  "实际大小": "Taille réelle",
+  "回到初始视图": "Revenir à la vue initiale"
 });

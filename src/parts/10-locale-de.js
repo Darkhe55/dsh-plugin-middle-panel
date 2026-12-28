@@ -525,5 +525,12 @@ Object.assign(CANVAS_DICTS.de, {
   "贯穿": "Durchfall",
   "注释": "Kommentare",
   "显示注释": "Kommentare anzeigen",
-  "放大查看细节": "Zum Anzeigen von Details vergrößern"
+  "放大查看细节": "Zum Anzeigen von Details vergrößern",
+  "搜索节点或行号": "Knoten oder Zeilennummer suchen",
+  "上一个匹配": "Vorheriger Treffer",
+  "下一个匹配": "Nächster Treffer",
+  "{count} 个匹配": "{count} Treffer",
+  "没有匹配": "Keine Treffer",
+  "实际大小": "Tatsächliche Größe",
+  "回到初始视图": "Zurück zur Ausgangsansicht"
 });

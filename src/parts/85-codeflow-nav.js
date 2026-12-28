@@ -62,6 +62,29 @@ function flowPinchView(start, startDistance, startCenter, distance, center) {
   return { zoom, x: center.x - worldX * zoom, y: center.y - worldY * zoom };
 }
 
+// Nodes a query points at: a number (optionally prefixed with L) matches the line range of a
+// node, anything else is a case-insensitive substring of its label, subtitle or path.
+function flowSearchNodes(layout, query) {
+  const text = String(query || '').trim();
+  if (!layout || !Array.isArray(layout.nodes) || !text) return [];
+  const lineMatch = /^l?(\d+)$/i.exec(text);
+  const line = lineMatch ? Number(lineMatch[1]) : 0;
+  const needle = text.toLowerCase();
+  const matches = [];
+  for (const node of layout.nodes) {
+    if (node.interactive === false || node.synthetic || node.classInfo) continue;
+    if (line > 0) {
+      const from = node.startLine || node.line || 0;
+      const to = node.endLine || from;
+      if (from > 0 && line >= from && line <= to) matches.push(node.id);
+      continue;
+    }
+    const haystack = [node.label, node.subtitle, node.path].map((value) => String(value || '').toLowerCase()).join('\u0000');
+    if (haystack.indexOf(needle) >= 0) matches.push(node.id);
+  }
+  return matches;
+}
+
 const FLOW_CHAIN_LIMIT = 60;
 
 // Outgoing edges by node id, so a chain can be walked without scanning the edge list again.

@@ -14,7 +14,7 @@ const flowSource = (pattern) =>
 const coreSource = flowSource(/codeflow-(shared|language|detect|profile|syntax|classes|functions|modules|lines|groups|blocks|keywords|edges)\.js$/);
 const layoutSource = flowSource(/codeflow-(topology|layout|routing|hierarchy)\.js$/);
 const dataSource = flowSource(/codeflow-(data|index|compose|nav)\.js$/);
-const viewSource = flowSource(/codeflow-(style|shapes|card|data|index|nav|hooks|density|follow|parts|chrome|keys|actions|drag|doc)\.js$/);
+const viewSource = flowSource(/codeflow-(style|shapes|card|data|index|nav|hooks|density|follow|search|parts|chrome|keys|actions|drag|doc)\.js$/);
 const src = readSource();
 const built = fs.readFileSync(path.join(root, 'client.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
@@ -26,7 +26,7 @@ const api = new Function(
     layoutSource +
     '\n' +
     dataSource +
-    '\nreturn { flowDetectLang, flowLangOf, flowAnalyzeFunctions, flowLineFlow, flowAnalyzeModule, flowLayout, flowImportSpecifiers, flowNodeBox, flowBuildLayout, flowCardPlacement, flowVisibleGraph, flowZoomAtPoint, flowNearestNodeInDirection, flowPinchView, flowPinchDistance, flowAdjacency, flowChainFrom };',
+    '\nreturn { flowDetectLang, flowLangOf, flowAnalyzeFunctions, flowLineFlow, flowAnalyzeModule, flowLayout, flowImportSpecifiers, flowNodeBox, flowBuildLayout, flowCardPlacement, flowVisibleGraph, flowZoomAtPoint, flowNearestNodeInDirection, flowPinchView, flowPinchDistance, flowAdjacency, flowChainFrom, flowSearchNodes };',
 )();
 
 let failures = 0;
@@ -788,6 +788,8 @@ check(viewSource.includes('rovingId') && viewSource.includes('tabIndex'), '节�
 check(viewSource.includes('flowPinchView') && viewSource.includes('pinchRef'), '双指捏合缩放');
 check(viewSource.includes('flowStyleMenuKey') && viewSource.includes('onCloseStyle'), '样式菜单支持 Esc 与方向键');
 check(viewSource.includes('flowChainFrom') && viewSource.includes('is-chain') && viewSource.includes('has-chain'), '沿控制流路径高亮');
+check(viewSource.includes('flowSearchNodes') && viewSource.includes('dshcv-flowsearch') && viewSource.includes('useFlowSearch'), '工具栏提供按名称或行号搜索定位');
+check(viewSource.includes('onZoom100') && viewSource.includes('onResetView'), '工具栏提供实际大小与回到初始视图');
 
 // —— 键盘与触控导航 ——
 const navLayout = {
@@ -821,6 +823,20 @@ check(chain.nodes.has('a') && chain.nodes.has('b') && chain.nodes.has('c') && !c
 check(chain.edges.has('e1') && chain.edges.has('e2') && chain.edges.has('e3') && !chain.edges.has('e4'), '控制流链只包含下游连线');
 const cappedChain = api.flowChainFrom(api.flowAdjacency(chainLayout), 'a', 2);
 check(cappedChain.nodes.size === 2, '控制流链按上限截断', String(cappedChain.nodes.size));
+
+// —— 搜索定位 ——
+const searchLayout = {
+  nodes: [
+    { id: 'a', label: 'parseConfig', subtitle: '函数', line: 10, startLine: 10, endLine: 20 },
+    { id: 'b', label: 'render', subtitle: '方法', line: 40, startLine: 40, endLine: 55 },
+    { id: 'c', label: 'parseTree', subtitle: '', line: 70, startLine: 70, endLine: 80 },
+  ],
+  edges: [],
+};
+check(api.flowSearchNodes(searchLayout, 'parse').join(',') === 'a,c', '按名称搜索命中全部匹配节点', api.flowSearchNodes(searchLayout, 'parse').join(','));
+check(api.flowSearchNodes(searchLayout, 'L45').join(',') === 'b', '按行号搜索命中覆盖该行的节点');
+check(api.flowSearchNodes(searchLayout, '99').length === 0, '没有节点覆盖该行时不返回结果');
+check(api.flowSearchNodes(searchLayout, '   ').length === 0, '空查询不返回结果');
 check(pkg.engines.dsh === '^0.4.0-rc.1', '声明运行中的 DSH 0.4 兼容范围');
 check(src.includes("inject: ['slots', 'remote', 'remote:workspaceFiles', 'locale']"), '客户端注入 remote:workspaceFiles（0.4 服务键）');
 check(src.includes("ctx.get('remote:workspaceFiles')") && src.includes('workspaceLocation('), 'workspaceFiles 使用绝对 WorkspaceLocation');

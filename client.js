@@ -5771,7 +5771,14 @@ Object.assign(CANVAS_DICTS.en, {
 "贯穿": "Fall through",
 "注释": "Comments",
 "显示注释": "Show comments",
-"放大查看细节": "Zoom in to see details"
+"放大查看细节": "Zoom in to see details",
+"搜索节点或行号": "Search nodes or a line number",
+"上一个匹配": "Previous match",
+"下一个匹配": "Next match",
+"{count} 个匹配": "{count} matches",
+"没有匹配": "No matches",
+"实际大小": "Actual size",
+"回到初始视图": "Back to the initial view"
 });
 Object.assign(CANVAS_DICTS.ja, {
 "中": "中央",
@@ -6299,7 +6306,14 @@ Object.assign(CANVAS_DICTS.ja, {
 "贯穿": "フォールスルー",
 "注释": "コメント",
 "显示注释": "コメントを表示",
-"放大查看细节": "拡大すると詳細が表示されます"
+"放大查看细节": "拡大すると詳細が表示されます",
+"搜索节点或行号": "ノードまたは行番号を検索",
+"上一个匹配": "前の一致",
+"下一个匹配": "次の一致",
+"{count} 个匹配": "一致 {count} 件",
+"没有匹配": "一致なし",
+"实际大小": "実際のサイズ",
+"回到初始视图": "初期表示に戻る"
 });
 Object.assign(CANVAS_DICTS.es, {
 "中": "Centro",
@@ -6827,7 +6841,14 @@ Object.assign(CANVAS_DICTS.es, {
 "贯穿": "Caída",
 "注释": "Comentarios",
 "显示注释": "Mostrar comentarios",
-"放大查看细节": "Amplía para ver los detalles"
+"放大查看细节": "Amplía para ver los detalles",
+"搜索节点或行号": "Buscar nodos o un número de línea",
+"上一个匹配": "Coincidencia anterior",
+"下一个匹配": "Siguiente coincidencia",
+"{count} 个匹配": "{count} coincidencias",
+"没有匹配": "Sin coincidencias",
+"实际大小": "Tamaño real",
+"回到初始视图": "Volver a la vista inicial"
 });
 Object.assign(CANVAS_DICTS.fr, {
 "中": "Centre",
@@ -7355,7 +7376,14 @@ Object.assign(CANVAS_DICTS.fr, {
 "贯穿": "Propagation",
 "注释": "Commentaires",
 "显示注释": "Afficher les commentaires",
-"放大查看细节": "Zoomez pour voir les détails"
+"放大查看细节": "Zoomez pour voir les détails",
+"搜索节点或行号": "Rechercher un nœud ou un numéro de ligne",
+"上一个匹配": "Correspondance précédente",
+"下一个匹配": "Correspondance suivante",
+"{count} 个匹配": "{count} correspondances",
+"没有匹配": "Aucune correspondance",
+"实际大小": "Taille réelle",
+"回到初始视图": "Revenir à la vue initiale"
 });
 Object.assign(CANVAS_DICTS.de, {
 "中": "Mitte",
@@ -7883,7 +7911,14 @@ Object.assign(CANVAS_DICTS.de, {
 "贯穿": "Durchfall",
 "注释": "Kommentare",
 "显示注释": "Kommentare anzeigen",
-"放大查看细节": "Zum Anzeigen von Details vergrößern"
+"放大查看细节": "Zum Anzeigen von Details vergrößern",
+"搜索节点或行号": "Knoten oder Zeilennummer suchen",
+"上一个匹配": "Vorheriger Treffer",
+"下一个匹配": "Nächster Treffer",
+"{count} 个匹配": "{count} Treffer",
+"没有匹配": "Keine Treffer",
+"实际大小": "Tatsächliche Größe",
+"回到初始视图": "Zurück zur Ausgangsansicht"
 });
 Object.assign(CANVAS_DICTS.ru, {
 "中": "Центр",
@@ -8411,7 +8446,14 @@ Object.assign(CANVAS_DICTS.ru, {
 "贯穿": "Проваливание",
 "注释": "Комментарии",
 "显示注释": "Показать комментарии",
-"放大查看细节": "Приблизьте, чтобы увидеть детали"
+"放大查看细节": "Приблизьте, чтобы увидеть детали",
+"搜索节点或行号": "Поиск узлов или номера строки",
+"上一个匹配": "Предыдущее совпадение",
+"下一个匹配": "Следующее совпадение",
+"{count} 个匹配": "Совпадений: {count}",
+"没有匹配": "Совпадений нет",
+"实际大小": "Фактический размер",
+"回到初始视图": "Вернуться к исходному виду"
 });
 Object.assign(CANVAS_DICTS.pt, {
 "中": "Centro",
@@ -8939,7 +8981,14 @@ Object.assign(CANVAS_DICTS.pt, {
 "贯穿": "Queda",
 "注释": "Comentários",
 "显示注释": "Mostrar comentários",
-"放大查看细节": "Amplie para ver os detalhes"
+"放大查看细节": "Amplie para ver os detalhes",
+"搜索节点或行号": "Pesquisar nós ou um número de linha",
+"上一个匹配": "Correspondência anterior",
+"下一个匹配": "Próxima correspondência",
+"{count} 个匹配": "{count} correspondências",
+"没有匹配": "Sem correspondências",
+"实际大小": "Tamanho real",
+"回到初始视图": "Voltar à vista inicial"
 });
 let pdfjsPromise = null;
 const VENDOR_PREFIX = '/dsh-canvas/vendor/pdfjs/';
@@ -9684,6 +9733,10 @@ const FLOW_CSS = [
 '.dshcv-flowedge.is-import{stroke-dasharray:2 4;stroke:var(--flow-edge-soft)}',
 '.dshcv-flowedgegroup.is-hot .dshcv-flowedge{stroke:var(--flow-accent);stroke-width:2.2;opacity:1}',
 '.dshcv-flowedgegroup.is-chain .dshcv-flowedge{stroke:var(--flow-accent);opacity:1}',
+'.dshcv-flowsearch{display:inline-flex;align-items:center;gap:4px;margin-left:8px}',
+'.dshcv-flowsearchinput{width:150px;height:24px;box-sizing:border-box;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px}',
+'.dshcv-flowsearchinput:focus{outline:none;border-color:var(--dsw-alias-brand-primary)}',
+'.dshcv-flowsearchcount{color:var(--dsw-alias-label-secondary);font-size:11px;white-space:nowrap}',
 '.dshcv-flowedges.has-chain .dshcv-flowedgegroup:not(.is-chain):not(.is-hot){opacity:.32}',
 '.dshcv-flowworld.has-chain .dshcv-flownode:not(.is-chain):not(.is-pinned):not(.is-hovered){opacity:.42}',
 '.dshcv-flowworld.has-chain .dshcv-flownode.is-chain .dshcv-flowshape{stroke:var(--node-accent);stroke-width:1.9px}',
@@ -14479,6 +14532,26 @@ const worldX = (startCenter.x - start.x) / start.zoom;
 const worldY = (startCenter.y - start.y) / start.zoom;
 return { zoom, x: center.x - worldX * zoom, y: center.y - worldY * zoom };
 }
+function flowSearchNodes(layout, query) {
+const text = String(query || '').trim();
+if (!layout || !Array.isArray(layout.nodes) || !text) return [];
+const lineMatch = /^l?(\d+)$/i.exec(text);
+const line = lineMatch ? Number(lineMatch[1]) : 0;
+const needle = text.toLowerCase();
+const matches = [];
+for (const node of layout.nodes) {
+if (node.interactive === false || node.synthetic || node.classInfo) continue;
+if (line > 0) {
+const from = node.startLine || node.line || 0;
+const to = node.endLine || from;
+if (from > 0 && line >= from && line <= to) matches.push(node.id);
+continue;
+}
+const haystack = [node.label, node.subtitle, node.path].map((value) => String(value || '').toLowerCase()).join('\u0000');
+if (haystack.indexOf(needle) >= 0) matches.push(node.id);
+}
+return matches;
+}
 const FLOW_CHAIN_LIMIT = 60;
 function flowAdjacency(layout) {
 const map = new Map();
@@ -15334,6 +15407,26 @@ current.fit();
 }
 }, []);
 }
+function useFlowSearch(layout, focusNode) {
+const [query, setQuery] = React.useState('');
+const [index, setIndex] = React.useState(0);
+const matches = React.useMemo(() => flowSearchNodes(layout, query), [layout, query]);
+const latestRef = React.useRef(null);
+latestRef.current = { matches, index, focusNode };
+const jump = (step) => {
+const current = latestRef.current;
+const list = current.matches;
+if (!list.length) return;
+const next = (Math.min(current.index, list.length - 1) + step + list.length) % list.length;
+setIndex(next);
+if (typeof current.focusNode === 'function') current.focusNode(list[next]);
+};
+const change = (value) => {
+setQuery(value);
+setIndex(0);
+};
+return { query, setQuery: change, matches, index: matches.length ? Math.min(index, matches.length - 1) : 0, jump };
+}
 function flowGranularityLabel(value) {
 if (value === 'module') return t('模块');
 if (value === 'function') return t('函数');
@@ -15448,6 +15541,58 @@ onClick: props.onToggleLegend,
 },
 t('图例'),
 ),
+h(
+'span',
+{ className: 'dshcv-flowsearch' },
+h('input', {
+type: 'search',
+className: 'dshcv-flowsearchinput',
+value: props.query || '',
+placeholder: t('搜索节点或行号'),
+'aria-label': t('搜索节点或行号'),
+onChange: (event) => props.onQuery(event.target.value),
+onKeyDown: (event) => {
+if (event.key === 'Enter') {
+event.preventDefault();
+if (event.shiftKey) props.onPrev();
+else props.onNext();
+return;
+}
+if (event.key === 'Escape') {
+event.preventDefault();
+event.stopPropagation();
+props.onQuery('');
+}
+},
+}),
+props.query
+? h('span', { className: 'dshcv-flowsearchcount' }, props.matchCount ? t('{count} 个匹配', { count: props.matchCount }) : t('没有匹配'))
+: null,
+h(
+'button',
+{
+type: 'button',
+className: 'dshcv-btn',
+title: t('上一个匹配'),
+'aria-label': t('上一个匹配'),
+disabled: !props.matchCount,
+onClick: props.onPrev,
+},
+'↑',
+),
+h(
+'button',
+{
+type: 'button',
+className: 'dshcv-btn',
+title: t('下一个匹配'),
+'aria-label': t('下一个匹配'),
+disabled: !props.matchCount,
+onClick: props.onNext,
+},
+'↓',
+),
+),
 h('span', { className: 'dshcv-spacer' }),
 h(
 'button',
@@ -15481,6 +15626,26 @@ title: t('适应窗口'),
 onClick: props.onFit,
 },
 t('适应'),
+),
+h(
+'button',
+{
+type: 'button',
+className: 'dshcv-btn',
+title: t('实际大小'),
+onClick: props.onZoom100,
+},
+t('实际大小'),
+),
+h(
+'button',
+{
+type: 'button',
+className: 'dshcv-btn',
+title: t('回到初始视图'),
+onClick: props.onResetView,
+},
+t('回到初始视图'),
 ),
 layout && modelStatus === 'ready'
 ? h(
@@ -16047,6 +16212,11 @@ setStyleOpen(false);
 if (styleButtonRef.current && typeof styleButtonRef.current.focus === 'function') styleButtonRef.current.focus();
 };
 const focus = useFlowNodeFocus({ stageRef, layout, stage, viewRef, applyView });
+const search = useFlowSearch(layout, focus.focusNode);
+const zoomTo100 = () => applyView(flowZoomAtPoint(viewRef.current, 1, stage.w / 2, stage.h / 2), true);
+const resetView = () => {
+if (layout) applyView(flowInitialView(layout, stage, model.granularity), true);
+};
 const stageKeys = useFlowStageKeys({
 focusId: focus.focusId,
 focusNode: focus.focusNode,
@@ -16236,34 +16406,26 @@ styleOpen,
 styleLabels,
 granularity,
 styleButtonRef,
+styleMenuRef,
 zoomLabelRef,
 legendOpen,
 showNotes,
-onToggleLegend: () => {
-const next = !legendOpen;
-setLegendOpen(next);
-flowWritePreference('legend', next ? '1' : '0');
-},
-onToggleNotes: () => {
-const next = !showNotes;
-setShowNotes(next);
-flowWritePreference('notes', next ? '1' : '0');
-},
+query: search.query,
+matchCount: search.matches.length,
+onQuery: search.setQuery,
+onPrev: () => search.jump(-1),
+onNext: () => search.jump(1),
+onToggleLegend: () => { setLegendOpen(!legendOpen); flowWritePreference('legend', legendOpen ? '0' : '1'); },
+onToggleNotes: () => { setShowNotes(!showNotes); flowWritePreference('notes', showNotes ? '0' : '1'); },
 onBackToSource: props.onBackToSource,
-onGranularity: (value) => {
-setGranularity(value);
-flowWritePreference('granularity', value);
-},
-styleMenuRef,
+onGranularity: (value) => { setGranularity(value); flowWritePreference('granularity', value); },
 onCloseStyle: closeStyle,
 onToggleStyle: () => setStyleOpen((value) => !value),
-onPickStyle: (value) => {
-setStyle(value);
-flowWritePreference('style', value);
-setStyleOpen(false);
-},
+onPickStyle: (value) => { setStyle(value); flowWritePreference('style', value); setStyleOpen(false); },
 onZoom: zoomBy,
+onZoom100: zoomTo100,
 onFit: fitView,
+onResetView: resetView,
 });
 return h(
 'div',
@@ -16291,10 +16453,7 @@ lines: progress.lines,
 path: doc.path,
 detected,
 override: langOverride,
-onPickLang: (value) => {
-flowWriteLangOverride(doc.path, value);
-setLangOverride(value);
-},
+onPickLang: (value) => { flowWriteLangOverride(doc.path, value); setLangOverride(value); },
 }),
 );
 }

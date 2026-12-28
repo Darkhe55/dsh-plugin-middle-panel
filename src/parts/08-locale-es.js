@@ -525,5 +525,12 @@ Object.assign(CANVAS_DICTS.es, {
   "贯穿": "Caída",
   "注释": "Comentarios",
   "显示注释": "Mostrar comentarios",
-  "放大查看细节": "Amplía para ver los detalles"
+  "放大查看细节": "Amplía para ver los detalles",
+  "搜索节点或行号": "Buscar nodos o un número de línea",
+  "上一个匹配": "Coincidencia anterior",
+  "下一个匹配": "Siguiente coincidencia",
+  "{count} 个匹配": "{count} coincidencias",
+  "没有匹配": "Sin coincidencias",
+  "实际大小": "Tamaño real",
+  "回到初始视图": "Volver a la vista inicial"
 });
