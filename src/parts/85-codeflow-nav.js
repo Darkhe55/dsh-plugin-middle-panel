@@ -85,6 +85,28 @@ function flowSearchNodes(layout, query) {
   return matches;
 }
 
+// The node a granularity switch should keep in view: the remembered one by name first, then the
+// node that covers the remembered line.
+function flowAnchorNode(layout, anchor) {
+  if (!layout || !anchor || !Array.isArray(layout.nodes)) return null;
+  const nodes = layout.nodes.filter((node) => node.interactive !== false && !node.synthetic);
+  const name = String(anchor.name || '');
+  if (name) {
+    const byName = nodes.find((node) => node.label === name || node.name === name);
+    if (byName) return byName;
+  }
+  const line = Number(anchor.line) || 0;
+  if (line > 0) {
+    const byLine = nodes.find((node) => {
+      const from = node.startLine || node.line || 0;
+      const to = node.endLine || from;
+      return from > 0 && line >= from && line <= to;
+    });
+    if (byLine) return byLine;
+  }
+  return null;
+}
+
 const FLOW_CHAIN_LIMIT = 60;
 
 // Outgoing edges by node id, so a chain can be walked without scanning the edge list again.

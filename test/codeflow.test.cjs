@@ -14,7 +14,7 @@ const flowSource = (pattern) =>
 const coreSource = flowSource(/codeflow-(shared|language|detect|profile|syntax|classes|functions|modules|lines|groups|blocks|keywords|edges)\.js$/);
 const layoutSource = flowSource(/codeflow-(topology|layout|routing|hierarchy)\.js$/);
 const dataSource = flowSource(/codeflow-(data|index|compose|nav)\.js$/);
-const viewSource = flowSource(/codeflow-(style|shapes|card|data|index|nav|hooks|density|follow|search|parts|chrome|keys|actions|drag|doc)\.js$/);
+const viewSource = flowSource(/codeflow-(style|shapes|card|data|index|nav|hooks|density|follow|search|anchor|minimap|parts|chrome|keys|actions|drag|doc)\.js$/);
 const src = readSource();
 const built = fs.readFileSync(path.join(root, 'client.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
@@ -26,7 +26,7 @@ const api = new Function(
     layoutSource +
     '\n' +
     dataSource +
-    '\nreturn { flowDetectLang, flowLangOf, flowAnalyzeFunctions, flowLineFlow, flowAnalyzeModule, flowLayout, flowImportSpecifiers, flowNodeBox, flowBuildLayout, flowCardPlacement, flowVisibleGraph, flowZoomAtPoint, flowNearestNodeInDirection, flowPinchView, flowPinchDistance, flowAdjacency, flowChainFrom, flowSearchNodes };',
+    '\nreturn { flowDetectLang, flowLangOf, flowAnalyzeFunctions, flowLineFlow, flowAnalyzeModule, flowLayout, flowImportSpecifiers, flowNodeBox, flowBuildLayout, flowCardPlacement, flowVisibleGraph, flowZoomAtPoint, flowNearestNodeInDirection, flowPinchView, flowPinchDistance, flowAdjacency, flowChainFrom, flowSearchNodes, flowMinimapGeometry, flowMinimapGrid, flowAnchorNode };',
 )();
 
 let failures = 0;
@@ -790,6 +790,8 @@ check(viewSource.includes('flowStyleMenuKey') && viewSource.includes('onCloseSty
 check(viewSource.includes('flowChainFrom') && viewSource.includes('is-chain') && viewSource.includes('has-chain'), '沿控制流路径高亮');
 check(viewSource.includes('flowSearchNodes') && viewSource.includes('dshcv-flowsearch') && viewSource.includes('useFlowSearch'), '工具栏提供按名称或行号搜索定位');
 check(viewSource.includes('onZoom100') && viewSource.includes('onResetView'), '工具栏提供实际大小与回到初始视图');
+check(viewSource.includes('FlowMinimap') && viewSource.includes('dshcv-flowminimapframe'), '小地图提供密度位图与视口框');
+check(viewSource.includes('useFlowAnchor') && viewSource.includes('flowAnchorNode'), '粒度切换以当前节点为锚点');
 
 // —— 键盘与触控导航 ——
 const navLayout = {
@@ -837,6 +839,25 @@ check(api.flowSearchNodes(searchLayout, 'parse').join(',') === 'a,c', '按名称
 check(api.flowSearchNodes(searchLayout, 'L45').join(',') === 'b', '按行号搜索命中覆盖该行的节点');
 check(api.flowSearchNodes(searchLayout, '99').length === 0, '没有节点覆盖该行时不返回结果');
 check(api.flowSearchNodes(searchLayout, '   ').length === 0, '空查询不返回结果');
+
+// —— 小地图与粒度锚点 ——
+const minimapGeometry = api.flowMinimapGeometry({ nodes: [{ x: 0, y: 0, w: 100, h: 50 }, { x: 400, y: 200, w: 100, h: 50 }] }, 184, 124);
+check(
+  minimapGeometry && minimapGeometry.x === -24 && minimapGeometry.y === -24 && Math.abs(minimapGeometry.scale - Math.min(184 / minimapGeometry.w, 124 / minimapGeometry.h)) < 1e-9,
+  '小地图几何按布局边界与盒子尺寸换算',
+);
+const minimapGrid = api.flowMinimapGrid({ nodes: [{ x: 0, y: 0, w: 100, h: 50 }] }, minimapGeometry);
+check(minimapGrid.cols === Math.round(minimapGeometry.width) && minimapGrid.peak === 1, '小地图位图按自身像素分辨率统计节点');
+const anchorLayout = {
+  nodes: [
+    { id: 'a', label: 'parseConfig', startLine: 10, endLine: 20 },
+    { id: 'b', label: 'render', startLine: 40, endLine: 55 },
+  ],
+  edges: [],
+};
+check(api.flowAnchorNode(anchorLayout, { name: 'render', line: 0 }).id === 'b', '锚点先按名称匹配');
+check(api.flowAnchorNode(anchorLayout, { name: '', line: 45 }).id === 'b', '名称找不到时按覆盖的行匹配');
+check(api.flowAnchorNode(anchorLayout, { name: 'missing', line: 99 }) === null, '名称与行都找不到时不锚定');
 check(pkg.engines.dsh === '^0.4.0-rc.1', '声明运行中的 DSH 0.4 兼容范围');
 check(src.includes("inject: ['slots', 'remote', 'remote:workspaceFiles', 'locale']"), '客户端注入 remote:workspaceFiles（0.4 服务键）');
 check(src.includes("ctx.get('remote:workspaceFiles')") && src.includes('workspaceLocation('), 'workspaceFiles 使用绝对 WorkspaceLocation');

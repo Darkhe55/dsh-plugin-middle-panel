@@ -234,3 +234,42 @@ function flowDensityGrid(layout) {
   }
   return { cell, cols, rows, x: minX, y: minY, counts, peak };
 }
+
+// Minimap geometry: the world bounds padded a little, and the scale that fits them into the box.
+function flowMinimapGeometry(layout, boxW, boxH) {
+  const nodes = (layout && layout.nodes) || [];
+  if (!nodes.length) return null;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const node of nodes) {
+    minX = Math.min(minX, node.x);
+    minY = Math.min(minY, node.y);
+    maxX = Math.max(maxX, node.x + node.w);
+    maxY = Math.max(maxY, node.y + node.h);
+  }
+  const pad = 24;
+  const w = Math.max(1, maxX - minX + pad * 2);
+  const h = Math.max(1, maxY - minY + pad * 2);
+  const scale = Math.min(boxW / w, boxH / h);
+  return { x: minX - pad, y: minY - pad, w, h, scale, width: w * scale, height: h * scale };
+}
+
+// Node counts per minimap pixel, so the bitmap matches the minimap box instead of the coarse
+// grid the zoomed-out tier uses.
+function flowMinimapGrid(layout, geometry) {
+  const nodes = (layout && layout.nodes) || [];
+  const cols = Math.max(1, Math.round(geometry.width));
+  const rows = Math.max(1, Math.round(geometry.height));
+  const counts = new Uint16Array(cols * rows);
+  let peak = 0;
+  for (const node of nodes) {
+    const cx = Math.min(cols - 1, Math.max(0, Math.floor(((node.x + node.w / 2 - geometry.x) / geometry.w) * cols)));
+    const cy = Math.min(rows - 1, Math.max(0, Math.floor(((node.y + node.h / 2 - geometry.y) / geometry.h) * rows)));
+    const at = cy * cols + cx;
+    counts[at] = Math.min(65535, counts[at] + 1);
+    if (counts[at] > peak) peak = counts[at];
+  }
+  return { cols, rows, counts, peak };
+}

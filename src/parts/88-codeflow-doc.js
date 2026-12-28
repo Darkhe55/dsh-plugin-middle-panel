@@ -13,6 +13,7 @@ function CodeFlowDoc(props) {
   const [styleOpen, setStyleOpen] = React.useState(false);
   const [legendOpen, setLegendOpen] = React.useState(() => flowReadPreference('legend', '0') === '1');
   const [showNotes, setShowNotes] = React.useState(() => flowReadPreference('notes', '0') === '1');
+  const [minimapOn, setMinimapOn] = React.useState(() => flowReadPreference('minimap', '1') === '1');
   const [pinnedId, setPinnedId] = React.useState(null);
   const [langOverride, setLangOverride] = React.useState(() => flowReadLangOverride(doc.path));
   const [collapsedClasses, setCollapsedClasses] = React.useState(() => {
@@ -32,8 +33,9 @@ function CodeFlowDoc(props) {
   const edgeGroupRef = React.useRef(null);
   const zoomLabelRef = React.useRef(null);
   const densityRef = React.useRef(null);
+  const minimapStateRef = React.useRef(null);
   const domRefs = React.useMemo(
-    () => ({ world: worldRef, worldBack: worldBackRef, grid: gridRef, edgeGroup: edgeGroupRef, zoomLabel: zoomLabelRef }),
+    () => ({ world: worldRef, worldBack: worldBackRef, grid: gridRef, edgeGroup: edgeGroupRef, zoomLabel: zoomLabelRef, minimap: minimapStateRef }),
     [],
   );
   const windowRef = React.useRef(null);
@@ -119,7 +121,7 @@ function CodeFlowDoc(props) {
   // Keep the DOM in step with the viewport after anything remounts (new layout, resized stage).
   React.useLayoutEffect(() => {
     flowApplyViewDom(domRefs, viewRef.current);
-  }, [domRefs, model.layout, stage.w, stage.h, view]);
+  }, [domRefs, model.layout, stage.w, stage.h, view, minimapOn]);
 
   const actions = useFlowNodeActions({
     layout,
@@ -141,6 +143,8 @@ function CodeFlowDoc(props) {
   };
   const focus = useFlowNodeFocus({ stageRef, layout, stage, viewRef, applyView });
   const search = useFlowSearch(layout, focus.focusNode);
+  const minimap = useFlowMinimap({ layout, stage, viewRef, applyView, enabled: minimapOn, stateRef: minimapStateRef });
+  const rememberAnchor = useFlowAnchor({ layout, stage, viewRef, applyView });
   const zoomTo100 = () => applyView(flowZoomAtPoint(viewRef.current, 1, stage.w / 2, stage.h / 2), true);
   const resetView = () => {
     if (layout) applyView(flowInitialView(layout, stage, model.granularity), true);
@@ -334,6 +338,7 @@ function CodeFlowDoc(props) {
   }
   stageChildren.push(h('div', { key: 'world', className: 'dshcv-flowworld' + (chain && cardPinned ? ' has-chain' : ''), ref: worldRef }, worldChildren));
   stageChildren.push(h(FlowLegend, { key: 'legend', open: legendOpen }));
+  if (minimap.geometry) stageChildren.push(h(FlowMinimap, { key: 'minimap', layout, geometry: minimap.geometry, frameRef: minimap.frameRef, onJump: minimap.jump }));
   if (densityOn) stageChildren.push(h('div', { key: 'lodhint', className: 'dshcv-flowlodhint' }, t('放大查看细节')));
   if (cardElement) stageChildren.push(cardElement);
 
@@ -365,10 +370,12 @@ function CodeFlowDoc(props) {
     onQuery: search.setQuery,
     onPrev: () => search.jump(-1),
     onNext: () => search.jump(1),
+    minimapOn,
+    onToggleMinimap: () => { setMinimapOn(!minimapOn); flowWritePreference('minimap', minimapOn ? '0' : '1'); },
     onToggleLegend: () => { setLegendOpen(!legendOpen); flowWritePreference('legend', legendOpen ? '0' : '1'); },
     onToggleNotes: () => { setShowNotes(!showNotes); flowWritePreference('notes', showNotes ? '0' : '1'); },
     onBackToSource: props.onBackToSource,
-    onGranularity: (value) => { setGranularity(value); flowWritePreference('granularity', value); },
+    onGranularity: (value) => { rememberAnchor(pinnedNode || hoverNode); setGranularity(value); flowWritePreference('granularity', value); },
     onCloseStyle: closeStyle,
     onToggleStyle: () => setStyleOpen((value) => !value),
     onPickStyle: (value) => { setStyle(value); flowWritePreference('style', value); setStyleOpen(false); },

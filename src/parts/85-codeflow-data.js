@@ -317,6 +317,17 @@ function flowApplyViewDom(refs, view) {
   }
   const zoomLabel = refs.zoomLabel && refs.zoomLabel.current;
   if (zoomLabel) zoomLabel.textContent = Math.round(view.zoom * 100) + '%';
+  // The minimap frame is screen-space too: it follows the viewport without a React render.
+  const minimap = refs.minimap && refs.minimap.current;
+  const frame = minimap && minimap.frame && minimap.frame.current;
+  if (frame && minimap.geometry && minimap.stage) {
+    const rect = flowViewportRect(view, minimap.stage);
+    const scale = minimap.geometry.scale;
+    frame.style.left = (rect.x - minimap.geometry.x) * scale + 'px';
+    frame.style.top = (rect.y - minimap.geometry.y) * scale + 'px';
+    frame.style.width = rect.w * scale + 'px';
+    frame.style.height = rect.h * scale + 'px';
+  }
 }
 
 // Internal diagnostics stay silent unless dsh.canvas.debug is on; __dshCanvasReport() then

@@ -532,5 +532,6 @@ Object.assign(CANVAS_DICTS.fr, {
   "{count} 个匹配": "{count} correspondances",
   "没有匹配": "Aucune correspondance",
   "实际大小": "Taille réelle",
-  "回到初始视图": "Revenir à la vue initiale"
+  "回到初始视图": "Revenir à la vue initiale",
+  "小地图": "Mini-carte"
 });

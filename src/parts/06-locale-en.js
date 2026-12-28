@@ -533,5 +533,6 @@ Object.assign(CANVAS_DICTS.en, {
   "{count} 个匹配": "{count} matches",
   "没有匹配": "No matches",
   "实际大小": "Actual size",
-  "回到初始视图": "Back to the initial view"
+  "回到初始视图": "Back to the initial view",
+  "小地图": "Minimap"
 });

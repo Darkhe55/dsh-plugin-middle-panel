@@ -532,5 +532,6 @@ Object.assign(CANVAS_DICTS.es, {
   "{count} 个匹配": "{count} coincidencias",
   "没有匹配": "Sin coincidencias",
   "实际大小": "Tamaño real",
-  "回到初始视图": "Volver a la vista inicial"
+  "回到初始视图": "Volver a la vista inicial",
+  "小地图": "Minimapa"
 });

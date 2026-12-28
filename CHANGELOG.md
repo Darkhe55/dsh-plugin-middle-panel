@@ -39,6 +39,8 @@
 
 - 导航（批次 3 第二段）：工具栏新增搜索框，可按节点名称或行号（`120` 或 `L120`）定位，`Enter` / `Shift+Enter` 与上下按钮在匹配间跳转，目标在视口外时先平移再聚焦；新增「实际大小」与「回到初始视图」按钮。新增 `86-codeflow-search.js` 与纯函数 `flowSearchNodes`；补 7 条界面文案的七种外语翻译，`test/codeflow.test.cjs` 新增搜索断言。
 
+- 导航（批次 3 第三段）：舞台右下角新增小地图（整体密度位图 + 视口框），点击或拖拽可跳转，视口框随平移缩放直接写 DOM，不触发重渲；工具栏「小地图」按钮可开关并记住状态。切换粒度时以当前固定 / 悬停的节点为锚点，新布局里按名称、其次按覆盖的行找回并居中。新增 `87-codeflow-minimap.js`、`86-codeflow-anchor.js` 与纯函数 `flowMinimapGeometry` / `flowMinimapGrid` / `flowAnchorNode`；补 1 条界面文案的七种外语翻译。
+
 ### 对齐 DSH 0.4
 
 - `engines.dsh` 改为 `^0.4.0-rc.1`，修复 DSH 0.4 以 `incompatible-version` 拒绝加载插件的问题。

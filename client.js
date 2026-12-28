@@ -5778,7 +5778,8 @@ Object.assign(CANVAS_DICTS.en, {
 "{count} 个匹配": "{count} matches",
 "没有匹配": "No matches",
 "实际大小": "Actual size",
-"回到初始视图": "Back to the initial view"
+"回到初始视图": "Back to the initial view",
+"小地图": "Minimap"
 });
 Object.assign(CANVAS_DICTS.ja, {
 "中": "中央",
@@ -6313,7 +6314,8 @@ Object.assign(CANVAS_DICTS.ja, {
 "{count} 个匹配": "一致 {count} 件",
 "没有匹配": "一致なし",
 "实际大小": "実際のサイズ",
-"回到初始视图": "初期表示に戻る"
+"回到初始视图": "初期表示に戻る",
+"小地图": "ミニマップ"
 });
 Object.assign(CANVAS_DICTS.es, {
 "中": "Centro",
@@ -6848,7 +6850,8 @@ Object.assign(CANVAS_DICTS.es, {
 "{count} 个匹配": "{count} coincidencias",
 "没有匹配": "Sin coincidencias",
 "实际大小": "Tamaño real",
-"回到初始视图": "Volver a la vista inicial"
+"回到初始视图": "Volver a la vista inicial",
+"小地图": "Minimapa"
 });
 Object.assign(CANVAS_DICTS.fr, {
 "中": "Centre",
@@ -7383,7 +7386,8 @@ Object.assign(CANVAS_DICTS.fr, {
 "{count} 个匹配": "{count} correspondances",
 "没有匹配": "Aucune correspondance",
 "实际大小": "Taille réelle",
-"回到初始视图": "Revenir à la vue initiale"
+"回到初始视图": "Revenir à la vue initiale",
+"小地图": "Mini-carte"
 });
 Object.assign(CANVAS_DICTS.de, {
 "中": "Mitte",
@@ -7918,7 +7922,8 @@ Object.assign(CANVAS_DICTS.de, {
 "{count} 个匹配": "{count} Treffer",
 "没有匹配": "Keine Treffer",
 "实际大小": "Tatsächliche Größe",
-"回到初始视图": "Zurück zur Ausgangsansicht"
+"回到初始视图": "Zurück zur Ausgangsansicht",
+"小地图": "Minimap"
 });
 Object.assign(CANVAS_DICTS.ru, {
 "中": "Центр",
@@ -8453,7 +8458,8 @@ Object.assign(CANVAS_DICTS.ru, {
 "{count} 个匹配": "Совпадений: {count}",
 "没有匹配": "Совпадений нет",
 "实际大小": "Фактический размер",
-"回到初始视图": "Вернуться к исходному виду"
+"回到初始视图": "Вернуться к исходному виду",
+"小地图": "Миникарта"
 });
 Object.assign(CANVAS_DICTS.pt, {
 "中": "Centro",
@@ -8988,7 +8994,8 @@ Object.assign(CANVAS_DICTS.pt, {
 "{count} 个匹配": "{count} correspondências",
 "没有匹配": "Sem correspondências",
 "实际大小": "Tamanho real",
-"回到初始视图": "Voltar à vista inicial"
+"回到初始视图": "Voltar à vista inicial",
+"小地图": "Minimapa"
 });
 let pdfjsPromise = null;
 const VENDOR_PREFIX = '/dsh-canvas/vendor/pdfjs/';
@@ -9737,6 +9744,9 @@ const FLOW_CSS = [
 '.dshcv-flowsearchinput{width:150px;height:24px;box-sizing:border-box;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px}',
 '.dshcv-flowsearchinput:focus{outline:none;border-color:var(--dsw-alias-brand-primary)}',
 '.dshcv-flowsearchcount{color:var(--dsw-alias-label-secondary);font-size:11px;white-space:nowrap}',
+'.dshcv-flowminimap{position:absolute;right:12px;bottom:12px;z-index:15;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-bg-overlay) 88%,var(--dsw-alias-bg-base));overflow:hidden;cursor:crosshair;touch-action:none}',
+'.dshcv-flowminimapcanvas{position:absolute;left:0;top:0;display:block;image-rendering:pixelated;opacity:.75;pointer-events:none}',
+'.dshcv-flowminimapframe{position:absolute;left:0;top:0;box-sizing:border-box;border:1.5px solid var(--flow-accent);border-radius:3px;background:color-mix(in srgb,var(--flow-accent) 12%,transparent);pointer-events:none}',
 '.dshcv-flowedges.has-chain .dshcv-flowedgegroup:not(.is-chain):not(.is-hot){opacity:.32}',
 '.dshcv-flowworld.has-chain .dshcv-flownode:not(.is-chain):not(.is-pinned):not(.is-hovered){opacity:.42}',
 '.dshcv-flowworld.has-chain .dshcv-flownode.is-chain .dshcv-flowshape{stroke:var(--node-accent);stroke-width:1.9px}',
@@ -14260,6 +14270,16 @@ if (layer && layer.style && typeof layer.style.setProperty === 'function') layer
 }
 const zoomLabel = refs.zoomLabel && refs.zoomLabel.current;
 if (zoomLabel) zoomLabel.textContent = Math.round(view.zoom * 100) + '%';
+const minimap = refs.minimap && refs.minimap.current;
+const frame = minimap && minimap.frame && minimap.frame.current;
+if (frame && minimap.geometry && minimap.stage) {
+const rect = flowViewportRect(view, minimap.stage);
+const scale = minimap.geometry.scale;
+frame.style.left = (rect.x - minimap.geometry.x) * scale + 'px';
+frame.style.top = (rect.y - minimap.geometry.y) * scale + 'px';
+frame.style.width = rect.w * scale + 'px';
+frame.style.height = rect.h * scale + 'px';
+}
 }
 const flowDiagState = { last: null };
 function flowDebugOn() {
@@ -14481,6 +14501,40 @@ if (counts[at] > peak) peak = counts[at];
 }
 return { cell, cols, rows, x: minX, y: minY, counts, peak };
 }
+function flowMinimapGeometry(layout, boxW, boxH) {
+const nodes = (layout && layout.nodes) || [];
+if (!nodes.length) return null;
+let minX = Infinity;
+let minY = Infinity;
+let maxX = -Infinity;
+let maxY = -Infinity;
+for (const node of nodes) {
+minX = Math.min(minX, node.x);
+minY = Math.min(minY, node.y);
+maxX = Math.max(maxX, node.x + node.w);
+maxY = Math.max(maxY, node.y + node.h);
+}
+const pad = 24;
+const w = Math.max(1, maxX - minX + pad * 2);
+const h = Math.max(1, maxY - minY + pad * 2);
+const scale = Math.min(boxW / w, boxH / h);
+return { x: minX - pad, y: minY - pad, w, h, scale, width: w * scale, height: h * scale };
+}
+function flowMinimapGrid(layout, geometry) {
+const nodes = (layout && layout.nodes) || [];
+const cols = Math.max(1, Math.round(geometry.width));
+const rows = Math.max(1, Math.round(geometry.height));
+const counts = new Uint16Array(cols * rows);
+let peak = 0;
+for (const node of nodes) {
+const cx = Math.min(cols - 1, Math.max(0, Math.floor(((node.x + node.w / 2 - geometry.x) / geometry.w) * cols)));
+const cy = Math.min(rows - 1, Math.max(0, Math.floor(((node.y + node.h / 2 - geometry.y) / geometry.h) * rows)));
+const at = cy * cols + cx;
+counts[at] = Math.min(65535, counts[at] + 1);
+if (counts[at] > peak) peak = counts[at];
+}
+return { cols, rows, counts, peak };
+}
 const FLOW_NAV_SIDE_PENALTY = 2.5;
 function flowNearestNodeInDirection(layout, fromId, direction) {
 if (!layout || !fromId || !Array.isArray(layout.nodes)) return '';
@@ -14551,6 +14605,25 @@ const haystack = [node.label, node.subtitle, node.path].map((value) => String(va
 if (haystack.indexOf(needle) >= 0) matches.push(node.id);
 }
 return matches;
+}
+function flowAnchorNode(layout, anchor) {
+if (!layout || !anchor || !Array.isArray(layout.nodes)) return null;
+const nodes = layout.nodes.filter((node) => node.interactive !== false && !node.synthetic);
+const name = String(anchor.name || '');
+if (name) {
+const byName = nodes.find((node) => node.label === name || node.name === name);
+if (byName) return byName;
+}
+const line = Number(anchor.line) || 0;
+if (line > 0) {
+const byLine = nodes.find((node) => {
+const from = node.startLine || node.line || 0;
+const to = node.endLine || from;
+return from > 0 && line >= from && line <= to;
+});
+if (byLine) return byLine;
+}
+return null;
 }
 const FLOW_CHAIN_LIMIT = 60;
 function flowAdjacency(layout) {
@@ -14777,6 +14850,22 @@ onToggleClass: (classId) => toggleClass(classId),
 [],
 );
 return { pinNode, toggleClass, clearPin, handlers };
+}
+function useFlowAnchor(options) {
+const { layout, stage, viewRef, applyView } = options;
+const anchorRef = React.useRef(null);
+React.useEffect(() => {
+const anchor = anchorRef.current;
+if (!anchor || !layout) return;
+anchorRef.current = null;
+const node = flowAnchorNode(layout, anchor);
+if (!node) return;
+const view = viewRef.current;
+applyView({ zoom: view.zoom, x: stage.w / 2 - (node.x + node.w / 2) * view.zoom, y: stage.h / 2 - (node.y + node.h / 2) * view.zoom }, true);
+}, [layout]);
+return (node) => {
+anchorRef.current = node ? { name: String(node.label || node.name || ''), line: node.startLine || node.line || 0 } : null;
+};
 }
 function flowDrawDensity(canvas, grid) {
 if (!canvas || !grid) return;
@@ -15593,6 +15682,17 @@ onClick: props.onNext,
 '↓',
 ),
 ),
+h(
+'button',
+{
+type: 'button',
+className: 'dshcv-btn',
+title: t('小地图'),
+'aria-pressed': props.minimapOn ? 'true' : 'false',
+onClick: props.onToggleMinimap,
+},
+t('小地图'),
+),
 h('span', { className: 'dshcv-spacer' }),
 h(
 'button',
@@ -15778,6 +15878,65 @@ props.culled
 props.loading ? h('span', null, t('已读取 {lines} 行', { lines: props.lines })) : null,
 h(FlowLangPicker, { path: props.path, detected: props.detected, override: props.override, onPick: props.onPickLang }),
 ),
+);
+}
+const FLOW_MINIMAP_W = 184;
+const FLOW_MINIMAP_H = 124;
+function useFlowMinimap(options) {
+const { layout, stage, viewRef, applyView, enabled, stateRef } = options;
+const frameRef = React.useRef(null);
+const geometry = React.useMemo(
+() => (layout && enabled ? flowMinimapGeometry(layout, FLOW_MINIMAP_W, FLOW_MINIMAP_H) : null),
+[layout, enabled],
+);
+if (stateRef) stateRef.current = { frame: frameRef, geometry, stage };
+const jump = (worldX, worldY) => {
+const view = viewRef.current;
+applyView({ zoom: view.zoom, x: stage.w / 2 - worldX * view.zoom, y: stage.h / 2 - worldY * view.zoom }, false);
+};
+return { geometry, frameRef, jump };
+}
+function FlowMinimap(props) {
+const { layout, geometry, frameRef, onJump } = props;
+const canvasRef = React.useRef(null);
+const draggingRef = React.useRef(false);
+const grid = React.useMemo(() => (geometry ? flowMinimapGrid(layout, geometry) : null), [layout, geometry]);
+React.useEffect(() => {
+if (grid) flowDrawDensity(canvasRef.current, grid);
+}, [grid]);
+if (!geometry) return null;
+const jumpAt = (event) => {
+const box = event.currentTarget.getBoundingClientRect();
+onJump(geometry.x + (event.clientX - box.left) / geometry.scale, geometry.y + (event.clientY - box.top) / geometry.scale);
+};
+return h(
+'div',
+{
+className: 'dshcv-flowminimap',
+style: { width: geometry.width + 'px', height: geometry.height + 'px' },
+'aria-hidden': 'true',
+onPointerDown: (event) => {
+event.preventDefault();
+event.stopPropagation();
+draggingRef.current = true;
+try {
+if (event.currentTarget.setPointerCapture) event.currentTarget.setPointerCapture(event.pointerId);
+} catch {
+}
+jumpAt(event);
+},
+onPointerMove: (event) => {
+if (draggingRef.current) jumpAt(event);
+},
+onPointerUp: () => {
+draggingRef.current = false;
+},
+onPointerCancel: () => {
+draggingRef.current = false;
+},
+},
+h('canvas', { className: 'dshcv-flowminimapcanvas', ref: canvasRef, style: { width: geometry.width + 'px', height: geometry.height + 'px' } }),
+h('div', { className: 'dshcv-flowminimapframe', ref: frameRef }),
 );
 }
 function FlowEdgeLayer(props) {
@@ -16094,6 +16253,7 @@ const [style, setStyle] = React.useState(() => flowReadPreference('style', 'pape
 const [styleOpen, setStyleOpen] = React.useState(false);
 const [legendOpen, setLegendOpen] = React.useState(() => flowReadPreference('legend', '0') === '1');
 const [showNotes, setShowNotes] = React.useState(() => flowReadPreference('notes', '0') === '1');
+const [minimapOn, setMinimapOn] = React.useState(() => flowReadPreference('minimap', '1') === '1');
 const [pinnedId, setPinnedId] = React.useState(null);
 const [langOverride, setLangOverride] = React.useState(() => flowReadLangOverride(doc.path));
 const [collapsedClasses, setCollapsedClasses] = React.useState(() => {
@@ -16113,8 +16273,9 @@ const gridRef = React.useRef(null);
 const edgeGroupRef = React.useRef(null);
 const zoomLabelRef = React.useRef(null);
 const densityRef = React.useRef(null);
+const minimapStateRef = React.useRef(null);
 const domRefs = React.useMemo(
-() => ({ world: worldRef, worldBack: worldBackRef, grid: gridRef, edgeGroup: edgeGroupRef, zoomLabel: zoomLabelRef }),
+() => ({ world: worldRef, worldBack: worldBackRef, grid: gridRef, edgeGroup: edgeGroupRef, zoomLabel: zoomLabelRef, minimap: minimapStateRef }),
 [],
 );
 const windowRef = React.useRef(null);
@@ -16193,7 +16354,7 @@ setLangOverride(flowReadLangOverride(doc.path));
 }, [doc.path]);
 React.useLayoutEffect(() => {
 flowApplyViewDom(domRefs, viewRef.current);
-}, [domRefs, model.layout, stage.w, stage.h, view]);
+}, [domRefs, model.layout, stage.w, stage.h, view, minimapOn]);
 const actions = useFlowNodeActions({
 layout,
 docPath: doc.path,
@@ -16213,6 +16374,8 @@ if (styleButtonRef.current && typeof styleButtonRef.current.focus === 'function'
 };
 const focus = useFlowNodeFocus({ stageRef, layout, stage, viewRef, applyView });
 const search = useFlowSearch(layout, focus.focusNode);
+const minimap = useFlowMinimap({ layout, stage, viewRef, applyView, enabled: minimapOn, stateRef: minimapStateRef });
+const rememberAnchor = useFlowAnchor({ layout, stage, viewRef, applyView });
 const zoomTo100 = () => applyView(flowZoomAtPoint(viewRef.current, 1, stage.w / 2, stage.h / 2), true);
 const resetView = () => {
 if (layout) applyView(flowInitialView(layout, stage, model.granularity), true);
@@ -16386,6 +16549,7 @@ chainDim: Boolean(chain) && cardPinned,
 }
 stageChildren.push(h('div', { key: 'world', className: 'dshcv-flowworld' + (chain && cardPinned ? ' has-chain' : ''), ref: worldRef }, worldChildren));
 stageChildren.push(h(FlowLegend, { key: 'legend', open: legendOpen }));
+if (minimap.geometry) stageChildren.push(h(FlowMinimap, { key: 'minimap', layout, geometry: minimap.geometry, frameRef: minimap.frameRef, onJump: minimap.jump }));
 if (densityOn) stageChildren.push(h('div', { key: 'lodhint', className: 'dshcv-flowlodhint' }, t('放大查看细节')));
 if (cardElement) stageChildren.push(cardElement);
 const overlay = h(FlowOverlay, {
@@ -16415,10 +16579,12 @@ matchCount: search.matches.length,
 onQuery: search.setQuery,
 onPrev: () => search.jump(-1),
 onNext: () => search.jump(1),
+minimapOn,
+onToggleMinimap: () => { setMinimapOn(!minimapOn); flowWritePreference('minimap', minimapOn ? '0' : '1'); },
 onToggleLegend: () => { setLegendOpen(!legendOpen); flowWritePreference('legend', legendOpen ? '0' : '1'); },
 onToggleNotes: () => { setShowNotes(!showNotes); flowWritePreference('notes', showNotes ? '0' : '1'); },
 onBackToSource: props.onBackToSource,
-onGranularity: (value) => { setGranularity(value); flowWritePreference('granularity', value); },
+onGranularity: (value) => { rememberAnchor(pinnedNode || hoverNode); setGranularity(value); flowWritePreference('granularity', value); },
 onCloseStyle: closeStyle,
 onToggleStyle: () => setStyleOpen((value) => !value),
 onPickStyle: (value) => { setStyle(value); flowWritePreference('style', value); setStyleOpen(false); },

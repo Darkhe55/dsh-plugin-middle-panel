@@ -169,6 +169,17 @@ function FlowToolbar(props) {
         '↓',
       ),
     ),
+    h(
+      'button',
+      {
+        type: 'button',
+        className: 'dshcv-btn',
+        title: t('小地图'),
+        'aria-pressed': props.minimapOn ? 'true' : 'false',
+        onClick: props.onToggleMinimap,
+      },
+      t('小地图'),
+    ),
     h('span', { className: 'dshcv-spacer' }),
     h(
       'button',
