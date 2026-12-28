@@ -5733,7 +5733,7 @@ Object.assign(CANVAS_DICTS.en, {
 "选择流程图样式": "Choose a flowchart style",
 "样式": "Style",
 "{nodes} 个节点 · {edges} 条连线": "{nodes} nodes · {edges} edges",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Drag to pan · Ctrl+wheel to zoom · hover 0.8 s to show code · click a node to pin it and annotate",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.3 秒显示代码 · 点击节点固定并标注": "Drag to pan · Ctrl+wheel to zoom · hover 0.3 s to show code · click a node to pin it and annotate",
 "已读取 {lines} 行": "{lines} lines read",
 "添加并发送": "Add & send",
 "更新并发送": "Update & send",
@@ -6261,7 +6261,7 @@ Object.assign(CANVAS_DICTS.ja, {
 "选择流程图样式": "フローチャートのスタイルを選択",
 "样式": "スタイル",
 "{nodes} 个节点 · {edges} 条连线": "{nodes} 個のノード · {edges} 本の線",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "ドラッグで移動 · Ctrl+ホイールでズーム · 0.8 秒ホバーでコードを表示 · ノードをクリックで固定して注釈",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.3 秒显示代码 · 点击节点固定并标注": "ドラッグで移動 · Ctrl+ホイールでズーム · 0.3 秒ホバーでコードを表示 · ノードをクリックで固定して注釈",
 "已读取 {lines} 行": "{lines} 行を読み込み済み",
 "添加并发送": "追加して送信",
 "更新并发送": "更新して送信",
@@ -6789,7 +6789,7 @@ Object.assign(CANVAS_DICTS.es, {
 "选择流程图样式": "Elegir el estilo del diagrama",
 "样式": "Estilo",
 "{nodes} 个节点 · {edges} 条连线": "{nodes} nodos · {edges} conexiones",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Arrastra para desplazar · Ctrl+rueda para zoom · pasa el cursor 0,8 s para ver el código · haz clic en un nodo para fijarlo y anotarlo",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.3 秒显示代码 · 点击节点固定并标注": "Arrastra para desplazar · Ctrl+rueda para zoom · pasa el cursor 0,3 s para ver el código · haz clic en un nodo para fijarlo y anotarlo",
 "已读取 {lines} 行": "{lines} líneas leídas",
 "添加并发送": "Añadir y enviar",
 "更新并发送": "Actualizar y enviar",
@@ -7317,7 +7317,7 @@ Object.assign(CANVAS_DICTS.fr, {
 "选择流程图样式": "Choisir le style de l'organigramme",
 "样式": "Style",
 "{nodes} 个节点 · {edges} 条连线": "{nodes} nœuds · {edges} liaisons",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Faites glisser pour déplacer · Ctrl+molette pour zoomer · survolez 0,8 s pour voir le code · cliquez sur un nœud pour l'épingler et l'annoter",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.3 秒显示代码 · 点击节点固定并标注": "Faites glisser pour déplacer · Ctrl+molette pour zoomer · survolez 0,3 s pour voir le code · cliquez sur un nœud pour l'épingler et l'annoter",
 "已读取 {lines} 行": "{lines} lignes lues",
 "添加并发送": "Ajouter et envoyer",
 "更新并发送": "Mettre à jour et envoyer",
@@ -7845,7 +7845,7 @@ Object.assign(CANVAS_DICTS.de, {
 "选择流程图样式": "Stil des Flussdiagramms wählen",
 "样式": "Stil",
 "{nodes} 个节点 · {edges} 条连线": "{nodes} Knoten · {edges} Verbindungen",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Ziehen zum Verschieben · Strg+Mausrad zum Zoomen · 0,8 s verweilen für Code · Knoten anklicken zum Fixieren und Anmerken",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.3 秒显示代码 · 点击节点固定并标注": "Ziehen zum Verschieben · Strg+Mausrad zum Zoomen · 0,3 s verweilen für Code · Knoten anklicken zum Fixieren und Anmerken",
 "已读取 {lines} 行": "{lines} Zeilen gelesen",
 "添加并发送": "Hinzufügen und senden",
 "更新并发送": "Aktualisieren und senden",
@@ -8373,7 +8373,7 @@ Object.assign(CANVAS_DICTS.ru, {
 "选择流程图样式": "Выберите стиль блок-схемы",
 "样式": "Стиль",
 "{nodes} 个节点 · {edges} 条连线": "Узлов: {nodes} · связей: {edges}",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Перетаскивайте для перемещения · Ctrl+колесо для масштаба · наведите на 0,8 с, чтобы увидеть код · нажмите на узел, чтобы закрепить и добавить аннотацию",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.3 秒显示代码 · 点击节点固定并标注": "Перетаскивайте для перемещения · Ctrl+колесо для масштаба · наведите на 0,3 с, чтобы увидеть код · нажмите на узел, чтобы закрепить и добавить аннотацию",
 "已读取 {lines} 行": "Прочитано строк: {lines}",
 "添加并发送": "Добавить и отправить",
 "更新并发送": "Обновить и отправить",
@@ -8901,7 +8901,7 @@ Object.assign(CANVAS_DICTS.pt, {
 "选择流程图样式": "Escolher o estilo do fluxograma",
 "样式": "Estilo",
 "{nodes} 个节点 · {edges} 条连线": "{nodes} nós · {edges} ligações",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Arraste para mover · Ctrl+roda para zoom · passe o mouse por 0,8 s para ver o código · clique em um nó para fixar e anotar",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.3 秒显示代码 · 点击节点固定并标注": "Arraste para mover · Ctrl+roda para zoom · passe o mouse por 0,3 s para ver o código · clique em um nó para fixar e anotar",
 "已读取 {lines} 行": "{lines} linhas lidas",
 "添加并发送": "Adicionar e enviar",
 "更新并发送": "Atualizar e enviar",
@@ -9683,6 +9683,10 @@ const FLOW_CSS = [
 '.dshcv-flowedge.is-call{stroke:var(--flow-edge)}',
 '.dshcv-flowedge.is-import{stroke-dasharray:2 4;stroke:var(--flow-edge-soft)}',
 '.dshcv-flowedgegroup.is-hot .dshcv-flowedge{stroke:var(--flow-accent);stroke-width:2.2;opacity:1}',
+'.dshcv-flowedgegroup.is-chain .dshcv-flowedge{stroke:var(--flow-accent);opacity:1}',
+'.dshcv-flowedges.has-chain .dshcv-flowedgegroup:not(.is-chain):not(.is-hot){opacity:.32}',
+'.dshcv-flowworld.has-chain .dshcv-flownode:not(.is-chain):not(.is-pinned):not(.is-hovered){opacity:.42}',
+'.dshcv-flowworld.has-chain .dshcv-flownode.is-chain .dshcv-flowshape{stroke:var(--node-accent);stroke-width:1.9px}',
 '.dshcv-flowgroup{position:absolute;z-index:0;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--flow-node-border) 82%,transparent);border-radius:14px;background:color-mix(in srgb,var(--flow-node-bg) 42%,transparent);overflow:hidden;pointer-events:none}',
 '.dshcv-flow[data-granularity="line"] .dshcv-flowgroup{background:color-mix(in srgb,var(--flow-node-bg) 26%,transparent)}',
 '.dshcv-flowgrouptitle{position:absolute;left:14px;top:10px;right:14px;display:flex;align-items:center;gap:7px;height:16px;font:650 11px/1.2 ui-sans-serif,system-ui,sans-serif;letter-spacing:.01em;color:var(--flow-sub);white-space:nowrap;overflow:hidden}',
@@ -13897,6 +13901,7 @@ onPointerDown: (event) => event.stopPropagation(),
 onPointerEnter: pinned ? undefined : props.onHoverEnter,
 onPointerLeave: pinned ? undefined : props.onHoverLeave,
 role: pinned ? 'dialog' : undefined,
+tabIndex: pinned ? -1 : undefined,
 'aria-label': node.label,
 },
 header,
@@ -14423,6 +14428,86 @@ if (counts[at] > peak) peak = counts[at];
 }
 return { cell, cols, rows, x: minX, y: minY, counts, peak };
 }
+const FLOW_NAV_SIDE_PENALTY = 2.5;
+function flowNearestNodeInDirection(layout, fromId, direction) {
+if (!layout || !fromId || !Array.isArray(layout.nodes)) return '';
+const from = layout.nodes.find((node) => node.id === fromId);
+if (!from) return '';
+const fx = from.x + from.w / 2;
+const fy = from.y + from.h / 2;
+let best = '';
+let bestScore = Infinity;
+for (const node of layout.nodes) {
+if (node.id === fromId || node.interactive === false || node.synthetic || node.classInfo) continue;
+const dx = node.x + node.w / 2 - fx;
+const dy = node.y + node.h / 2 - fy;
+let primary = 0;
+let side = 0;
+if (direction === 'left') {
+primary = -dx;
+side = Math.abs(dy);
+} else if (direction === 'right') {
+primary = dx;
+side = Math.abs(dy);
+} else if (direction === 'up') {
+primary = -dy;
+side = Math.abs(dx);
+} else if (direction === 'down') {
+primary = dy;
+side = Math.abs(dx);
+} else {
+return '';
+}
+if (primary <= 0) continue;
+const score = primary + side * FLOW_NAV_SIDE_PENALTY;
+if (score < bestScore) {
+bestScore = score;
+best = node.id;
+}
+}
+return best;
+}
+function flowPinchDistance(a, b) {
+if (!a || !b) return 0;
+return Math.hypot(a.x - b.x, a.y - b.y);
+}
+function flowPinchView(start, startDistance, startCenter, distance, center) {
+if (!start || !startCenter || !center) return start || { zoom: 1, x: 0, y: 0 };
+const base = Math.max(1, startDistance || 1);
+const zoom = Math.max(FLOW_MIN_ZOOM, Math.min(FLOW_MAX_ZOOM, start.zoom * (Math.max(1, distance) / base)));
+const worldX = (startCenter.x - start.x) / start.zoom;
+const worldY = (startCenter.y - start.y) / start.zoom;
+return { zoom, x: center.x - worldX * zoom, y: center.y - worldY * zoom };
+}
+const FLOW_CHAIN_LIMIT = 60;
+function flowAdjacency(layout) {
+const map = new Map();
+if (!layout || !Array.isArray(layout.edges)) return map;
+for (const edge of layout.edges) {
+if (!edge || !edge.from || !edge.to) continue;
+if (!map.has(edge.from)) map.set(edge.from, []);
+map.get(edge.from).push(edge);
+}
+return map;
+}
+function flowChainFrom(adjacency, nodeId, limit) {
+const nodes = new Set();
+const edges = new Set();
+if (!adjacency || !nodeId) return { nodes, edges };
+const cap = limit > 0 ? limit : FLOW_CHAIN_LIMIT;
+const queue = [nodeId];
+nodes.add(nodeId);
+while (queue.length && nodes.size < cap) {
+const list = adjacency.get(queue.shift()) || [];
+for (const edge of list) {
+edges.add(edge.id);
+if (nodes.has(edge.to) || nodes.size >= cap) continue;
+nodes.add(edge.to);
+queue.push(edge.to);
+}
+}
+return { nodes, edges };
+}
 const FLOW_WORKER_PREFIX = '/dsh-canvas/vendor/flow-worker/';
 const FLOW_WORKER_EXACT = '/dsh-canvas/vendor?f=';
 let flowWorkerHandle = null;
@@ -14559,6 +14644,67 @@ if (override) map[file.path] = override;
 }
 return map;
 }
+function useFlowNodeActions(options) {
+const latestRef = React.useRef(null);
+latestRef.current = options;
+const pinNode = (nodeId, viaKey) => {
+const current = latestRef.current;
+const layout = current.layout;
+const node = layout ? layout.nodes.find((item) => item.id === nodeId) : null;
+const hoverApi = current.hover;
+if (hoverApi) {
+hoverApi.clearEnterTimer();
+hoverApi.clearCloseTimer();
+}
+const keyPinRef = current.keyPinRef;
+if (!node || node.interactive === false || node.synthetic) {
+if (keyPinRef) keyPinRef.current = false;
+return;
+}
+if (current.pinnedRef.current === nodeId) {
+if (keyPinRef) keyPinRef.current = false;
+current.pinnedRef.current = null;
+current.setPinnedId(null);
+return;
+}
+if (keyPinRef) keyPinRef.current = Boolean(viaKey);
+current.pinnedRef.current = nodeId;
+current.setPinnedId(nodeId);
+if (hoverApi) hoverApi.hideHoverNow();
+};
+const toggleClass = (classId) => {
+const current = latestRef.current;
+current.pinnedRef.current = null;
+current.setPinnedId(null);
+if (current.hover) current.hover.hideHoverNow();
+current.setCollapsedClasses((state) => {
+const next = Object.assign({}, state);
+if (next[classId]) delete next[classId];
+else next[classId] = true;
+try {
+localStorage.setItem('dsh.canvas.flow.collapsed.' + current.docPath, JSON.stringify(next));
+} catch {
+}
+return next;
+});
+};
+const clearPin = () => {
+const current = latestRef.current;
+if (!current.pinnedRef.current) return;
+current.pinnedRef.current = null;
+current.setPinnedId(null);
+};
+const handlers = React.useMemo(
+() => ({
+onEnter: (nodeId) => latestRef.current.hover.maybeOpenHover(nodeId),
+onLeave: (nodeId) => latestRef.current.hover.leaveHoverNode(nodeId),
+onPin: (nodeId, viaKey) => pinNode(nodeId, viaKey),
+onToggleClass: (classId) => toggleClass(classId),
+}),
+[],
+);
+return { pinNode, toggleClass, clearPin, handlers };
+}
 function flowDrawDensity(canvas, grid) {
 if (!canvas || !grid) return;
 canvas.width = grid.cols;
@@ -14586,15 +14732,47 @@ flowDrawDensity(canvasRef.current, grid);
 function useFlowStageDrag(options) {
 const { viewRef, applyView } = options;
 const dragRef = React.useRef(null);
+const pinchRef = React.useRef(null);
+const pointersRef = React.useRef(null);
+if (!pointersRef.current) pointersRef.current = new Map();
 const apiRef = React.useRef(null);
 apiRef.current = options;
+const stagePoint = (event, point) => {
+const element = event.currentTarget;
+const rect = element && typeof element.getBoundingClientRect === 'function' ? element.getBoundingClientRect() : { left: 0, top: 0 };
+return { x: point.x - rect.left, y: point.y - rect.top };
+};
+const pinchPoints = (event) => {
+const list = Array.from(pointersRef.current.values());
+if (list.length < 2) return null;
+const a = stagePoint(event, list[0]);
+const b = stagePoint(event, list[1]);
+return { distance: flowPinchDistance(a, b), center: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+};
 const handlers = React.useMemo(
 () => ({
 onPointerDown: (event) => {
 if (event.button !== undefined && event.button !== 0) return;
+const pointers = pointersRef.current;
+pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 const target = event.target;
-if (target && typeof target.closest === 'function' && target.closest('.dshcv-flowcard, .dshcv-flowstate, button, textarea, input, select, a')) return;
-const nodeElement = target && typeof target.closest === 'function' ? target.closest('[data-flow-node]') : null;
+const closest = (selector) => (target && typeof target.closest === 'function' ? target.closest(selector) : null);
+if (pointers.size >= 2) {
+const points = pinchPoints(event);
+if (points) {
+pinchRef.current = { view: viewRef.current, distance: Math.max(1, points.distance), center: points.center };
+dragRef.current = null;
+if (typeof document !== 'undefined' && document.body) document.body.style.userSelect = '';
+try {
+if (event.currentTarget.setPointerCapture) event.currentTarget.setPointerCapture(event.pointerId);
+} catch {
+}
+if (apiRef.current.onDragStart) apiRef.current.onDragStart();
+}
+return;
+}
+if (closest('.dshcv-flowcard, .dshcv-flowstate, button, textarea, input, select, a')) return;
+const nodeElement = closest('[data-flow-node]');
 dragRef.current = {
 pointerId: event.pointerId,
 startX: event.clientX,
@@ -14612,6 +14790,15 @@ event.preventDefault();
 if (apiRef.current.onPress) apiRef.current.onPress();
 },
 onPointerMove: (event) => {
+const pointers = pointersRef.current;
+if (pointers.has(event.pointerId)) pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+const pinch = pinchRef.current;
+if (pinch) {
+const points = pinchPoints(event);
+if (!points) return;
+applyView(flowPinchView(pinch.view, pinch.distance, pinch.center, points.distance, points.center), false);
+return;
+}
 const drag = dragRef.current;
 if (!drag || drag.pointerId !== event.pointerId) return;
 const dx = event.clientX - drag.startX;
@@ -14625,6 +14812,12 @@ if (!drag.moved) return;
 applyView({ zoom: viewRef.current.zoom, x: drag.x + dx, y: drag.y + dy }, false);
 },
 onPointerUp: (event) => {
+const pointers = pointersRef.current;
+pointers.delete(event.pointerId);
+if (pinchRef.current) {
+if (pointers.size < 2) pinchRef.current = null;
+return;
+}
 const drag = dragRef.current;
 if (!drag || drag.pointerId !== event.pointerId) return;
 dragRef.current = null;
@@ -14641,6 +14834,12 @@ return;
 if (apiRef.current.onTapBlank) apiRef.current.onTapBlank();
 },
 onPointerCancel: (event) => {
+const pointers = pointersRef.current;
+pointers.delete(event.pointerId);
+if (pinchRef.current) {
+if (pointers.size < 2) pinchRef.current = null;
+return;
+}
 const drag = dragRef.current;
 if (!drag || drag.pointerId !== event.pointerId) return;
 dragRef.current = null;
@@ -14940,7 +15139,7 @@ enterTimer.current = setTimeout(() => {
 enterTimer.current = 0;
 if (pinnedRef.current || hoverRef.current.id === nodeId) return;
 openHoverNode(nodeId);
-}, 800);
+}, 300);
 };
 const leaveHoverNode = (nodeId) => {
 clearEnterTimer();
@@ -15034,6 +15233,107 @@ element.addEventListener('wheel', onWheel, { passive: false });
 return () => element.removeEventListener('wheel', onWheel);
 }, [applyView]);
 }
+function flowNodeElement(stage, nodeId) {
+if (!stage || !nodeId || typeof stage.querySelectorAll !== 'function') return null;
+const list = stage.querySelectorAll('[data-flow-node]');
+for (let index = 0; index < list.length; index += 1) {
+if (list[index].getAttribute('data-flow-node') === nodeId) return list[index];
+}
+return null;
+}
+function useFlowNodeFocus(options) {
+const [focusId, setFocusId] = React.useState('');
+const pendingRef = React.useRef('');
+const latestRef = React.useRef(null);
+latestRef.current = options;
+const focusNode = (nodeId) => {
+if (!nodeId) return;
+const current = latestRef.current;
+pendingRef.current = nodeId;
+setFocusId(nodeId);
+const layout = current.layout;
+const node = layout ? layout.nodes.find((item) => item.id === nodeId) : null;
+const size = current.stage;
+if (!node || !size.w || !size.h) return;
+const view = current.viewRef.current;
+const cx = node.x + node.w / 2;
+const cy = node.y + node.h / 2;
+const screenX = view.x + cx * view.zoom;
+const screenY = view.y + cy * view.zoom;
+const margin = 72;
+if (screenX >= margin && screenX <= size.w - margin && screenY >= margin && screenY <= size.h - margin) return;
+current.applyView({ zoom: view.zoom, x: size.w / 2 - cx * view.zoom, y: size.h / 2 - cy * view.zoom }, true);
+};
+const moveFocus = (fromId, direction) => {
+const next = flowNearestNodeInDirection(latestRef.current.layout, fromId, direction);
+if (next) focusNode(next);
+};
+React.useEffect(() => {
+const nodeId = pendingRef.current;
+if (!nodeId) return;
+const element = flowNodeElement(latestRef.current.stageRef.current, nodeId);
+if (!element || typeof element.focus !== 'function') return;
+pendingRef.current = '';
+element.focus();
+});
+return { focusId, setFocusId, focusNode, moveFocus };
+}
+function useFlowStageKeys(api) {
+const apiRef = React.useRef(null);
+apiRef.current = api;
+return React.useCallback((event) => {
+const current = apiRef.current;
+if (!current || !event || event.defaultPrevented) return;
+const target = event.target;
+const closest = (selector) => (target && typeof target.closest === 'function' ? target.closest(selector) : null);
+const key = event.key;
+if (key === 'Escape') {
+if (current.styleOpen) {
+event.preventDefault();
+current.closeStyle();
+return;
+}
+const pinnedId = current.pinnedRef.current;
+if (pinnedId) {
+event.preventDefault();
+current.clearPin();
+current.focusNode(pinnedId);
+return;
+}
+if (current.hoverId) {
+event.preventDefault();
+current.hideHoverNow();
+}
+return;
+}
+if (closest('.dshcv-flowcard, textarea, input, select')) return;
+if (event.ctrlKey || event.metaKey || event.altKey) return;
+const nodeElement = closest('[data-flow-node]');
+const direction = key === 'ArrowLeft' ? 'left' : key === 'ArrowRight' ? 'right' : key === 'ArrowUp' ? 'up' : key === 'ArrowDown' ? 'down' : '';
+if (direction) {
+if (nodeElement && nodeElement.getAttribute('data-kind') === 'class') return;
+const fromId = nodeElement ? nodeElement.getAttribute('data-flow-node') : current.focusId;
+if (!fromId) return;
+event.preventDefault();
+current.moveFocus(fromId, direction);
+return;
+}
+if (key === '+' || key === '=') {
+event.preventDefault();
+current.zoomBy(1.22);
+return;
+}
+if (key === '-' || key === '_') {
+event.preventDefault();
+current.zoomBy(1 / 1.22);
+return;
+}
+if (key === '0') {
+event.preventDefault();
+current.fit();
+}
+}, []);
+}
 function flowGranularityLabel(value) {
 if (value === 'module') return t('模块');
 if (value === 'function') return t('函数');
@@ -15041,6 +15341,13 @@ return t('逐行');
 }
 function FlowToolbar(props) {
 const { layout, modelStatus, view, style, styleOpen, styleLabels, granularity, styleButtonRef } = props;
+React.useEffect(() => {
+if (!props.styleOpen) return;
+const menu = props.styleMenuRef && props.styleMenuRef.current;
+if (!menu || typeof menu.querySelector !== 'function') return;
+const current = menu.querySelector('[aria-checked="true"]') || menu.querySelector('button');
+if (current && typeof current.focus === 'function') current.focus();
+}, [props.styleOpen]);
 return h(
 'div',
 { className: 'dshcv-tools dshcv-flowtools' },
@@ -15093,7 +15400,14 @@ t('样式') + '：' + styleLabels[style] + ' ▾',
 styleOpen
 ? h(
 'div',
-{ className: 'dshcv-flowstylemenu', role: 'menu' },
+{
+className: 'dshcv-flowstylemenu',
+role: 'menu',
+ref: props.styleMenuRef,
+onKeyDown: (event) => {
+if (flowStyleMenuKey(event, props.styleMenuRef && props.styleMenuRef.current) === 'close' && props.onCloseStyle) props.onCloseStyle();
+},
+},
 FLOW_STYLES.map((value) =>
 h(
 'button',
@@ -15263,14 +15577,52 @@ h('span', null, label),
 ),
 );
 }
+function flowStyleMenuKey(event, menu) {
+if (!event) return '';
+const key = event.key;
+if (key === 'Escape') {
+event.preventDefault();
+event.stopPropagation();
+return 'close';
+}
+if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') return '';
+const items = menu && typeof menu.querySelectorAll === 'function' ? Array.prototype.slice.call(menu.querySelectorAll('button')) : [];
+if (!items.length) return '';
+const active = typeof document !== 'undefined' ? document.activeElement : null;
+const index = items.indexOf(active);
+let next = 0;
+if (key === 'Home') next = 0;
+else if (key === 'End') next = items.length - 1;
+else if (key === 'ArrowDown') next = index < 0 ? 0 : (index + 1) % items.length;
+else next = index <= 0 ? items.length - 1 : index - 1;
+event.preventDefault();
+if (typeof items[next].focus === 'function') items[next].focus();
+return 'move';
+}
+function FlowFoot(props) {
+return h(
+'div',
+{ className: 'dshcv-flowfoot' },
+h('span', null, t('拖动平移 · Ctrl+滚轮缩放 · 悬停 0.3 秒显示代码 · 点击节点固定并标注')),
+h(
+'span',
+{ className: 'dshcv-flowfootright' },
+props.culled
+? h('span', { className: 'dshcv-flowfootwarn' }, t('内容较多，仅渲染视口附近的 {nodes} 个节点与 {edges} 条连线', { nodes: props.visibleNodes, edges: props.visibleEdges }))
+: null,
+props.loading ? h('span', null, t('已读取 {lines} 行', { lines: props.lines })) : null,
+h(FlowLangPicker, { path: props.path, detected: props.detected, override: props.override, onPick: props.onPickLang }),
+),
+);
+}
 function FlowEdgeLayer(props) {
-const { visibleEdges, stage, focusId, markerId, groupRef, lod, nodeMap } = props;
+const { visibleEdges, stage, focusId, markerId, groupRef, lod, nodeMap, chainEdges } = props;
 const tier = lod || 'full';
 const merged = tier === 'block' ? flowMergeEdges(visibleEdges, nodeMap) : null;
 return h(
 'svg',
 {
-className: 'dshcv-flowedges',
+className: 'dshcv-flowedges' + (props.chainDim ? ' has-chain' : ''),
 width: Math.max(0, stage.w),
 height: Math.max(0, stage.h),
 'aria-hidden': 'true',
@@ -15319,7 +15671,11 @@ return h(
 'g',
 {
 key: edge.id,
-className: 'dshcv-flowedgegroup' + (hot ? ' is-hot' : '') + (look.group ? ' ' + look.group : ''),
+className:
+'dshcv-flowedgegroup' +
+(hot ? ' is-hot' : '') +
+(chainEdges && chainEdges.has(edge.id) ? ' is-chain' : '') +
+(look.group ? ' ' + look.group : ''),
 },
 h('path', {
 className: 'dshcv-flowedge' + (look.line ? ' ' + look.line : ''),
@@ -15345,10 +15701,11 @@ const handleKey = safe
 if (event.key === 'Enter' || event.key === ' ') {
 event.preventDefault();
 event.stopPropagation();
-props.onPin(node.id);
+props.onPin(node.id, true);
 }
 }
 : undefined;
+const handleFocus = safe && props.onFocus ? () => props.onFocus(node.id) : undefined;
 const style = {
 left: node.x + 'px',
 top: node.y + 'px',
@@ -15389,16 +15746,18 @@ node.kind +
 (pinned ? ' is-pinned' : '') +
 (hovered ? ' is-hovered' : '') +
 (markHot ? ' is-mark-hot' : '') +
-(nodeMarks.length ? ' is-annotated' : ''),
+(nodeMarks.length ? ' is-annotated' : '') +
+(props.chained ? ' is-chain' : ''),
 'data-flow-node': node.id,
 'data-kind': node.kind,
 role: safe ? 'button' : undefined,
-tabIndex: safe ? 0 : undefined,
+tabIndex: safe ? (props.tabIndex === undefined ? 0 : props.tabIndex) : undefined,
 'aria-label': safe ? t('流程图节点：{label}', { label: node.label }) : undefined,
 style,
 onPointerEnter: handleEnter,
 onPointerLeave: handleLeave,
 onKeyDown: handleKey,
+onFocus: handleFocus,
 },
 children,
 );
@@ -15503,8 +15862,14 @@ return h('div', { className: 'dshcv-flowstate' }, h('span', null, t('这一级�
 return null;
 }
 function flowWorldChildren(layout, visible, options) {
-const { currentPath, marks, hoverMark, pinnedId, hoverId, showNotes, handlers, lod } = options;
+const { currentPath, marks, hoverMark, pinnedId, hoverId, showNotes, handlers, lod, focusId, onFocus, chainNodes } = options;
 const tier = lod || 'full';
+let rovingId = '';
+if (focusId && visible.nodes.some((node) => node.id === focusId)) rovingId = focusId;
+if (!rovingId) {
+const first = visible.nodes.find((node) => node.interactive !== false && !node.synthetic && !node.classInfo);
+rovingId = first ? first.id : '';
+}
 const backChildren = [];
 const worldChildren = [];
 for (const group of (layout && layout.groups) || []) {
@@ -15545,6 +15910,9 @@ hovered: hoverId === node.id,
 onEnter: handlers.onEnter,
 onLeave: handlers.onLeave,
 onPin: handlers.onPin,
+onFocus,
+chained: Boolean(chainNodes && chainNodes.has(node.id)),
+tabIndex: node.id === rovingId ? 0 : -1,
 }),
 );
 }
@@ -15589,6 +15957,8 @@ const lodRef = React.useRef('full');
 const commitRef = React.useRef(null);
 const fitKeyRef = React.useRef(null);
 const styleButtonRef = React.useRef(null);
+const styleMenuRef = React.useRef(null);
+const keyPinRef = React.useRef(false);
 const markerRef = React.useRef('');
 if (!markerRef.current) markerRef.current = 'dshcv-flowarrow-' + Math.random().toString(36).slice(2);
 const labels = React.useMemo(
@@ -15636,7 +16006,7 @@ collapsedClasses,
 collapsedKey,
 });
 const stage = useFlowStageSize(stageRef);
-const { view, viewRef, applyView, zoomAt } = useFlowViewport(stageRef, domRefs, commitRef);
+const { view, viewRef, applyView } = useFlowViewport(stageRef, domRefs, commitRef);
 const { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen } =
 useFlowHover(pinnedRef);
 useFlowWheel(stageRef, viewRef, applyView);
@@ -15659,51 +16029,37 @@ setLangOverride(flowReadLangOverride(doc.path));
 React.useLayoutEffect(() => {
 flowApplyViewDom(domRefs, viewRef.current);
 }, [domRefs, model.layout, stage.w, stage.h, view]);
-const pinNode = (nodeId) => {
-clearEnterTimer();
-clearCloseTimer();
-const node = layout ? layout.nodes.find((item) => item.id === nodeId) : null;
-if (!node || node.interactive === false || node.synthetic) return;
-if (pinnedRef.current === nodeId) {
-pinnedRef.current = null;
-setPinnedId(null);
-return;
-}
-pinnedRef.current = nodeId;
-setPinnedId(nodeId);
-hideHoverNow();
-};
-const toggleClass = (classId) => {
-pinnedRef.current = null;
-setPinnedId(null);
-hideHoverNow();
-setCollapsedClasses((current) => {
-const next = Object.assign({}, current);
-if (next[classId]) delete next[classId];
-else next[classId] = true;
-try {
-localStorage.setItem('dsh.canvas.flow.collapsed.' + doc.path, JSON.stringify(next));
-} catch {
-}
-return next;
+const actions = useFlowNodeActions({
+layout,
+docPath: doc.path,
+pinnedRef,
+setPinnedId,
+setCollapsedClasses,
+hover,
+keyPinRef,
 });
+const zoomBy = (factor) => applyView(flowZoomAtPoint(viewRef.current, viewRef.current.zoom * factor, stage.w / 2, stage.h / 2), true);
+const fitView = () => {
+if (layout) applyView(flowFitView(layout, stage), true);
 };
-const clearPin = () => {
-if (!pinnedRef.current) return;
-pinnedRef.current = null;
-setPinnedId(null);
+const closeStyle = () => {
+setStyleOpen(false);
+if (styleButtonRef.current && typeof styleButtonRef.current.focus === 'function') styleButtonRef.current.focus();
 };
-const apiRef = React.useRef(null);
-apiRef.current = { pinNode, toggleClass, maybeOpenHover, leaveHoverNode };
-const handlers = React.useMemo(
-() => ({
-onEnter: (nodeId) => apiRef.current.maybeOpenHover(nodeId),
-onLeave: (nodeId) => apiRef.current.leaveHoverNode(nodeId),
-onPin: (nodeId) => apiRef.current.pinNode(nodeId),
-onToggleClass: (classId) => apiRef.current.toggleClass(classId),
-}),
-[],
-);
+const focus = useFlowNodeFocus({ stageRef, layout, stage, viewRef, applyView });
+const stageKeys = useFlowStageKeys({
+focusId: focus.focusId,
+focusNode: focus.focusNode,
+moveFocus: focus.moveFocus,
+pinnedRef,
+clearPin: actions.clearPin,
+hoverId: hover.id,
+hideHoverNow,
+styleOpen,
+closeStyle,
+zoomBy,
+fit: fitView,
+});
 const drag = useFlowStageDrag({
 viewRef,
 applyView,
@@ -15712,9 +16068,16 @@ clearEnterTimer();
 clearCloseTimer();
 },
 onDragStart: hideHoverNow,
-onTapNode: pinNode,
-onTapBlank: clearPin,
+onTapNode: actions.pinNode,
+onTapBlank: actions.clearPin,
 });
+React.useEffect(() => {
+if (!keyPinRef.current || !pinnedId) return;
+keyPinRef.current = false;
+const stageElement = stageRef.current;
+const card = stageElement && typeof stageElement.querySelector === 'function' ? stageElement.querySelector('.dshcv-flowcard') : null;
+if (card && typeof card.focus === 'function') card.focus();
+}, [pinnedId]);
 React.useEffect(() => {
 if (!layout || !layout.nodes.length || !stage.w || !stage.h) return;
 const fitKey = layout.fitKey || layout;
@@ -15796,8 +16159,14 @@ setPinnedId(null);
 },
 onHoverEnter: () => holdHoverOpen(cardNode.id),
 onHoverLeave: () => leaveHoverNode(cardNode.id),
-onPinFromCard: () => pinNode(cardNode.id),
+onPinFromCard: () => actions.pinNode(cardNode.id),
 });
+const adjacency = React.useMemo(() => (layout ? flowAdjacency(layout) : null), [layout]);
+const chainFocusId = cardPinned ? pinnedId : hover.id;
+const chain = React.useMemo(
+() => (adjacency && chainFocusId ? flowChainFrom(adjacency, chainFocusId, FLOW_CHAIN_LIMIT) : null),
+[adjacency, chainFocusId],
+);
 const { backChildren, worldChildren } = flowWorldChildren(layout, visible, {
 currentPath: doc.path,
 marks: store.marks,
@@ -15805,7 +16174,10 @@ hoverMark,
 pinnedId,
 hoverId: hover.id,
 showNotes,
-handlers,
+handlers: actions.handlers,
+focusId: focus.focusId,
+onFocus: focus.setFocusId,
+chainNodes: chain ? chain.nodes : null,
 lod,
 });
 const densityCanvas = densityGrid
@@ -15832,15 +16204,17 @@ h(FlowEdgeLayer, {
 key: 'edges',
 visibleEdges: visible.edges,
 stage,
-focusId: cardPinned ? pinnedId : hover.id,
+focusId: chainFocusId,
 markerId: markerRef.current,
 groupRef: edgeGroupRef,
 lod,
 nodeMap,
+chainEdges: chain ? chain.edges : null,
+chainDim: Boolean(chain) && cardPinned,
 }),
 );
 }
-stageChildren.push(h('div', { key: 'world', className: 'dshcv-flowworld', ref: worldRef }, worldChildren));
+stageChildren.push(h('div', { key: 'world', className: 'dshcv-flowworld' + (chain && cardPinned ? ' has-chain' : ''), ref: worldRef }, worldChildren));
 stageChildren.push(h(FlowLegend, { key: 'legend', open: legendOpen }));
 if (densityOn) stageChildren.push(h('div', { key: 'lodhint', className: 'dshcv-flowlodhint' }, t('放大查看细节')));
 if (cardElement) stageChildren.push(cardElement);
@@ -15880,16 +16254,16 @@ onGranularity: (value) => {
 setGranularity(value);
 flowWritePreference('granularity', value);
 },
+styleMenuRef,
+onCloseStyle: closeStyle,
 onToggleStyle: () => setStyleOpen((value) => !value),
 onPickStyle: (value) => {
 setStyle(value);
 flowWritePreference('style', value);
 setStyleOpen(false);
 },
-onZoom: (factor) => zoomAt(view.zoom * factor, stage.w / 2, stage.h / 2),
-onFit: () => {
-if (layout) applyView(flowFitView(layout, stage), true);
-},
+onZoom: zoomBy,
+onFit: fitView,
 });
 return h(
 'div',
@@ -15901,34 +16275,27 @@ Object.assign(
 {
 ref: stageRef,
 className: 'dshcv-flowstage' + (drag.dragRef.current && drag.dragRef.current.moved ? ' is-dragging' : ''),
+onKeyDown: stageKeys,
 },
 drag.handlers,
 ),
 stageChildren,
 overlay,
 ),
-h(
-'div',
-{ className: 'dshcv-flowfoot' },
-h('span', null, t('拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注')),
-h(
-'span',
-{ className: 'dshcv-flowfootright' },
-culled
-? h('span', { className: 'dshcv-flowfootwarn' }, t('内容较多，仅渲染视口附近的 {nodes} 个节点与 {edges} 条连线', { nodes: visible.nodes.length, edges: visible.edges.length }))
-: null,
-progress.lines && textState.status === 'loading' ? h('span', null, t('已读取 {lines} 行', { lines: progress.lines })) : null,
-h(FlowLangPicker, {
+h(FlowFoot, {
+culled,
+visibleNodes: visible.nodes.length,
+visibleEdges: visible.edges.length,
+loading: Boolean(progress.lines && textState.status === 'loading'),
+lines: progress.lines,
 path: doc.path,
 detected,
 override: langOverride,
-onPick: (value) => {
+onPickLang: (value) => {
 flowWriteLangOverride(doc.path, value);
 setLangOverride(value);
 },
 }),
-),
-),
 );
 }
 function PdfDoc(props) {

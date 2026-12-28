@@ -278,7 +278,7 @@ function useFlowHover(pinnedRef) {
       enterTimer.current = 0;
       if (pinnedRef.current || hoverRef.current.id === nodeId) return;
       openHoverNode(nodeId);
-    }, 800);
+    }, 300);
   };
   const leaveHoverNode = (nodeId) => {
     clearEnterTimer();

@@ -175,6 +175,7 @@ function FlowCard(props) {
       onPointerEnter: pinned ? undefined : props.onHoverEnter,
       onPointerLeave: pinned ? undefined : props.onHoverLeave,
       role: pinned ? 'dialog' : undefined,
+      tabIndex: pinned ? -1 : undefined,
       'aria-label': node.label,
     },
     header,

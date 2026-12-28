@@ -13,8 +13,8 @@ const flowSource = (pattern) =>
     .join('\n');
 const coreSource = flowSource(/codeflow-(shared|language|detect|profile|syntax|classes|functions|modules|lines|groups|blocks|keywords|edges)\.js$/);
 const layoutSource = flowSource(/codeflow-(topology|layout|routing|hierarchy)\.js$/);
-const dataSource = flowSource(/codeflow-(data|index|compose)\.js$/);
-const viewSource = flowSource(/codeflow-(style|shapes|card|data|index|hooks|density|follow|parts|chrome|doc)\.js$/);
+const dataSource = flowSource(/codeflow-(data|index|compose|nav)\.js$/);
+const viewSource = flowSource(/codeflow-(style|shapes|card|data|index|nav|hooks|density|follow|parts|chrome|keys|actions|drag|doc)\.js$/);
 const src = readSource();
 const built = fs.readFileSync(path.join(root, 'client.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
@@ -26,7 +26,7 @@ const api = new Function(
     layoutSource +
     '\n' +
     dataSource +
-    '\nreturn { flowDetectLang, flowLangOf, flowAnalyzeFunctions, flowLineFlow, flowAnalyzeModule, flowLayout, flowImportSpecifiers, flowNodeBox, flowBuildLayout, flowCardPlacement, flowVisibleGraph, flowZoomAtPoint };',
+    '\nreturn { flowDetectLang, flowLangOf, flowAnalyzeFunctions, flowLineFlow, flowAnalyzeModule, flowLayout, flowImportSpecifiers, flowNodeBox, flowBuildLayout, flowCardPlacement, flowVisibleGraph, flowZoomAtPoint, flowNearestNodeInDirection, flowPinchView, flowPinchDistance, flowAdjacency, flowChainFrom };',
 )();
 
 let failures = 0;
@@ -769,7 +769,7 @@ check(src.includes('flowLangByExt') && src.includes('sniffedLang') && src.includ
 
 // —— integration contracts: flow view, hover timing, annotation bridge and 0.4 APIs ——
 check(viewSource.includes('function CodeFlowDoc') && built.includes('function CodeFlowDoc'), '构建产物包含 CodeFlowDoc');
-check(viewSource.includes('}, 800);') && viewSource.includes('}, 180);'), '悬停等待 0.8 秒，移开触发 0.18 秒退场');
+check(viewSource.includes('}, 300);') && viewSource.includes('}, 180);'), '悬停等待 0.3 秒，移开触发 0.18 秒退场');
 check(viewSource.includes('onPointerEnter') && viewSource.includes('onPointerLeave') && viewSource.includes('maybeOpenHover') && viewSource.includes('leaveHoverNode'), '节点绑定悬停进入/离开');
 check(viewSource.includes('onHoverEnter') && viewSource.includes('holdHoverOpen') && viewSource.includes('onPinFromCard'), '悬停代码卡可进入、保持并可固定');
 check(viewSource.includes("addMark({") && viewSource.includes("flowLevel: props.granularity") && viewSource.includes('setMarkNote'), '流程节点复用原有标注存储');
@@ -783,6 +783,44 @@ check(viewSource.includes('if (node.line)') && viewSource.includes("className: '
 check(viewSource.includes("data-style") && src.includes('data-style="blueprint"') && src.includes('data-style="neon"'), '内置多种流程图样式');
 check(viewSource.includes("flowReadWhole") && viewSource.includes('result.eof') && !viewSource.includes('maxPages') && viewSource.includes('flowReadWhole(sessionId, docPath'), '流程图读取完整文件，不受预览分页上限限制');
 check(!viewSource.includes("addEventListener('keydown'") && !viewSource.includes('addEventListener("keydown"'), '流程图不新增全局键盘快捷键');
+check(viewSource.includes('useFlowStageKeys') && viewSource.includes("key === 'Escape'") && viewSource.includes('flowNearestNodeInDirection'), '舞台元素自带键盘处理：方向键、Esc、缩放');
+check(viewSource.includes('rovingId') && viewSource.includes('tabIndex'), '节点使用 roving tabindex，焦点在模型层维护');
+check(viewSource.includes('flowPinchView') && viewSource.includes('pinchRef'), '双指捏合缩放');
+check(viewSource.includes('flowStyleMenuKey') && viewSource.includes('onCloseStyle'), '样式菜单支持 Esc 与方向键');
+check(viewSource.includes('flowChainFrom') && viewSource.includes('is-chain') && viewSource.includes('has-chain'), '沿控制流路径高亮');
+
+// —— 键盘与触控导航 ——
+const navLayout = {
+  nodes: [
+    { id: 'a', x: 0, y: 0, w: 100, h: 40 },
+    { id: 'b', x: 200, y: 0, w: 100, h: 40 },
+    { id: 'c', x: 0, y: 200, w: 100, h: 40 },
+    { id: 'd', x: 200, y: 200, w: 100, h: 40 },
+  ],
+  edges: [],
+};
+check(api.flowNearestNodeInDirection(navLayout, 'a', 'right') === 'b', '方向键向右到达右侧节点');
+check(api.flowNearestNodeInDirection(navLayout, 'a', 'down') === 'c', '方向键向下到达下方节点');
+check(api.flowNearestNodeInDirection(navLayout, 'd', 'up') === 'b', '方向键向上到达上方节点');
+check(api.flowNearestNodeInDirection(navLayout, 'a', 'left') === '', '没有更左的节点时不移动');
+check(api.flowPinchDistance({ x: 0, y: 0 }, { x: 3, y: 4 }) === 5, '双指距离计算正确');
+const pinched = api.flowPinchView({ zoom: 1, x: 0, y: 0 }, 100, { x: 300, y: 200 }, 200, { x: 300, y: 200 });
+check(Math.abs(pinched.zoom - 2) < 1e-9 && Math.abs(pinched.x + 300) < 1e-9 && Math.abs(pinched.y + 200) < 1e-9, '捏合放大时中点下的世界坐标不变', JSON.stringify(pinched));
+
+const chainLayout = {
+  nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }],
+  edges: [
+    { id: 'e1', from: 'a', to: 'b' },
+    { id: 'e2', from: 'b', to: 'c' },
+    { id: 'e3', from: 'c', to: 'a' },
+    { id: 'e4', from: 'd', to: 'a' },
+  ],
+};
+const chain = api.flowChainFrom(api.flowAdjacency(chainLayout), 'a', 60);
+check(chain.nodes.has('a') && chain.nodes.has('b') && chain.nodes.has('c') && !chain.nodes.has('d'), '控制流链只包含下游可达节点');
+check(chain.edges.has('e1') && chain.edges.has('e2') && chain.edges.has('e3') && !chain.edges.has('e4'), '控制流链只包含下游连线');
+const cappedChain = api.flowChainFrom(api.flowAdjacency(chainLayout), 'a', 2);
+check(cappedChain.nodes.size === 2, '控制流链按上限截断', String(cappedChain.nodes.size));
 check(pkg.engines.dsh === '^0.4.0-rc.1', '声明运行中的 DSH 0.4 兼容范围');
 check(src.includes("inject: ['slots', 'remote', 'remote:workspaceFiles', 'locale']"), '客户端注入 remote:workspaceFiles（0.4 服务键）');
 check(src.includes("ctx.get('remote:workspaceFiles')") && src.includes('workspaceLocation('), 'workspaceFiles 使用绝对 WorkspaceLocation');

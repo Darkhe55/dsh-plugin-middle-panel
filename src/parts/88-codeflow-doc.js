@@ -41,6 +41,8 @@ function CodeFlowDoc(props) {
   const commitRef = React.useRef(null);
   const fitKeyRef = React.useRef(null);
   const styleButtonRef = React.useRef(null);
+  const styleMenuRef = React.useRef(null);
+  const keyPinRef = React.useRef(false);
   const markerRef = React.useRef('');
   if (!markerRef.current) markerRef.current = 'dshcv-flowarrow-' + Math.random().toString(36).slice(2);
 
@@ -91,7 +93,7 @@ function CodeFlowDoc(props) {
     collapsedKey,
   });
   const stage = useFlowStageSize(stageRef);
-  const { view, viewRef, applyView, zoomAt } = useFlowViewport(stageRef, domRefs, commitRef);
+  const { view, viewRef, applyView } = useFlowViewport(stageRef, domRefs, commitRef);
   const { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen } =
     useFlowHover(pinnedRef);
   useFlowWheel(stageRef, viewRef, applyView);
@@ -119,54 +121,38 @@ function CodeFlowDoc(props) {
     flowApplyViewDom(domRefs, viewRef.current);
   }, [domRefs, model.layout, stage.w, stage.h, view]);
 
-  const pinNode = (nodeId) => {
-    clearEnterTimer();
-    clearCloseTimer();
-    const node = layout ? layout.nodes.find((item) => item.id === nodeId) : null;
-    if (!node || node.interactive === false || node.synthetic) return;
-    if (pinnedRef.current === nodeId) {
-      pinnedRef.current = null;
-      setPinnedId(null);
-      return;
-    }
-    pinnedRef.current = nodeId;
-    setPinnedId(nodeId);
-    hideHoverNow();
+  const actions = useFlowNodeActions({
+    layout,
+    docPath: doc.path,
+    pinnedRef,
+    setPinnedId,
+    setCollapsedClasses,
+    hover,
+    keyPinRef,
+  });
+  // Zoom and fit anchor on the stage centre, so the toolbar buttons and the keyboard agree.
+  const zoomBy = (factor) => applyView(flowZoomAtPoint(viewRef.current, viewRef.current.zoom * factor, stage.w / 2, stage.h / 2), true);
+  const fitView = () => {
+    if (layout) applyView(flowFitView(layout, stage), true);
   };
-  const toggleClass = (classId) => {
-    pinnedRef.current = null;
-    setPinnedId(null);
-    hideHoverNow();
-    setCollapsedClasses((current) => {
-      const next = Object.assign({}, current);
-      if (next[classId]) delete next[classId];
-      else next[classId] = true;
-      try {
-        localStorage.setItem('dsh.canvas.flow.collapsed.' + doc.path, JSON.stringify(next));
-      } catch {
-        /* storage is best effort */
-      }
-      return next;
-    });
+  const closeStyle = () => {
+    setStyleOpen(false);
+    if (styleButtonRef.current && typeof styleButtonRef.current.focus === 'function') styleButtonRef.current.focus();
   };
-  const clearPin = () => {
-    if (!pinnedRef.current) return;
-    pinnedRef.current = null;
-    setPinnedId(null);
-  };
-  // Node callbacks keep one identity for the whole document, so memoized nodes only re-render
-  // when their own state changes.
-  const apiRef = React.useRef(null);
-  apiRef.current = { pinNode, toggleClass, maybeOpenHover, leaveHoverNode };
-  const handlers = React.useMemo(
-    () => ({
-      onEnter: (nodeId) => apiRef.current.maybeOpenHover(nodeId),
-      onLeave: (nodeId) => apiRef.current.leaveHoverNode(nodeId),
-      onPin: (nodeId) => apiRef.current.pinNode(nodeId),
-      onToggleClass: (classId) => apiRef.current.toggleClass(classId),
-    }),
-    [],
-  );
+  const focus = useFlowNodeFocus({ stageRef, layout, stage, viewRef, applyView });
+  const stageKeys = useFlowStageKeys({
+    focusId: focus.focusId,
+    focusNode: focus.focusNode,
+    moveFocus: focus.moveFocus,
+    pinnedRef,
+    clearPin: actions.clearPin,
+    hoverId: hover.id,
+    hideHoverNow,
+    styleOpen,
+    closeStyle,
+    zoomBy,
+    fit: fitView,
+  });
   const drag = useFlowStageDrag({
     viewRef,
     applyView,
@@ -175,9 +161,18 @@ function CodeFlowDoc(props) {
       clearCloseTimer();
     },
     onDragStart: hideHoverNow,
-    onTapNode: pinNode,
-    onTapBlank: clearPin,
+    onTapNode: actions.pinNode,
+    onTapBlank: actions.clearPin,
   });
+
+  // A pin made with the keyboard moves the focus into the card; Escape gives it back to the node.
+  React.useEffect(() => {
+    if (!keyPinRef.current || !pinnedId) return;
+    keyPinRef.current = false;
+    const stageElement = stageRef.current;
+    const card = stageElement && typeof stageElement.querySelector === 'function' ? stageElement.querySelector('.dshcv-flowcard') : null;
+    if (card && typeof card.focus === 'function') card.focus();
+  }, [pinnedId]);
 
   React.useEffect(() => {
     if (!layout || !layout.nodes.length || !stage.w || !stage.h) return;
@@ -270,8 +265,16 @@ function CodeFlowDoc(props) {
     },
     onHoverEnter: () => holdHoverOpen(cardNode.id),
     onHoverLeave: () => leaveHoverNode(cardNode.id),
-    onPinFromCard: () => pinNode(cardNode.id),
+    onPinFromCard: () => actions.pinNode(cardNode.id),
   });
+
+  // The control-flow chain from the focused node: what the code can reach from here.
+  const adjacency = React.useMemo(() => (layout ? flowAdjacency(layout) : null), [layout]);
+  const chainFocusId = cardPinned ? pinnedId : hover.id;
+  const chain = React.useMemo(
+    () => (adjacency && chainFocusId ? flowChainFrom(adjacency, chainFocusId, FLOW_CHAIN_LIMIT) : null),
+    [adjacency, chainFocusId],
+  );
 
   // Groups and class frames stay behind the edge layer; nodes stay in front of it.
   const { backChildren, worldChildren } = flowWorldChildren(layout, visible, {
@@ -281,7 +284,10 @@ function CodeFlowDoc(props) {
     pinnedId,
     hoverId: hover.id,
     showNotes,
-    handlers,
+    handlers: actions.handlers,
+    focusId: focus.focusId,
+    onFocus: focus.setFocusId,
+    chainNodes: chain ? chain.nodes : null,
     lod,
   });
 
@@ -311,15 +317,17 @@ function CodeFlowDoc(props) {
         key: 'edges',
         visibleEdges: visible.edges,
         stage,
-        focusId: cardPinned ? pinnedId : hover.id,
+        focusId: chainFocusId,
         markerId: markerRef.current,
         groupRef: edgeGroupRef,
         lod,
         nodeMap,
+        chainEdges: chain ? chain.edges : null,
+        chainDim: Boolean(chain) && cardPinned,
       }),
     );
   }
-  stageChildren.push(h('div', { key: 'world', className: 'dshcv-flowworld', ref: worldRef }, worldChildren));
+  stageChildren.push(h('div', { key: 'world', className: 'dshcv-flowworld' + (chain && cardPinned ? ' has-chain' : ''), ref: worldRef }, worldChildren));
   stageChildren.push(h(FlowLegend, { key: 'legend', open: legendOpen }));
   if (densityOn) stageChildren.push(h('div', { key: 'lodhint', className: 'dshcv-flowlodhint' }, t('放大查看细节')));
   if (cardElement) stageChildren.push(cardElement);
@@ -361,16 +369,16 @@ function CodeFlowDoc(props) {
       setGranularity(value);
       flowWritePreference('granularity', value);
     },
+    styleMenuRef,
+    onCloseStyle: closeStyle,
     onToggleStyle: () => setStyleOpen((value) => !value),
     onPickStyle: (value) => {
       setStyle(value);
       flowWritePreference('style', value);
       setStyleOpen(false);
     },
-    onZoom: (factor) => zoomAt(view.zoom * factor, stage.w / 2, stage.h / 2),
-    onFit: () => {
-      if (layout) applyView(flowFitView(layout, stage), true);
-    },
+    onZoom: zoomBy,
+    onFit: fitView,
   });
 
   return h(
@@ -383,33 +391,26 @@ function CodeFlowDoc(props) {
         {
           ref: stageRef,
           className: 'dshcv-flowstage' + (drag.dragRef.current && drag.dragRef.current.moved ? ' is-dragging' : ''),
+          onKeyDown: stageKeys,
         },
         drag.handlers,
       ),
       stageChildren,
       overlay,
     ),
-    h(
-      'div',
-      { className: 'dshcv-flowfoot' },
-      h('span', null, t('拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注')),
-      h(
-        'span',
-        { className: 'dshcv-flowfootright' },
-        culled
-          ? h('span', { className: 'dshcv-flowfootwarn' }, t('内容较多，仅渲染视口附近的 {nodes} 个节点与 {edges} 条连线', { nodes: visible.nodes.length, edges: visible.edges.length }))
-          : null,
-        progress.lines && textState.status === 'loading' ? h('span', null, t('已读取 {lines} 行', { lines: progress.lines })) : null,
-        h(FlowLangPicker, {
-          path: doc.path,
-          detected,
-          override: langOverride,
-          onPick: (value) => {
-            flowWriteLangOverride(doc.path, value);
-            setLangOverride(value);
-          },
-        }),
-      ),
-    ),
+    h(FlowFoot, {
+      culled,
+      visibleNodes: visible.nodes.length,
+      visibleEdges: visible.edges.length,
+      loading: Boolean(progress.lines && textState.status === 'loading'),
+      lines: progress.lines,
+      path: doc.path,
+      detected,
+      override: langOverride,
+      onPickLang: (value) => {
+        flowWriteLangOverride(doc.path, value);
+        setLangOverride(value);
+      },
+    }),
   );
 }

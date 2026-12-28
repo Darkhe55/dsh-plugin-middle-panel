@@ -9,6 +9,14 @@ function flowGranularityLabel(value) {
 
 function FlowToolbar(props) {
   const { layout, modelStatus, view, style, styleOpen, styleLabels, granularity, styleButtonRef } = props;
+  // Opening the menu moves the focus onto the current style, so the arrows and Escape work at once.
+  React.useEffect(() => {
+    if (!props.styleOpen) return;
+    const menu = props.styleMenuRef && props.styleMenuRef.current;
+    if (!menu || typeof menu.querySelector !== 'function') return;
+    const current = menu.querySelector('[aria-checked="true"]') || menu.querySelector('button');
+    if (current && typeof current.focus === 'function') current.focus();
+  }, [props.styleOpen]);
   return h(
     'div',
     { className: 'dshcv-tools dshcv-flowtools' },
@@ -61,7 +69,14 @@ function FlowToolbar(props) {
       styleOpen
         ? h(
             'div',
-            { className: 'dshcv-flowstylemenu', role: 'menu' },
+            {
+              className: 'dshcv-flowstylemenu',
+              role: 'menu',
+              ref: props.styleMenuRef,
+              onKeyDown: (event) => {
+                if (flowStyleMenuKey(event, props.styleMenuRef && props.styleMenuRef.current) === 'close' && props.onCloseStyle) props.onCloseStyle();
+              },
+            },
             FLOW_STYLES.map((value) =>
               h(
                 'button',
@@ -234,6 +249,50 @@ function FlowLegend(props) {
         ),
         h('span', null, label),
       ),
+    ),
+  );
+}
+
+// Keyboard handling of the style menu: Escape closes it, the arrows and Home/End move the focus
+// between the items. The return value tells the caller what it has to do.
+function flowStyleMenuKey(event, menu) {
+  if (!event) return '';
+  const key = event.key;
+  if (key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    return 'close';
+  }
+  if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Home' && key !== 'End') return '';
+  const items = menu && typeof menu.querySelectorAll === 'function' ? Array.prototype.slice.call(menu.querySelectorAll('button')) : [];
+  if (!items.length) return '';
+  const active = typeof document !== 'undefined' ? document.activeElement : null;
+  const index = items.indexOf(active);
+  let next = 0;
+  if (key === 'Home') next = 0;
+  else if (key === 'End') next = items.length - 1;
+  else if (key === 'ArrowDown') next = index < 0 ? 0 : (index + 1) % items.length;
+  else next = index <= 0 ? items.length - 1 : index - 1;
+  event.preventDefault();
+  if (typeof items[next].focus === 'function') items[next].focus();
+  return 'move';
+}
+
+// Footer of the flow view: the interaction hint, the culling warning, the read progress and the
+// language picker.
+function FlowFoot(props) {
+  return h(
+    'div',
+    { className: 'dshcv-flowfoot' },
+    h('span', null, t('拖动平移 · Ctrl+滚轮缩放 · 悬停 0.3 秒显示代码 · 点击节点固定并标注')),
+    h(
+      'span',
+      { className: 'dshcv-flowfootright' },
+      props.culled
+        ? h('span', { className: 'dshcv-flowfootwarn' }, t('内容较多，仅渲染视口附近的 {nodes} 个节点与 {edges} 条连线', { nodes: props.visibleNodes, edges: props.visibleEdges }))
+        : null,
+      props.loading ? h('span', null, t('已读取 {lines} 行', { lines: props.lines })) : null,
+      h(FlowLangPicker, { path: props.path, detected: props.detected, override: props.override, onPick: props.onPickLang }),
     ),
   );
 }

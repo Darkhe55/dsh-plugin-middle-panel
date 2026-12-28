@@ -487,7 +487,7 @@ Object.assign(CANVAS_DICTS.fr, {
   "选择流程图样式": "Choisir le style de l'organigramme",
   "样式": "Style",
   "{nodes} 个节点 · {edges} 条连线": "{nodes} nœuds · {edges} liaisons",
-  "拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Faites glisser pour déplacer · Ctrl+molette pour zoomer · survolez 0,8 s pour voir le code · cliquez sur un nœud pour l'épingler et l'annoter",
+  "拖动平移 · Ctrl+滚轮缩放 · 悬停 0.3 秒显示代码 · 点击节点固定并标注": "Faites glisser pour déplacer · Ctrl+molette pour zoomer · survolez 0,3 s pour voir le code · cliquez sur un nœud pour l'épingler et l'annoter",
   "已读取 {lines} 行": "{lines} lignes lues",
   "添加并发送": "Ajouter et envoyer",
   "更新并发送": "Mettre à jour et envoyer",

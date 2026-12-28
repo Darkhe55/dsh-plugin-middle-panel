@@ -488,7 +488,7 @@ Object.assign(CANVAS_DICTS.en, {
   "选择流程图样式": "Choose a flowchart style",
   "样式": "Style",
   "{nodes} 个节点 · {edges} 条连线": "{nodes} nodes · {edges} edges",
-  "拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Drag to pan · Ctrl+wheel to zoom · hover 0.8 s to show code · click a node to pin it and annotate",
+  "拖动平移 · Ctrl+滚轮缩放 · 悬停 0.3 秒显示代码 · 点击节点固定并标注": "Drag to pan · Ctrl+wheel to zoom · hover 0.3 s to show code · click a node to pin it and annotate",
   "已读取 {lines} 行": "{lines} lines read",
   "添加并发送": "Add & send",
   "更新并发送": "Update & send",

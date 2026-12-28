@@ -4,14 +4,14 @@
 // The edge layer is a stage-sized SVG whose group carries the viewport transform, so the strokes
 // keep their on-screen width at any zoom. The transform is written by flowApplyViewDom.
 function FlowEdgeLayer(props) {
-  const { visibleEdges, stage, focusId, markerId, groupRef, lod, nodeMap } = props;
+  const { visibleEdges, stage, focusId, markerId, groupRef, lod, nodeMap, chainEdges } = props;
   const tier = lod || 'full';
   // The density tier draws no edges; the block tier draws one straight path per style.
   const merged = tier === 'block' ? flowMergeEdges(visibleEdges, nodeMap) : null;
   return h(
     'svg',
     {
-      className: 'dshcv-flowedges',
+      className: 'dshcv-flowedges' + (props.chainDim ? ' has-chain' : ''),
       width: Math.max(0, stage.w),
       height: Math.max(0, stage.h),
       'aria-hidden': 'true',
@@ -60,7 +60,11 @@ function FlowEdgeLayer(props) {
                 'g',
                 {
                   key: edge.id,
-                  className: 'dshcv-flowedgegroup' + (hot ? ' is-hot' : '') + (look.group ? ' ' + look.group : ''),
+                  className:
+                    'dshcv-flowedgegroup' +
+                    (hot ? ' is-hot' : '') +
+                    (chainEdges && chainEdges.has(edge.id) ? ' is-chain' : '') +
+                    (look.group ? ' ' + look.group : ''),
                 },
                 h('path', {
                   className: 'dshcv-flowedge' + (look.line ? ' ' + look.line : ''),
@@ -90,10 +94,11 @@ const FlowNodeView = React.memo(function FlowNodeView(props) {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
           event.stopPropagation();
-          props.onPin(node.id);
+          props.onPin(node.id, true);
         }
       }
     : undefined;
+  const handleFocus = safe && props.onFocus ? () => props.onFocus(node.id) : undefined;
   const style = {
     left: node.x + 'px',
     top: node.y + 'px',
@@ -137,16 +142,18 @@ const FlowNodeView = React.memo(function FlowNodeView(props) {
         (pinned ? ' is-pinned' : '') +
         (hovered ? ' is-hovered' : '') +
         (markHot ? ' is-mark-hot' : '') +
-        (nodeMarks.length ? ' is-annotated' : ''),
+        (nodeMarks.length ? ' is-annotated' : '') +
+        (props.chained ? ' is-chain' : ''),
       'data-flow-node': node.id,
       'data-kind': node.kind,
       role: safe ? 'button' : undefined,
-      tabIndex: safe ? 0 : undefined,
+      tabIndex: safe ? (props.tabIndex === undefined ? 0 : props.tabIndex) : undefined,
       'aria-label': safe ? t('流程图节点：{label}', { label: node.label }) : undefined,
       style,
       onPointerEnter: handleEnter,
       onPointerLeave: handleLeave,
       onKeyDown: handleKey,
+      onFocus: handleFocus,
     },
     children,
   );
@@ -259,8 +266,16 @@ function FlowOverlay(props) {
 // Groups and class frames stay behind the edge layer; nodes stay in front of it. Both live in
 // world coordinates, so the viewport is a single transform per layer.
 function flowWorldChildren(layout, visible, options) {
-  const { currentPath, marks, hoverMark, pinnedId, hoverId, showNotes, handlers, lod } = options;
+  const { currentPath, marks, hoverMark, pinnedId, hoverId, showNotes, handlers, lod, focusId, onFocus, chainNodes } = options;
   const tier = lod || 'full';
+  // Roving tabindex: exactly one node is a tab stop, the one the keyboard focus is on, or the
+  // first focusable node of the rendered window when the focus is elsewhere.
+  let rovingId = '';
+  if (focusId && visible.nodes.some((node) => node.id === focusId)) rovingId = focusId;
+  if (!rovingId) {
+    const first = visible.nodes.find((node) => node.interactive !== false && !node.synthetic && !node.classInfo);
+    rovingId = first ? first.id : '';
+  }
   const backChildren = [];
   const worldChildren = [];
   for (const group of (layout && layout.groups) || []) {
@@ -302,6 +317,9 @@ function flowWorldChildren(layout, visible, options) {
         onEnter: handlers.onEnter,
         onLeave: handlers.onLeave,
         onPin: handlers.onPin,
+        onFocus,
+        chained: Boolean(chainNodes && chainNodes.has(node.id)),
+        tabIndex: node.id === rovingId ? 0 : -1,
       }),
     );
   }
