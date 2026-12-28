@@ -23,6 +23,9 @@ function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metr
     const self = edge.from === edge.to;
     const back = !self && (backEdges.has(edge.id) || toItem.layer <= fromItem.layer);
     const info = { back, self, dummies: [], lane: 0 };
+    // The view styles a back edge as a return path, so the layout decision travels with the edge.
+    edge.back = back;
+    edge.self = self;
     if (!self && !back) {
       for (let key = fromItem.layer + 1; key < toItem.layer; key += 1) {
         const dummy = {
@@ -110,12 +113,16 @@ function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metr
     return total;
   };
   const snapshot = () => new Map(layerKeys.map((key) => [key, layers.get(key).map((item) => item.id)]));
-  let best = { count: crossingCount(), order: snapshot() };
-  for (let iteration = 0; iteration < 4; iteration += 1) {
+  // Large components skip the crossing count and most sweeps: the ordering is a readability aid,
+  // not a correctness requirement, and the quadratic count is what makes big files slow.
+  const effort = flowLayoutEffort(comp.length);
+  let best = { count: effort.crossings ? crossingCount() : 0, order: snapshot() };
+  for (let iteration = 0; iteration < effort.sweeps; iteration += 1) {
     for (let index = 1; index < layerKeys.length; index += 1) sortLayer(layerKeys[index], prevLinks);
     for (let index = layerKeys.length - 2; index >= 0; index -= 1) sortLayer(layerKeys[index], nextLinks);
-    const total = crossingCount();
-    if (total < best.count) best = { count: total, order: snapshot() };
+    // Without the crossing count the latest sweep simply wins.
+    const total = effort.crossings ? crossingCount() : 0;
+    if (!effort.crossings || total < best.count) best = { count: total, order: snapshot() };
   }
   for (const key of layerKeys) layers.set(key, best.order.get(key).map((id) => itemsById.get(id)));
   assignPositions();
@@ -282,6 +289,7 @@ function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metr
     });
     routes.set(edge.id, route);
   }
+  flowSeparateLabels(compEdges, routes, comp);
   let rawMinX = nodeMinX;
   let rawMinY = nodeMinY;
   let rawMaxX = nodeMaxX;
@@ -292,7 +300,7 @@ function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metr
     rawMaxX = Math.max(rawMaxX, route.bbox[2]);
     rawMaxY = Math.max(rawMaxY, route.bbox[3]);
   }
-  return { comp, compEdges, routes, rawMinX, rawMinY, rawMaxX, rawMaxY };
+  return { comp, compEdges, routes, rawMinX, rawMinY, rawMaxX, rawMaxY, effort: effort.level };
 }
 
 function flowLayout(nodes, edges, options) {
@@ -402,5 +410,8 @@ function flowLayout(nodes, edges, options) {
     }
   }
   layoutEdges.sort((left, right) => (left.index || 0) - (right.index || 0));
-  return { nodes: placed, edges: layoutEdges, width: Math.ceil(width), height: Math.ceil(height), direction, groups: groupFrames };
+  // The weakest effort any component needed, so the view can report how the layout was ranked.
+  const effortRank = { full: 0, reduced: 1, minimal: 2 };
+  const effort = layoutItems.reduce((worst, item) => (effortRank[item.result.effort] > effortRank[worst] ? item.result.effort : worst), 'full');
+  return { nodes: placed, edges: layoutEdges, width: Math.ceil(width), height: Math.ceil(height), direction, groups: groupFrames, effort };
 }

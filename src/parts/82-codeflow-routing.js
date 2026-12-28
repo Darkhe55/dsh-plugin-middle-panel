@@ -59,7 +59,7 @@ function flowNodeBox(node) {
   } else if (kind === 'comment') {
     width = lineLevel ? Math.min(460, Math.max(140, label + 42)) : Math.min(500, Math.max(150, label + 44));
     height = lineLevel ? 42 : 46;
-  } else if (kind === 'merge') {
+  } else if (kind === 'guard') {
     width = lineLevel ? Math.min(340, Math.max(116, label + 42)) : Math.min(360, Math.max(120, label + 44));
     height = lineLevel ? 38 : 40;
   } else {
@@ -69,8 +69,10 @@ function flowNodeBox(node) {
   return { w: Math.round(width), h: Math.round(height) };
 }
 
+// Decisions spread their ports too, so the taken and the skipped branch leave from different
+// points instead of stacking on one anchor.
 function flowCanSpreadAnchors(node) {
-  return !['decision', 'start', 'end', 'connector', 'jump'].includes(node.kind);
+  return !['start', 'end', 'connector', 'jump'].includes(node.kind);
 }
 
 function flowAnchorOffsets(count, span) {
@@ -264,6 +266,45 @@ function flowRouteEdge(edge, from, to, options) {
     }
   }
   return { points, label, bbox: flowRouteBounds(points, label, 10) };
+}
+
+const FLOW_LABEL_OFFSETS = [[0, 0], [14, 0], [-14, 0], [0, 13], [0, -13], [14, 13], [-14, 13], [28, 0], [-28, 0], [0, 26], [0, -26]];
+
+function flowLabelBox(point, text) {
+  return { x: point.x, y: point.y, w: flowEstimateTextWidth(text, 10.5) + 10, h: 13 };
+}
+
+function flowBoxesOverlap(left, right) {
+  return Math.abs(left.x - right.x) * 2 < left.w + right.w && Math.abs(left.y - right.y) * 2 < left.h + right.h;
+}
+
+// The router places each label next to the port its edge leaves from. A label that would print on
+// top of an earlier label or on a node moves to the first free slot around that position; the
+// first label keeps its place, and the route bounds follow the moved label.
+function flowSeparateLabels(edges, routes, nodes) {
+  const placed = [];
+  const nodeBoxes = nodes.map((node) => ({ x: node.x + node.w / 2, y: node.y + node.h / 2, w: node.w, h: node.h }));
+  for (const edge of edges) {
+    const route = routes.get(edge.id);
+    if (!route || !route.label || !edge.label) continue;
+    const base = route.label;
+    let chosen = null;
+    for (const [dx, dy] of FLOW_LABEL_OFFSETS) {
+      const candidate = { x: base.x + dx, y: base.y + dy };
+      const box = flowLabelBox(candidate, edge.label);
+      if (placed.some((other) => flowBoxesOverlap(other, box))) continue;
+      if (nodeBoxes.some((nodeBox) => flowBoxesOverlap(nodeBox, box))) continue;
+      chosen = candidate;
+      placed.push(box);
+      break;
+    }
+    if (!chosen) {
+      placed.push(flowLabelBox(base, edge.label));
+      continue;
+    }
+    route.label = chosen;
+    route.bbox = flowRouteBounds(route.points, chosen, 10);
+  }
 }
 
 function flowRouteToSvg(route, offsetX, offsetY) {

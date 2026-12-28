@@ -26,6 +26,7 @@ const React = {
   useMemo: (fn) => fn(),
   useRef: (init) => ({ current: init }),
   useCallback: (fn) => fn,
+  memo: (component) => component,
   useSyncExternalStore: (subscribe, snapshot) => snapshot(),
   useDeferredValue: (value) => value,
   Children: { toArray: () => [] },

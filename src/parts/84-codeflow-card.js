@@ -21,8 +21,18 @@ function FlowCard(props) {
       setNote(exactMark ? exactMark.note || '' : '');
     }
   }, [exactMark && exactMark.id]);
-  const nodeLang = flowLangOf(nodePath);
+  // Highlight with the language the flow view actually parsed: the active file's detection
+  // result, otherwise a detection over the node's own code, with the extension as last resort.
+  const nodeLang =
+    (sameFile(nodePath, currentPath) && props.lang) ||
+    flowDetectLang(String(node.code || '').split('\n'), nodePath, flowReadLangOverride(nodePath)).lang ||
+    flowLangOf(nodePath);
   const codeStart = node.startLine || node.line || 1;
+  // A statement's preceding comments are part of its reading context: show them above the code
+  // and shift the numbering so the statement keeps its real line number.
+  const noteLines = node.note ? String(node.note).split('\n') : [];
+  const previewCode = noteLines.length ? noteLines.join('\n') + '\n' + (node.code || '') : node.code || '';
+  const previewStart = Math.max(1, codeStart - noteLines.length);
   const codeHeight = Math.max(120, Math.min(420, props.maxCodeHeight || 360));
   const saveAnnotation = () => {
     try {
@@ -172,7 +182,7 @@ function FlowCard(props) {
     h(
       'div',
       { className: 'dshcv-flowcodewrap', style: { maxHeight: codeHeight + 'px' } },
-      h(FlowCodePreview, { code: node.code || '', lang: nodeLang, startLine: codeStart }),
+      h(FlowCodePreview, { code: previewCode, lang: nodeLang, startLine: previewStart }),
     ),
     editor,
   );

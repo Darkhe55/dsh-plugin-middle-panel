@@ -51,6 +51,7 @@ const React = {
   useMemo: (fn) => fn(),
   useRef: (init) => ({ current: init }),
   useCallback: (fn) => fn,
+  memo: (component) => component,
   useLayoutEffect: noop,
   // Register for real: a switch that forgets to notify() leaves this counter untouched.
   useSyncExternalStore: (subscribe, getSnapshot) => {

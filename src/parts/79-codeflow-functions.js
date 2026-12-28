@@ -28,7 +28,7 @@ function flowTopLevelResult(lines, masked, labels, path, lang) {
   return { nodes: [top], edges: [], classes: [] };
 }
 
-function flowLinkFunctionNodes(nodes, lang) {
+function flowLinkFunctionNodes(nodes, lang, labels) {
   const byName = new Map();
   for (const node of nodes) {
     if (!flowIsRealFunctionNode(node)) continue;
@@ -42,7 +42,16 @@ function flowLinkFunctionNodes(nodes, lang) {
     const key = from.id + '>' + to.id;
     if (seen.has(key)) return;
     seen.add(key);
-    edges.push({ id: 'call:' + from.id + '>' + to.id, from: from.id, to: to.id, kind: 'call' });
+    // A call from a function to itself is recursion, and says so on the edge.
+    const recursive = from.id === to.id;
+    edges.push({
+      id: 'call:' + key,
+      from: from.id,
+      to: to.id,
+      kind: 'call',
+      recursive,
+      label: recursive ? (labels && labels.recursiveLabel) || 'recursive' : '',
+    });
   };
   for (const node of nodes) {
     if (!flowIsRealFunctionNode(node)) continue;
@@ -147,7 +156,7 @@ function flowAnalyzeFunctions(lines, lang, labels, path) {
     };
     nodes.push(node);
   }
-  return flowFinalizeFunctionAnalysis(allLines, masked, lang, labels, path, nodes, flowLinkFunctionNodes(nodes, lang), containers);
+  return flowFinalizeFunctionAnalysis(allLines, masked, lang, labels, path, nodes, flowLinkFunctionNodes(nodes, lang, labels), containers);
 }
 
 function flowAnalyzeFunctionsPython(lines, masked, labels, path) {
@@ -220,7 +229,7 @@ function flowAnalyzeFunctionsPython(lines, masked, labels, path) {
     endLine: Math.max(cls.headerLine, cls.lastLine || cls.headerLine),
     baseDepth: cls.indent,
   }));
-  return flowFinalizeFunctionAnalysis(lines, masked, 'py', labels, path, nodes, flowLinkFunctionNodes(nodes, 'py'), classContainers);
+  return flowFinalizeFunctionAnalysis(lines, masked, 'py', labels, path, nodes, flowLinkFunctionNodes(nodes, 'py', labels), classContainers);
 }
 
 function flowAnalyzeFunctionsEnd(lines, masked, lang, labels, path) {
@@ -264,5 +273,5 @@ function flowAnalyzeFunctionsEnd(lines, masked, lang, labels, path) {
       synthetic: false,
     });
   }
-  return flowFinalizeFunctionAnalysis(lines, masked, lang, labels, path, nodes, flowLinkFunctionNodes(nodes, lang), []);
+  return flowFinalizeFunctionAnalysis(lines, masked, lang, labels, path, nodes, flowLinkFunctionNodes(nodes, lang, labels), []);
 }

@@ -3,7 +3,6 @@
 
 function CodeFlowDoc(props) {
   const { doc, sessionId } = props;
-  const lang = props.lang || flowLangOf(doc.path);
   const flowLocaleKey = t('流程图');
   useVersion();
   useHoverVersion();
@@ -12,7 +11,10 @@ function CodeFlowDoc(props) {
   const [granularity, setGranularity] = React.useState(() => flowReadPreference('granularity', 'function'));
   const [style, setStyle] = React.useState(() => flowReadPreference('style', 'paper'));
   const [styleOpen, setStyleOpen] = React.useState(false);
+  const [legendOpen, setLegendOpen] = React.useState(() => flowReadPreference('legend', '0') === '1');
+  const [showNotes, setShowNotes] = React.useState(() => flowReadPreference('notes', '0') === '1');
   const [pinnedId, setPinnedId] = React.useState(null);
+  const [langOverride, setLangOverride] = React.useState(() => flowReadLangOverride(doc.path));
   const [collapsedClasses, setCollapsedClasses] = React.useState(() => {
     try {
       const raw = JSON.parse(localStorage.getItem('dsh.canvas.flow.collapsed.' + doc.path) || '{}');
@@ -24,7 +26,19 @@ function CodeFlowDoc(props) {
   const pinnedRef = React.useRef(pinnedId);
   pinnedRef.current = pinnedId;
   const stageRef = React.useRef(null);
-  const dragRef = React.useRef(null);
+  const worldRef = React.useRef(null);
+  const worldBackRef = React.useRef(null);
+  const gridRef = React.useRef(null);
+  const edgeGroupRef = React.useRef(null);
+  const zoomLabelRef = React.useRef(null);
+  const densityRef = React.useRef(null);
+  const domRefs = React.useMemo(
+    () => ({ world: worldRef, worldBack: worldBackRef, grid: gridRef, edgeGroup: edgeGroupRef, zoomLabel: zoomLabelRef }),
+    [],
+  );
+  const windowRef = React.useRef(null);
+  const lodRef = React.useRef('full');
+  const commitRef = React.useRef(null);
   const fitKeyRef = React.useRef(null);
   const styleButtonRef = React.useRef(null);
   const markerRef = React.useRef('');
@@ -38,6 +52,13 @@ function CodeFlowDoc(props) {
       trueLabel: t('是'),
       falseLabel: t('否'),
       loopLabel: t('循环'),
+      errorLabel: t('异常'),
+      breakLabel: t('跳出'),
+      continueLabel: t('继续'),
+      loopElseLabel: t('循环正常结束'),
+      fallthroughLabel: t('贯穿'),
+      earlyLabel: t('错误返回'),
+      recursiveLabel: t('递归'),
       functionsCount: t('{count} 个函数'),
       linesRange: t('第 {from}-{to} 行'),
     }),
@@ -51,6 +72,12 @@ function CodeFlowDoc(props) {
 
   const { textState, progress } = useFlowSource(sessionId, doc.path, reloadKey);
   const moduleState = useFlowModuleFiles({ sessionId, docPath: doc.path, reloadKey, granularity, textState });
+  // Content first, extension as fallback; a manual override wins over both.
+  const detected = React.useMemo(
+    () => flowDetectLang(textState.lines, doc.path, langOverride),
+    [textState.lines, textState.revision, doc.path, langOverride],
+  );
+  const lang = detected.lang || props.lang || 'js';
   const collapsedKey = JSON.stringify(collapsedClasses);
   const model = useFlowModel({
     granularity,
@@ -64,11 +91,16 @@ function CodeFlowDoc(props) {
     collapsedKey,
   });
   const stage = useFlowStageSize(stageRef);
-  const { view, viewRef, applyView, zoomAt } = useFlowViewport(stageRef);
+  const { view, viewRef, applyView, zoomAt } = useFlowViewport(stageRef, domRefs, commitRef);
   const { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen } =
     useFlowHover(pinnedRef);
   useFlowWheel(stageRef, viewRef, applyView);
   const layout = model.layout;
+  const hoverIdRef = React.useRef('');
+  hoverIdRef.current = hover.id;
+  // The detail tier follows the zoom; the display budget may drop it one step further below.
+  const zoomLod = flowLodTier(view.zoom, lodRef.current);
+  lodRef.current = zoomLod;
 
   React.useEffect(() => {
     let next = {};
@@ -79,7 +111,13 @@ function CodeFlowDoc(props) {
       next = {};
     }
     setCollapsedClasses((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
+    setLangOverride(flowReadLangOverride(doc.path));
   }, [doc.path]);
+
+  // Keep the DOM in step with the viewport after anything remounts (new layout, resized stage).
+  React.useLayoutEffect(() => {
+    flowApplyViewDom(domRefs, viewRef.current);
+  }, [domRefs, model.layout, stage.w, stage.h, view]);
 
   const pinNode = (nodeId) => {
     clearEnterTimer();
@@ -111,6 +149,35 @@ function CodeFlowDoc(props) {
       return next;
     });
   };
+  const clearPin = () => {
+    if (!pinnedRef.current) return;
+    pinnedRef.current = null;
+    setPinnedId(null);
+  };
+  // Node callbacks keep one identity for the whole document, so memoized nodes only re-render
+  // when their own state changes.
+  const apiRef = React.useRef(null);
+  apiRef.current = { pinNode, toggleClass, maybeOpenHover, leaveHoverNode };
+  const handlers = React.useMemo(
+    () => ({
+      onEnter: (nodeId) => apiRef.current.maybeOpenHover(nodeId),
+      onLeave: (nodeId) => apiRef.current.leaveHoverNode(nodeId),
+      onPin: (nodeId) => apiRef.current.pinNode(nodeId),
+      onToggleClass: (classId) => apiRef.current.toggleClass(classId),
+    }),
+    [],
+  );
+  const drag = useFlowStageDrag({
+    viewRef,
+    applyView,
+    onPress: () => {
+      clearEnterTimer();
+      clearCloseTimer();
+    },
+    onDragStart: hideHoverNow,
+    onTapNode: pinNode,
+    onTapBlank: clearPin,
+  });
 
   React.useEffect(() => {
     if (!layout || !layout.nodes.length || !stage.w || !stage.h) return;
@@ -136,135 +203,125 @@ function CodeFlowDoc(props) {
   }, [styleOpen]);
 
   const hoverMark = store.hoverId ? store.marks.find((mark) => mark.id === store.hoverId) : null;
-  const followRef = React.useRef('');
-  React.useEffect(() => {
-    const mark = hoverMark;
-    if (!mark || !layout) {
-      followRef.current = '';
-      return;
-    }
-    if (!followHoverOn() || followRef.current === mark.id) return;
-    const target = layout.nodes.find((node) => flowMarkHitsNode(node, mark, doc.path));
-    if (!target || !stageRef.current) return;
-    followRef.current = mark.id;
-    const rect = stageRef.current.getBoundingClientRect();
-    const current = viewRef.current;
-    const cx = current.x + (target.x + target.w / 2) * current.zoom;
-    const cy = current.y + (target.y + target.h / 2) * current.zoom;
-    if (cx < 70 || cx > rect.width - 70 || cy < 70 || cy > rect.height - 70) {
-      applyView(
-        {
-          zoom: current.zoom,
-          x: rect.width / 2 - (target.x + target.w / 2) * current.zoom,
-          y: rect.height / 2 - (target.y + target.h / 2) * current.zoom,
-        },
-        true,
-      );
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hoverMark && hoverMark.id, model.layout]);
+  useFlowFollowMark({ mark: hoverMark, layout, path: doc.path, stageRef, viewRef, applyView });
 
-  const visible = flowVisibleGraph(layout, stage, view);
+  // The rendered window is the viewport plus the overscan band. It only changes once the
+  // viewport leaves it, so panning inside the band renders nothing new.
+  let windowRect = windowRef.current;
+  if (!windowRect || !flowRectContains(windowRect, flowViewportRect(view, stage))) windowRect = flowWorldRect(view, stage);
+  windowRef.current = windowRect;
+  const spatialIndex = React.useMemo(() => (layout ? flowSpatialIndex(layout) : null), [layout]);
+  const nodeMap = React.useMemo(() => (layout ? flowNodeMap(layout) : new Map()), [layout]);
+  const visible = React.useMemo(() => flowVisibleInRect(layout, windowRect, spatialIndex), [layout, windowRect, spatialIndex]);
+  const culled = Boolean(layout) && layout.nodes.length > FLOW_BUDGET.maxVisibleNodes;
+  const budget = flowBudgetCheck({
+    visibleNodes: visible.totalNodes,
+    visibleEdges: visible.totalEdges,
+    layoutMs: model.layoutMs || 0,
+  });
+  const budgetKey = budget.level + ':' + budget.reasons.join(',');
+  const lod = flowLodForBudget(zoomLod, budget);
+  const densityOn = lod === 'density';
+  const densityGrid = React.useMemo(() => (densityOn ? flowDensityGrid(layout) : null), [layout, densityOn]);
+  useFlowDensity(densityRef, densityGrid, densityOn);
+  // Panning writes the DOM only. React hears about a new view when the render window, the detail
+  // tier or an open card depends on it.
+  commitRef.current = (next) => {
+    if (pinnedRef.current || hoverIdRef.current) return true;
+    if (flowLodTier(next.zoom, lodRef.current) !== lodRef.current) return true;
+    if (!windowRef.current) return true;
+    return !flowRectContains(windowRef.current, flowViewportRect(next, stage));
+  };
+  React.useEffect(() => {
+    flowRecordDiag({
+      nodes: layout ? layout.nodes.length : 0,
+      edges: layout ? layout.edges.length : 0,
+      visibleNodes: visible.nodes.length,
+      visibleEdges: visible.edges.length,
+      layoutMs: model.layoutMs || 0,
+      level: budget.level,
+      reasons: budget.reasons,
+      lod,
+      effort: layout ? layout.effort : 'full',
+      indexed: Boolean(spatialIndex),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layout, visible, model.layoutMs, budgetKey, lod]);
+
   const hoverNode = hover.id && layout ? layout.nodes.find((node) => node.id === hover.id) : null;
   const pinnedNode = pinnedId && layout ? layout.nodes.find((node) => node.id === pinnedId) : null;
   const cardNode = pinnedNode || hoverNode;
   const cardPinned = Boolean(pinnedNode);
   const cardLeaving = !cardPinned && Boolean(hover.closing);
   const placement = flowCardPlacement(cardNode, stage, view);
-  const cardElement =
-    cardNode && placement
-      ? h(
-          FlowCard,
-          Object.assign(
-            {
-              key: cardNode.id + (cardPinned ? ':pin' : ':hover'),
-              node: cardNode,
-              pinned: cardPinned,
-              leaving: cardLeaving,
-              currentPath: doc.path,
-              sourceLines: textState.lines,
-              granularity: model.granularity,
-              onClose: () => {
-                pinnedRef.current = null;
-                setPinnedId(null);
-              },
-              onHoverEnter: () => holdHoverOpen(cardNode.id),
-              onHoverLeave: () => leaveHoverNode(cardNode.id),
-              onPinFromCard: () => pinNode(cardNode.id),
-            },
-            placement,
-          ),
-        )
-      : null;
+  const cardElement = h(FlowDocCard, {
+    key: 'card',
+    node: cardNode,
+    placement,
+    pinned: cardPinned,
+    leaving: cardLeaving,
+    currentPath: doc.path,
+    sourceLines: textState.lines,
+    lang,
+    granularity: model.granularity,
+    onClose: () => {
+      pinnedRef.current = null;
+      setPinnedId(null);
+    },
+    onHoverEnter: () => holdHoverOpen(cardNode.id),
+    onHoverLeave: () => leaveHoverNode(cardNode.id),
+    onPinFromCard: () => pinNode(cardNode.id),
+  });
 
-  const stageChildren = [
-    h('div', {
-      key: 'grid',
-      className: 'dshcv-flowgrid',
-      style: {
-        backgroundSize: Math.max(8, 26 * view.zoom) + 'px ' + Math.max(8, 26 * view.zoom) + 'px',
-        backgroundPosition: view.x + 'px ' + view.y + 'px',
-      },
-    }),
-  ];
-  for (const group of (layout && layout.groups) || []) {
-    stageChildren.push(
-      h(
-        'div',
-        {
-          key: 'group:' + group.id,
-          className: 'dshcv-flowgroup',
-          style: {
-            left: view.x + group.x * view.zoom + 'px',
-            top: view.y + group.y * view.zoom + 'px',
-            width: group.w + 'px',
-            height: group.h + 'px',
-            transform: 'scale(' + view.zoom + ')',
-            transformOrigin: '0 0',
-          },
+  // Groups and class frames stay behind the edge layer; nodes stay in front of it.
+  const { backChildren, worldChildren } = flowWorldChildren(layout, visible, {
+    currentPath: doc.path,
+    marks: store.marks,
+    hoverMark,
+    pinnedId,
+    hoverId: hover.id,
+    showNotes,
+    handlers,
+    lod,
+  });
+
+  // The density bitmap is drawn once per layout in world coordinates, so the viewport transform
+  // moves it like everything else in the world layer.
+  const densityCanvas = densityGrid
+    ? h('canvas', {
+        key: 'density',
+        className: 'dshcv-flowdensity',
+        ref: densityRef,
+        'aria-hidden': 'true',
+        style: {
+          left: densityGrid.x + 'px',
+          top: densityGrid.y + 'px',
+          width: densityGrid.cols * densityGrid.cell + 'px',
+          height: densityGrid.rows * densityGrid.cell + 'px',
         },
-        h(
-          'div',
-          { className: 'dshcv-flowgrouptitle', title: group.title },
-          h('span', { className: 'dshcv-flowgroupdot' }),
-          h('span', null, group.title),
-        ),
-      ),
-    );
-  }
+      })
+    : null;
+  const stageChildren = [
+    h('div', { key: 'grid', className: 'dshcv-flowgrid', ref: gridRef }),
+    h('div', { key: 'world-back', className: 'dshcv-flowworld is-back', ref: worldBackRef }, densityCanvas, backChildren),
+  ];
   if (layout) {
     stageChildren.push(
       h(FlowEdgeLayer, {
         key: 'edges',
         visibleEdges: visible.edges,
         stage,
-        view,
         focusId: cardPinned ? pinnedId : hover.id,
         markerId: markerRef.current,
+        groupRef: edgeGroupRef,
+        lod,
+        nodeMap,
       }),
     );
   }
-  for (const node of visible.nodes) {
-    if (node.kind === 'class' && node.classInfo) {
-      stageChildren.push(h(FlowClassFrame, { key: node.id, node, view, onToggle: toggleClass }));
-      continue;
-    }
-    stageChildren.push(
-      h(FlowNodeView, {
-        key: node.id,
-        node,
-        view,
-        currentPath: doc.path,
-        marks: store.marks,
-        markHot: Boolean(hoverMark && flowMarkHitsNode(node, hoverMark, doc.path)),
-        pinned: pinnedId === node.id,
-        hovered: hover.id === node.id,
-        onEnter: maybeOpenHover,
-        onLeave: leaveHoverNode,
-        onPin: pinNode,
-      }),
-    );
-  }
+  stageChildren.push(h('div', { key: 'world', className: 'dshcv-flowworld', ref: worldRef }, worldChildren));
+  stageChildren.push(h(FlowLegend, { key: 'legend', open: legendOpen }));
+  if (densityOn) stageChildren.push(h('div', { key: 'lodhint', className: 'dshcv-flowlodhint' }, t('放大查看细节')));
   if (cardElement) stageChildren.push(cardElement);
 
   const overlay = h(FlowOverlay, {
@@ -286,6 +343,19 @@ function CodeFlowDoc(props) {
     styleLabels,
     granularity,
     styleButtonRef,
+    zoomLabelRef,
+    legendOpen,
+    showNotes,
+    onToggleLegend: () => {
+      const next = !legendOpen;
+      setLegendOpen(next);
+      flowWritePreference('legend', next ? '1' : '0');
+    },
+    onToggleNotes: () => {
+      const next = !showNotes;
+      setShowNotes(next);
+      flowWritePreference('notes', next ? '1' : '0');
+    },
     onBackToSource: props.onBackToSource,
     onGranularity: (value) => {
       setGranularity(value);
@@ -305,82 +375,17 @@ function CodeFlowDoc(props) {
 
   return h(
     'div',
-    { className: 'dshcv-flow', 'data-style': style, 'data-granularity': granularity },
+    { className: 'dshcv-flow', 'data-style': style, 'data-granularity': granularity, 'data-lod': lod },
     toolbar,
     h(
       'div',
-      {
-        ref: stageRef,
-        className: 'dshcv-flowstage' + (dragRef.current && dragRef.current.moved ? ' is-dragging' : ''),
-        onPointerDown: (event) => {
-          if (event.button !== undefined && event.button !== 0) return;
-          const target = event.target;
-          if (target && typeof target.closest === 'function' && target.closest('.dshcv-flowcard, .dshcv-flowstate, button, textarea, input, select, a')) return;
-          const nodeElement = target && typeof target.closest === 'function' ? target.closest('[data-flow-node]') : null;
-          dragRef.current = {
-            pointerId: event.pointerId,
-            startX: event.clientX,
-            startY: event.clientY,
-            x: viewRef.current.x,
-            y: viewRef.current.y,
-            moved: false,
-            nodeId: nodeElement ? nodeElement.getAttribute('data-flow-node') : '',
-          };
-          try {
-            if (event.currentTarget.setPointerCapture) event.currentTarget.setPointerCapture(event.pointerId);
-          } catch {
-            /* ignore */
-          }
-          event.preventDefault();
-          clearEnterTimer();
-          clearCloseTimer();
+      Object.assign(
+        {
+          ref: stageRef,
+          className: 'dshcv-flowstage' + (drag.dragRef.current && drag.dragRef.current.moved ? ' is-dragging' : ''),
         },
-        onPointerMove: (event) => {
-          const drag = dragRef.current;
-          if (!drag || drag.pointerId !== event.pointerId) return;
-          const dx = event.clientX - drag.startX;
-          const dy = event.clientY - drag.startY;
-          if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 4) {
-            drag.moved = true;
-            hideHoverNow();
-            if (typeof document !== 'undefined' && document.body) document.body.style.userSelect = 'none';
-          }
-          if (!drag.moved) return;
-          applyView({ zoom: viewRef.current.zoom, x: drag.x + dx, y: drag.y + dy }, false);
-        },
-        onPointerUp: (event) => {
-          const drag = dragRef.current;
-          if (!drag || drag.pointerId !== event.pointerId) return;
-          dragRef.current = null;
-          if (typeof document !== 'undefined' && document.body) document.body.style.userSelect = '';
-          try {
-            if (event.currentTarget.releasePointerCapture) event.currentTarget.releasePointerCapture(event.pointerId);
-          } catch {
-            /* ignore */
-          }
-          if (drag.moved) return;
-          if (drag.nodeId) {
-            pinNode(drag.nodeId);
-            return;
-          }
-          if (pinnedRef.current) {
-            pinnedRef.current = null;
-            setPinnedId(null);
-          }
-        },
-        onPointerCancel: (event) => {
-          const drag = dragRef.current;
-          if (drag && drag.pointerId === event.pointerId) {
-            dragRef.current = null;
-            if (typeof document !== 'undefined' && document.body) document.body.style.userSelect = '';
-            try {
-              if (event.currentTarget.releasePointerCapture) event.currentTarget.releasePointerCapture(event.pointerId);
-            } catch {
-              /* ignore */
-            }
-          }
-        },
-      },
+        drag.handlers,
+      ),
       stageChildren,
       overlay,
     ),
@@ -388,7 +393,23 @@ function CodeFlowDoc(props) {
       'div',
       { className: 'dshcv-flowfoot' },
       h('span', null, t('拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注')),
-      progress.lines && textState.status === 'loading' ? h('span', null, t('已读取 {lines} 行', { lines: progress.lines })) : null,
+      h(
+        'span',
+        { className: 'dshcv-flowfootright' },
+        culled
+          ? h('span', { className: 'dshcv-flowfootwarn' }, t('内容较多，仅渲染视口附近的 {nodes} 个节点与 {edges} 条连线', { nodes: visible.nodes.length, edges: visible.edges.length }))
+          : null,
+        progress.lines && textState.status === 'loading' ? h('span', null, t('已读取 {lines} 行', { lines: progress.lines })) : null,
+        h(FlowLangPicker, {
+          path: doc.path,
+          detected,
+          override: langOverride,
+          onPick: (value) => {
+            flowWriteLangOverride(doc.path, value);
+            setLangOverride(value);
+          },
+        }),
+      ),
     ),
   );
 }

@@ -301,19 +301,32 @@ function flowContainerAt(containers, lineNumber, depthBefore) {
   return found;
 }
 
+// Braces inside the parameter list are not the body: a default value (`a = {}`), a destructured
+// parameter (`{ a, b }`) or a type annotation opens and closes at the header depth. The search
+// therefore starts after the closing parenthesis of the parameter list.
 function flowFindFunctionBodyOpen(maskedLines, scan, lineIndex, baseDepth, headerPos) {
-  const events = scan.eventsByLine[lineIndex] || [];
-  for (const event of events) {
-    if (event.ch === '{' && event.pos >= headerPos && event.depthBefore === baseDepth) return event;
+  let fromLine = lineIndex;
+  let fromPos = headerPos;
+  const paren = flowFindNextNonSpace(maskedLines, lineIndex, headerPos);
+  if (paren && (maskedLines[paren.lineIndex] || '')[paren.pos] === '(') {
+    const close = flowFindMatchingParen(maskedLines, paren.lineIndex, paren.pos);
+    if (close) {
+      fromLine = close.lineIndex;
+      fromPos = close.pos + 1;
+    }
   }
-  for (let ahead = lineIndex + 1; ahead < Math.min(maskedLines.length, lineIndex + 12); ahead += 1) {
+  const events = scan.eventsByLine[fromLine] || [];
+  for (const event of events) {
+    if (event.ch === '{' && event.pos >= fromPos && event.depthBefore === baseDepth) return event;
+  }
+  for (let ahead = fromLine + 1; ahead < Math.min(maskedLines.length, fromLine + 12); ahead += 1) {
     const line = maskedLines[ahead];
     if (!line.trim()) continue;
     if (/;/.test(line) && scan.before[ahead] === baseDepth && !/\{/.test(line)) return null;
     for (const event of scan.eventsByLine[ahead] || []) {
       if (event.ch === '{' && event.depthBefore === baseDepth) return event;
     }
-    if (scan.before[ahead] === baseDepth && /\S/.test(line) && !/^[\s,)]*$/.test(line) && !/\{/.test(line) && ahead > lineIndex + 3) {
+    if (scan.before[ahead] === baseDepth && /\S/.test(line) && !/^[\s,)]*$/.test(line) && !/\{/.test(line) && ahead > fromLine + 3) {
       return null;
     }
   }

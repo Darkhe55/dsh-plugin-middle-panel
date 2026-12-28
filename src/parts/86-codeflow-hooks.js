@@ -133,63 +133,76 @@ function useFlowModuleFiles(options) {
 
 function useFlowModel(options) {
   const { granularity, textState, moduleState, docPath, lang, labels, flowLocaleKey, collapsedClasses, collapsedKey } = options;
-  const [model, setModel] = React.useState({ status: 'loading', layout: null, granularity: 'function', error: '' });
+  const [model, setModel] = React.useState({ status: 'loading', layout: null, granularity: 'function', error: '', layoutMs: 0, via: '' });
+  const keptRef = React.useRef(null);
 
   React.useEffect(() => {
-    if (granularity === 'module') return undefined;
-    if (textState.status !== 'ready') {
-      setModel({ status: 'loading', layout: null, granularity, error: '' });
+    const isModule = granularity === 'module';
+    const source = isModule ? moduleState : textState;
+    if (source.status !== 'ready') {
+      setModel({ status: 'loading', layout: null, granularity, error: '', layoutMs: 0, via: '' });
       return undefined;
     }
     let cancelled = false;
-    setModel({ status: 'analyzing', layout: null, granularity, error: '' });
-    const timer = setTimeout(() => {
-      try {
-        const analysis =
-          granularity === 'line'
-            ? flowLineFlow(textState.lines, lang, labels, docPath)
-            : flowAnalyzeFunctions(textState.lines, lang, labels, docPath);
-        const fitKey = [docPath, granularity, String(textState.revision), lang, flowLocaleKey].join('|');
-        const layout = flowBuildLayout(analysis, labels, granularity === 'line' ? 'TB' : 'LR', {
+    let mainTimer = 0;
+    setModel({ status: 'analyzing', layout: null, granularity, error: '', layoutMs: 0, via: '' });
+    const task = isModule
+      ? {
+          kind: 'module',
+          files: moduleState.files,
+          docPath: normalizePath(docPath),
+          labels,
+          fitKey: [docPath, 'module', String(moduleState.revision), flowLocaleKey].join('|'),
+          langOverrides: flowLangOverrideMap(moduleState.files),
+        }
+      : {
+          kind: granularity === 'line' ? 'line' : 'function',
+          lines: textState.lines,
+          lang,
+          labels,
+          docPath,
           collapsed: collapsedClasses,
-          fitKey,
-        });
-        if (!cancelled) setModel({ status: 'ready', layout, granularity, error: '' });
-      } catch (error) {
-        if (!cancelled) setModel({ status: 'error', layout: null, granularity, error: errText(error) });
+          fitKey: [docPath, granularity, String(textState.revision), lang, flowLocaleKey].join('|'),
+        };
+    const finish = (layout, layoutMs, via) => {
+      if (cancelled) return;
+      keptRef.current = { layout, docPath, granularity };
+      setModel({ status: 'ready', layout, granularity, error: '', layoutMs, via });
+    };
+    const onMainThread = () => {
+      mainTimer = setTimeout(() => {
+        const started = Date.now();
+        try {
+          finish(flowComputeLayout(task), Date.now() - started, 'main');
+        } catch (error) {
+          if (!cancelled) setModel({ status: 'error', layout: null, granularity, error: errText(error), layoutMs: Date.now() - started, via: 'main' });
+        }
+      }, 0);
+    };
+    const request = flowWorkerRun(task, { timeoutMs: FLOW_BUDGET.workerMs });
+    request.promise.then((result) => {
+      if (cancelled) return;
+      if (result.ok) {
+        finish(result.layout, result.ms, result.via);
+        return;
       }
-    }, 0);
+      if (result.reason === 'cancelled') return;
+      const kept = keptRef.current;
+      // A task that ran too long keeps the previous layout of the same document instead of
+      // freezing the view; anything else falls back to the main thread.
+      if (result.reason === 'timeout' && kept && kept.docPath === docPath && kept.granularity === granularity) {
+        finish(kept.layout, 0, 'kept');
+        return;
+      }
+      onMainThread();
+    });
     return () => {
       cancelled = true;
-      clearTimeout(timer);
+      request.cancel();
+      if (mainTimer) clearTimeout(mainTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [granularity, textState.status, textState.revision, docPath, lang, flowLocaleKey, collapsedKey]);
-
-  React.useEffect(() => {
-    if (granularity !== 'module') return undefined;
-    if (moduleState.status !== 'ready') {
-      setModel({ status: 'loading', layout: null, granularity, error: '' });
-      return undefined;
-    }
-    let cancelled = false;
-    setModel({ status: 'analyzing', layout: null, granularity, error: '' });
-    const timer = setTimeout(() => {
-      try {
-        const analysis = flowAnalyzeModule(moduleState.files, normalizePath(docPath), labels);
-        const fitKey = [docPath, 'module', String(moduleState.revision), flowLocaleKey].join('|');
-        const layout = flowBuildLayout(analysis, labels, 'LR', { fitKey });
-        if (!cancelled) setModel({ status: 'ready', layout, granularity, error: '' });
-      } catch (error) {
-        if (!cancelled) setModel({ status: 'error', layout: null, granularity, error: errText(error) });
-      }
-    }, 0);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [granularity, moduleState.status, moduleState.revision, docPath, flowLocaleKey]);
+  }, [granularity, textState.status, textState.revision, moduleState.status, moduleState.revision, docPath, lang, flowLocaleKey, collapsedKey]);
 
   return model;
 }
@@ -294,7 +307,7 @@ function useFlowHover(pinnedRef) {
   return { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen };
 }
 
-function useFlowViewport(stageRef) {
+function useFlowViewport(stageRef, domRefs, commitRef) {
   const [view, setView] = React.useState({ zoom: 1, x: 0, y: 0 });
   const viewRef = React.useRef(view);
   viewRef.current = view;
@@ -303,6 +316,19 @@ function useFlowViewport(stageRef) {
 
   const applyView = React.useCallback((next, immediate) => {
     viewRef.current = next;
+    // The DOM follows immediately. React state only catches up when the tree depends on the view
+    // (render window, detail tier, an open card) or the caller asks for it, so a plain pan inside
+    // the pre-rendered band renders nothing at all.
+    flowApplyViewDom(domRefs, next);
+    const commit = immediate || !commitRef || typeof commitRef.current !== 'function' || commitRef.current(next);
+    if (!commit) {
+      if (frameRef.current) {
+        cancelAnimationFrame(frameRef.current);
+        frameRef.current = 0;
+      }
+      pendingViewRef.current = null;
+      return;
+    }
     if (immediate) {
       if (frameRef.current) {
         cancelAnimationFrame(frameRef.current);
@@ -319,7 +345,7 @@ function useFlowViewport(stageRef) {
         if (pendingViewRef.current) setView(pendingViewRef.current);
       });
     }
-  }, []);
+  }, [domRefs, commitRef]);
 
   const zoomAt = (nextZoom, clientX, clientY) => {
     const element = stageRef.current;

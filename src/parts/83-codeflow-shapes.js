@@ -44,8 +44,38 @@ function flowShapeElement(node, keyPrefix) {
     );
   } else if (flowIsTerminalKind(node.kind)) {
     components.push(flowShapeRect(key('shape'), w, height, Math.min(height / 2, 24)));
+  } else if (node.kind === 'jump') {
+    // A jump statement is a small tag: pointed on the left, flat on the right.
+    const notch = Math.min(14, Math.max(6, w * 0.1));
+    components.push(
+      h('polygon', {
+        key: key('shape'),
+        className: 'dshcv-flowshape',
+        points: notch + ',0 ' + w + ',0 ' + w + ',' + height + ' ' + notch + ',' + height + ' 0,' + height / 2,
+      }),
+    );
+  } else if (node.kind === 'guard') {
+    // A guard clause (try / catch / rescue / defer) is a hexagon: a body with a point at both ends.
+    const tip = Math.min(16, Math.max(8, w * 0.08));
+    components.push(
+      h('polygon', {
+        key: key('shape'),
+        className: 'dshcv-flowshape',
+        points: tip + ',0 ' + (w - tip) + ',0 ' + w + ',' + height / 2 + ' ' + (w - tip) + ',' + height + ' ' + tip + ',' + height + ' 0,' + height / 2,
+      }),
+    );
   } else if (node.kind === 'connector') {
-    components.push(flowShapeRect(key('shape'), w, height, 8));
+    // A join with no statement of its own is a small hollow diamond.
+    const half = Math.min(w, height) / 2;
+    const cx = w / 2;
+    const cy = height / 2;
+    components.push(
+      h('polygon', {
+        key: key('shape'),
+        className: 'dshcv-flowshape',
+        points: cx + ',' + (cy - half) + ' ' + (cx + half) + ',' + cy + ' ' + cx + ',' + (cy + half) + ' ' + (cx - half) + ',' + cy,
+      }),
+    );
   } else {
     const radius = node.kind === 'module' ? 10 : node.kind === 'jump' ? 8 : 12;
     components.push(flowShapeRect(key('shape'), w, height, radius));

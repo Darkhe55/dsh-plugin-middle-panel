@@ -168,6 +168,18 @@ function flowMaskLine(rawLine, lex) {
   return out;
 }
 
+// Comment-only view of the source: comments become spaces, string literals stay. A line that is
+// blank in this view carries no code, which separates a real comment from a line that is only a
+// string literal (both are blank in the fully masked view).
+function flowCommentMaskedLines(lines, lang) {
+  const lex = flowLexer(lang);
+  lex.quotes = [];
+  lex.multiline = [];
+  const out = [];
+  for (let i = 0; i < lines.length; i += 1) out.push(flowMaskLine(lines[i], lex));
+  return out;
+}
+
 function flowMaskedLines(lines, lang) {
   const lex = flowLexer(lang);
   const out = [];

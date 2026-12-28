@@ -1,8 +1,40 @@
 // Data access and pure view-model helpers for the code-flow view: preferences, whole-file
-// loading, mark matching, layout composition, viewport fitting and card placement.
+// loading, mark matching, viewport fitting, card placement and the visible set.
 
 const FLOW_MIN_ZOOM = 0.04;
 const FLOW_MAX_ZOOM = 2.4;
+
+// Single source for the display budgets of the flow view. Exceeding a budget degrades what is
+// rendered (fewer nodes in the DOM, coarser detail); it never refuses to open a file.
+const FLOW_BUDGET = {
+  maxVisibleNodes: 600,
+  maxVisibleEdges: 1500,
+  maxDomElements: 4000,
+  overscanPx: 300,
+  maxLineNodes: 1500,
+  maxModuleFiles: 200,
+  layoutMs: 300,
+  workerMs: 2000,
+};
+
+// Compare measured stats with the budgets. Missing stats are not a reason to degrade.
+function flowBudgetCheck(stats) {
+  const measured = stats || {};
+  const reasons = [];
+  if (measured.visibleNodes > FLOW_BUDGET.maxVisibleNodes) reasons.push('nodes');
+  if (measured.visibleEdges > FLOW_BUDGET.maxVisibleEdges) reasons.push('edges');
+  if (measured.domElements > FLOW_BUDGET.maxDomElements) reasons.push('dom');
+  if (measured.layoutMs > FLOW_BUDGET.layoutMs) reasons.push('layout-ms');
+  if (measured.lineNodes > FLOW_BUDGET.maxLineNodes) reasons.push('line-nodes');
+  if (measured.moduleFiles > FLOW_BUDGET.maxModuleFiles) reasons.push('module-files');
+  const truncating = reasons.includes('line-nodes') || reasons.includes('module-files');
+  return {
+    ok: reasons.length === 0,
+    level: reasons.length ? (truncating ? 'truncate' : 'degrade') : 'ok',
+    reasons,
+    limits: FLOW_BUDGET,
+  };
+}
 
 function flowReadPreference(name, fallback) {
   try {
@@ -18,6 +50,30 @@ function flowReadPreference(name, fallback) {
 function flowWritePreference(name, value) {
   try {
     localStorage.setItem('dsh.canvas.flow.' + name, String(value));
+  } catch {
+    /* storage is best effort */
+  }
+}
+
+// Per-file language override: '' means automatic (content first, extension as fallback).
+function flowLangOverrideKey(path) {
+  return 'dsh.canvas.flow.lang.' + flowSlashPath(path);
+}
+
+function flowReadLangOverride(path) {
+  try {
+    const raw = localStorage.getItem(flowLangOverrideKey(path));
+    return raw && FLOW_LANG_FAMILY[raw] ? raw : '';
+  } catch {
+    return '';
+  }
+}
+
+function flowWriteLangOverride(path, value) {
+  try {
+    const key = flowLangOverrideKey(path);
+    if (value && FLOW_LANG_FAMILY[value]) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
   } catch {
     /* storage is best effort */
   }
@@ -103,24 +159,7 @@ function flowNodeExactMark(node, marks, currentPath) {
   });
 }
 
-function flowNodeSubtitle(node, labels) {
-  if (node.kind === 'module') return labels.functionsCount.replace('{count}', String((node.functions || []).length));
-  if (node.kind === 'start' || node.kind === 'end' || node.synthetic) return '';
-  const from = node.headerLine || node.startLine || 1;
-  const to = node.endLine || from;
-  return labels.linesRange.replace('{from}', String(from)).replace('{to}', String(to));
-}
-
-function flowBuildLayout(analysis, labels, direction, options) {
-  const opts = options || {};
-  if (analysis && Array.isArray(analysis.classes) && analysis.classes.length) {
-    return flowBuildClassLayout(analysis, labels, direction, opts);
-  }
-  const nodes = analysis.nodes.map((node) => Object.assign({}, node, { subtitle: flowNodeSubtitle(node, labels) }));
-  const layout = flowLayout(nodes, analysis.edges, { direction, groups: analysis.groups || [] });
-  if (opts.fitKey) layout.fitKey = opts.fitKey;
-  return layout;
-}
+// Layout composition lives in 84-codeflow-compose.js, which the analysis worker can load too.
 
 function flowInitialView(layout, stage, granularity) {
   const padding = 54;
@@ -192,19 +231,119 @@ function flowCardPlacement(node, stage, view) {
   };
 }
 
-function flowVisibleGraph(layout, stage, view) {
-  if (!layout) return { nodes: [], edges: [] };
-  const padding = 90;
-  const world = { x: -view.x / view.zoom, y: -view.y / view.zoom, w: stage.w / view.zoom, h: stage.h / view.zoom };
-  const nodes = layout.nodes.filter((node) => {
-    if (node.x + node.w < world.x - padding || node.x > world.x + world.w + padding) return false;
-    return node.y + node.h >= world.y - padding && node.y <= world.y + world.h + padding;
-  });
-  const edges = layout.edges.filter((edge) => {
-    const box = edge.bbox;
-    if (!box) return false;
-    if (box[2] < world.x - padding || box[0] > world.x + world.w + padding) return false;
-    return box[3] >= world.y - padding && box[1] <= world.y + world.h + padding;
-  });
-  return { nodes, edges };
+// World rectangle the viewport shows, without any margin.
+function flowViewportRect(view, stage) {
+  return { x: -view.x / view.zoom, y: -view.y / view.zoom, w: stage.w / view.zoom, h: stage.h / view.zoom };
+}
+
+// Viewport plus a margin measured in screen pixels, so the pre-rendered band keeps the same
+// thickness at any zoom. Panning inside the band needs no new visible set.
+function flowWorldRect(view, stage, overscanPx) {
+  const margin = Math.max(90, (overscanPx === undefined ? FLOW_BUDGET.overscanPx : overscanPx) / view.zoom);
+  const viewport = flowViewportRect(view, stage);
+  return { x: viewport.x - margin, y: viewport.y - margin, w: viewport.w + margin * 2, h: viewport.h + margin * 2 };
+}
+
+function flowRectContains(outer, inner) {
+  if (!outer || !inner) return false;
+  return inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h;
+}
+
+// Nodes and edges that intersect a world rectangle, capped by the budgets. What is kept is the
+// part closest to the rectangle centre, in the original order, so a dense area stays readable.
+function flowVisibleInRect(layout, world, index) {
+  if (!layout || !world) return { nodes: [], edges: [] };
+  // With a spatial index only the cells the rectangle touches are read; without one every node
+  // and edge is tested. Both paths end in the same rectangle test and the same order.
+  const candidates = index ? flowIndexQuery(index, world) : { nodes: layout.nodes, edges: layout.edges };
+  let nodes = candidates.nodes.filter((node) => flowBoxHitsWorld([node.x, node.y, node.x + node.w, node.y + node.h], world));
+  let edges = candidates.edges.filter((edge) => flowBoxHitsWorld(edge.bbox, world));
+  // What the rectangle really holds, before the caps: the view uses it to decide whether the
+  // detail tier has to drop, since the rendered set alone can never exceed the budget.
+  const totalNodes = nodes.length;
+  const totalEdges = edges.length;
+  if (nodes.length > FLOW_BUDGET.maxVisibleNodes) {
+    const cx = world.x + world.w / 2;
+    const cy = world.y + world.h / 2;
+    const ranked = nodes.map((node, order) => ({
+      node,
+      order,
+      distance: Math.hypot(node.x + node.w / 2 - cx, node.y + node.h / 2 - cy),
+    }));
+    ranked.sort((left, right) => left.distance - right.distance || left.order - right.order);
+    nodes = ranked.slice(0, FLOW_BUDGET.maxVisibleNodes).sort((left, right) => left.order - right.order).map((entry) => entry.node);
+  }
+  if (edges.length > FLOW_BUDGET.maxVisibleEdges) {
+    const ranked = edges.map((edge, order) => ({
+      edge,
+      order,
+      area: (edge.bbox[2] - edge.bbox[0]) * (edge.bbox[3] - edge.bbox[1]),
+    }));
+    ranked.sort((left, right) => left.area - right.area || left.order - right.order);
+    edges = ranked.slice(0, FLOW_BUDGET.maxVisibleEdges).sort((left, right) => left.order - right.order).map((entry) => entry.edge);
+  }
+  return { nodes, edges, totalNodes, totalEdges };
+}
+
+function flowVisibleGraph(layout, stage, view, index) {
+  return flowVisibleInRect(layout, flowWorldRect(view, stage), index);
+}
+
+function flowViewTransform(view) {
+  return 'translate(' + view.x + 'px, ' + view.y + 'px) scale(' + view.zoom + ')';
+}
+
+// Write the viewport straight to the DOM: one transform per world layer, the grid background and
+// the edge layer's group. Panning and zooming therefore repaint without a React render.
+function flowApplyViewDom(refs, view) {
+  if (!refs || !view) return;
+  const world = refs.world && refs.world.current;
+  const back = refs.worldBack && refs.worldBack.current;
+  const grid = refs.grid && refs.grid.current;
+  const edgeGroup = refs.edgeGroup && refs.edgeGroup.current;
+  const transform = flowViewTransform(view);
+  if (world) world.style.transform = transform;
+  if (back) back.style.transform = transform;
+  if (edgeGroup) edgeGroup.setAttribute('transform', 'translate(' + view.x + ' ' + view.y + ') scale(' + view.zoom + ')');
+  if (grid) {
+    const size = Math.max(8, 26 * view.zoom);
+    grid.style.backgroundSize = size + 'px ' + size + 'px';
+    grid.style.backgroundPosition = view.x + 'px ' + view.y + 'px';
+  }
+  // Screen-space text inside the world layer (group titles at the coarse tiers) cancels the zoom.
+  const inverse = String(1 / view.zoom);
+  for (const layer of [world, back]) {
+    if (layer && layer.style && typeof layer.style.setProperty === 'function') layer.style.setProperty('--flow-inv-zoom', inverse);
+  }
+  const zoomLabel = refs.zoomLabel && refs.zoomLabel.current;
+  if (zoomLabel) zoomLabel.textContent = Math.round(view.zoom * 100) + '%';
+}
+
+// Internal diagnostics stay silent unless dsh.canvas.debug is on; __dshCanvasReport() then
+// carries the latest flow numbers so a slow or degraded view can be inspected from the console.
+const flowDiagState = { last: null };
+
+function flowDebugOn() {
+  try {
+    return localStorage.getItem('dsh.canvas.debug') === '1';
+  } catch {
+    return false;
+  }
+}
+
+function flowRecordDiag(stats) {
+  if (!flowDebugOn()) return;
+  flowDiagState.last = stats;
+  if (typeof window === 'undefined') return;
+  try {
+    window.__dshCanvasFlowReport = () => flowDiagState.last;
+    const base = window.__dshCanvasReport;
+    if (typeof base === 'function' && !base.flowPatched) {
+      const wrapped = () => Object.assign({}, base(), { flow: flowDiagState.last });
+      wrapped.flowPatched = true;
+      window.__dshCanvasReport = wrapped;
+    }
+  } catch {
+    /* a frozen window is fine */
+  }
 }

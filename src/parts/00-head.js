@@ -3524,7 +3524,14 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
       const isMarkdown = doc.view === 'markdown';
       // Code files get a token layer; plain text and markdown source stay as they are.
       const codeLang = doc.view === 'text' ? codeLangOf(doc.path) : '';
-      const flowLang = doc.view === 'text' ? flowLangOf(doc.path) : '';
+      const flowLangByExt = doc.view === 'text' ? flowLangOf(doc.path) : '';
+      // An unknown extension is decided by the content once the text is in: a file that reads as
+      // code gets the flowchart entry, anything else does not.
+      const sniffedLang = React.useMemo(() => {
+        if (flowLangByExt || doc.view !== 'text' || state.status !== 'ready' || !state.text) return '';
+        return flowDetectLang(String(state.text).split('\n'), doc.path, flowReadLangOverride(doc.path)).lang;
+      }, [flowLangByExt, doc.view, doc.path, state.status, state.text]);
+      const flowLang = flowLangByExt || sniffedLang;
       const [flowMode, setFlowMode] = React.useState(() => {
         if (!flowLang) return false;
         try {
@@ -3533,6 +3540,16 @@ if (['mp4', 'm4v', 'webm', 'ogv', 'ogg', 'mov', 'avi', 'mkv', 'wmv', 'flv', 'mpg
           return false;
         }
       });
+      // A file whose language is only known after reading still honours the remembered view.
+      React.useEffect(() => {
+        if (!sniffedLang || flowMode) return;
+        try {
+          if (localStorage.getItem('dsh.canvas.codeview.' + pathKey(doc.path)) === 'flow') setFlowMode(true);
+        } catch {
+          /* storage is best effort */
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [sniffedLang]);
       const [rendered, setRendered] = React.useState(isMarkdown);
       const scrollRef = React.useRef(null);
       const editorRef = React.useRef(null);

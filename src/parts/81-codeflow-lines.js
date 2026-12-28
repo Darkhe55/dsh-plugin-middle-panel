@@ -1,66 +1,24 @@
 // ---------------- line-level flow ----------------
 
-function flowLineClassify(trimmedMasked, trimmedRaw, lang) {
-  if (!trimmedMasked) {
-    if (trimmedRaw) return 'comment';
-    return 'process';
-  }
-  let core = trimmedMasked.replace(/^[}{)\]\s]+/, '');
+// Classify one statement line from the language profile. Comment-only lines never reach here: the
+// caller filters them with flowCommentMaskedLines, so a line that is blank in the masked view is
+// a statement made only of string literals.
+function flowLineClassify(trimmedMasked, lang) {
+  if (!trimmedMasked) return 'process';
+  const profile = flowLangProfile(lang);
+  // Scaffolding is checked first: a line that is only closing punctuation has no core left.
+  if (profile.scaffold && profile.scaffold.test(trimmedMasked.replace(/\s/g, ''))) return 'scaffold';
+  const core = trimmedMasked.replace(/^[}{)\]\s]+/, '');
   if (!core) return 'connector';
-  if (/^[{}()[\];,]+$/.test(trimmedMasked.replace(/\s/g, ''))) return 'connector';
-  if (/^(?:if|elif|elseif|foreach|for|while|switch|case|when|unless|until)\b/.test(core)) return 'decision';
-  if (/^(?:else|catch|except|finally)\b/.test(core)) return 'merge';
-  if (/^(?:return|throw|raise|exit)\b/.test(core)) return 'terminal';
-  if (/^(?:break|continue|pass)\b/.test(core)) return 'jump';
-  if (/^(?:import|from|require|include|use|package|using|#include|#import)\b/.test(core)) return 'io';
-  if (/\b(?:print|println|console\.log|echo|printf|cout|scanf|input|prompt|readline)\b/.test(core)) return 'io';
-  if (/^(?:function|def|fn|func|fun|class|interface|struct|impl|trait|enum|record|object)\b/.test(core)) return 'subroutine';
-  if (/^(?:try|do|with)\b/.test(core)) return 'merge';
+  const hit = (pattern) => Boolean(pattern && pattern.test(core));
+  if (hit(profile.branch) || hit(profile.loop)) return 'decision';
+  if (hit(profile.guard)) return 'guard';
+  if (hit(profile.exit)) return 'terminal';
+  if (hit(profile.jumpBreak) || hit(profile.jumpContinue)) return 'jump';
+  if (hit(profile.declare)) return 'declare';
+  if (hit(profile.io)) return 'io';
+  if (hit(profile.subroutine)) return 'subroutine';
   return 'process';
-}
-
-function flowLineLabel(text, max) {
-  const clean = String(text || '').trim();
-  const limit = max || 120;
-  if (clean.length <= limit) return clean;
-  return clean.slice(0, Math.max(1, limit - 1)) + '…';
-}
-
-function flowLineGroups(real, lines, lang, labels, path) {
-  const units = flowAnalyzeFunctions(lines, lang, labels, path).nodes
-    .filter((node) => node.kind !== 'top' && !node.synthetic)
-    .map((node) => {
-      const startLine = Math.max(1, Number(node.startLine) || Number(node.headerLine) || 1);
-      const endLine = Math.max(startLine, Number(node.endLine) || Number(node.headerLine) || startLine);
-      return { id: node.id, title: node.label || node.name || '', startLine, endLine, span: endLine - startLine };
-    })
-    .sort((left, right) => left.span - right.span || left.startLine - right.startLine);
-  const byOwner = new Map();
-  const topLevel = [];
-  for (const node of real) {
-    const owner = units.find((unit) => node.line >= unit.startLine && node.line <= unit.endLine);
-    if (!owner) {
-      topLevel.push(node);
-      continue;
-    }
-    if (!byOwner.has(owner.id)) {
-      byOwner.set(owner.id, { id: owner.id, title: owner.title, startLine: owner.startLine, endLine: owner.endLine, nodes: [] });
-    }
-    byOwner.get(owner.id).nodes.push(node);
-  }
-  const groups = [];
-  if (topLevel.length) {
-    groups.push({
-      id: 'top',
-      title: labels.top || 'Top-level code',
-      startLine: topLevel[0].line,
-      endLine: topLevel[topLevel.length - 1].line,
-      nodes: topLevel,
-    });
-  }
-  for (const group of byOwner.values()) groups.push(group);
-  groups.sort((left, right) => left.nodes[0].line - right.nodes[0].line);
-  return groups;
 }
 
 function flowLineGroupEdges(groupNodes, blocks, labels, startNode, endNode) {
@@ -77,44 +35,118 @@ function flowLineGroupEdges(groupNodes, blocks, labels, startNode, endNode) {
   };
   const firstNodeAfter = (line) => byLine.get(nextLineAfter(line)) || endNode;
   const edgeMap = new Map();
+  const pairFirst = new Map();
+  const pairCount = new Map();
+  // The first edge between a pair is stored under its plain key; a second, different edge between
+  // the same pair gets its own id and an order, so neither label nor line style overwrites the
+  // other. A plain sequential edge is refined in place by the first semantic edge that needs it.
   const addEdge = (from, to, kind, label) => {
     if (!from || !to || from === to) return null;
-    const key = from + '>' + to;
-    if (edgeMap.has(key)) {
-      const existing = edgeMap.get(key);
+    const pair = from + '>' + to;
+    const wanted = kind || 'flow';
+    const existing = pairFirst.get(pair);
+    const plain = existing && existing.kind === 'flow' && !existing.label;
+    const same = existing && existing.kind === wanted && (existing.label || '') === (label || '');
+    if (existing && (plain || same)) {
       if (label) existing.label = label;
-      if (kind === 'loop' || kind === 'false') existing.kind = kind;
+      if (kind === 'loop' || kind === 'false' || kind === 'jump' || kind === 'case') existing.kind = kind;
       return existing;
     }
-    const edge = { id: 'e:' + key, from, to, kind: kind || 'flow', label: label || '' };
-    edgeMap.set(key, edge);
+    const order = pairCount.get(pair) || 0;
+    pairCount.set(pair, order + 1);
+    const edge = { id: order ? 'e:' + pair + '#' + order : 'e:' + pair, from, to, kind: wanted, label: label || '', order };
+    edgeMap.set(edge.id, edge);
+    if (!pairFirst.has(pair)) pairFirst.set(pair, edge);
     return edge;
   };
   const removeEdge = (from, to) => {
-    edgeMap.delete(from + '>' + to);
+    const pair = from + '>' + to;
+    let droppedFirst = false;
+    for (const [id, edge] of [...edgeMap.entries()]) {
+      if (edge.from !== from || edge.to !== to) continue;
+      edgeMap.delete(id);
+      if (pairFirst.get(pair) === edge) droppedFirst = true;
+    }
+    if (!droppedFirst) return;
+    const next = [...edgeMap.values()].find((edge) => edge.from === from && edge.to === to);
+    if (next) pairFirst.set(pair, next);
+    else pairFirst.delete(pair);
   };
-  // Sequential edges stay inside one function (or the top-level block). Terminal lines exit directly.
+  // Sequential edges stay inside one function (or the top-level block). Terminal lines exit
+  // directly, and a break/continue leaves through its own jump edge instead of falling through.
   for (let index = 0; index < groupNodes.length; index += 1) {
     const node = groupNodes[index];
     if (node.terminal) addEdge(node.id, endNode.id, 'flow');
+    else if (node.jump) continue;
     else if (index + 1 < groupNodes.length) addEdge(node.id, groupNodes[index + 1].id, 'flow');
   }
   addEdge(startNode.id, groupNodes[0].id, 'flow');
 
-  // Chain grouping gives proper true/false paths for if/elif/else and merges branches at the
-  // line after the last branch body. Blocks are filtered to headers present in this group.
-  const branchHeaders = blocks.filter((block) => (block.kind === 'if' || block.kind === 'elif' || block.kind === 'else') && byLine.has(block.headerLine));
+  // One-line branches: the condition and its body share a line, so both the taken and the
+  // skipped path continue with the next statement.
+  for (const block of blocks) {
+    if (!block.singleLine || !byLine.has(block.headerLine)) continue;
+    const headerNode = byLine.get(block.headerLine);
+    const next = firstNodeAfter(block.headerLine);
+    if (!headerNode || !next || next.id === headerNode.id) continue;
+    const trueEdge = addEdge(headerNode.id, next.id, 'true', labels.trueLabel || 'yes');
+    if (trueEdge) trueEdge.kind = 'true';
+    addEdge(headerNode.id, next.id, 'false', labels.falseLabel || 'no');
+  }
+
+  // switch / match: every case is a branch of the header, labelled with its pattern. A body
+  // without a break falls through, which the sequential edges already model.
+  const dispatchHeaders = blocks.filter((block) => (block.kind === 'switch' || block.kind === 'match') && byLine.has(block.headerLine));
+  for (const block of dispatchHeaders) {
+    const headerNode = byLine.get(block.headerLine);
+    if (!headerNode) continue;
+    const candidates = blocks
+      .filter((candidate) => candidate.kind === 'case' && candidate.headerLine > block.headerLine)
+      .sort((left, right) => left.headerLine - right.headerLine);
+    const cases = [];
+    if (block.python) {
+      // Python cases sit inside the match body, one level deeper than the match itself.
+      for (const candidate of candidates) {
+        if (candidate.parentId && candidate.parentId !== block.id) continue;
+        if (candidate.headerLine > (block.bodyEndLine || block.closeLine || 0)) break;
+        if (candidate.baseDepth <= block.baseDepth) break;
+        cases.push(candidate);
+      }
+    } else {
+      for (const candidate of candidates) {
+        if (candidate.parentId && candidate.parentId !== block.id) continue;
+        if (candidate.headerLine > (block.closeLine || 0)) break;
+        cases.push(candidate);
+      }
+    }
+    for (const caseBlock of cases) {
+      const caseNode = byLine.get(caseBlock.headerLine);
+      if (caseNode && caseNode.id !== headerNode.id) addEdge(headerNode.id, caseNode.id, 'case', caseBlock.pattern || '');
+    }
+  }
+
+  // Chain grouping gives proper true/false paths for if/elif/else and try/catch/finally, and
+  // merges branches at the line after the last branch body. Blocks are filtered to headers
+  // present in this group.
+  const chainHeaders = blocks.filter(
+    (block) =>
+      !block.singleLine &&
+      (block.kind === 'if' || block.kind === 'elif' || block.kind === 'try' || FLOW_CHAIN_TAIL_KINDS.has(block.kind)) &&
+      byLine.has(block.headerLine),
+  );
   const consumed = new Set();
-  const loopHeaders = blocks.filter((block) => block.kind === 'loop' && byLine.has(block.headerLine));
-  for (const header of branchHeaders) {
-    if (header.kind === 'else' || consumed.has(header)) continue;
+  const loopHeaders = blocks.filter((block) => block.kind === 'loop' && !block.singleLine && byLine.has(block.headerLine));
+  for (const header of chainHeaders) {
+    if (FLOW_CHAIN_TAIL_KINDS.has(header.kind) || consumed.has(header)) continue;
     const chain = [header];
     consumed.add(header);
     let current = header;
     for (let guard = 0; guard < 64; guard += 1) {
-      const next = branchHeaders.find((candidate) => {
+      const next = chainHeaders.find((candidate) => {
         if (candidate === current || consumed.has(candidate)) return false;
-        if (candidate.kind !== 'elif' && candidate.kind !== 'else') return false;
+        if (!flowChainFollows(current, candidate)) return false;
+        // A clause that belongs to the same block (Ruby, Lua, shell) is part of this chain.
+        if (candidate.parentId || current.parentId) return flowBlockRoot(candidate) === flowBlockRoot(current);
         if (candidate.python) return candidate.headerLine === current.afterLine;
         if (candidate.headerLine === current.closeLine && candidate.headerPos > current.closePos) return true;
         return candidate.headerLine === current.afterLine;
@@ -126,19 +158,25 @@ function flowLineGroupEdges(groupNodes, blocks, labels, startNode, endNode) {
     }
     const chainEndLine = current.afterLine;
     const chainEnd = chainEndLine ? (byLine.get(chainEndLine) || firstNodeAfter(current.closeLine || current.afterLine - 1)) : endNode;
+    // Every body before a finally clause runs it on the way out; the finally body merges at the end.
+    const finallyBlock = chain.find((item) => item.kind === 'finally' || item.kind === 'ensure') || null;
+    const finallyNode = finallyBlock ? byLine.get(finallyBlock.headerLine) || null : null;
     for (let chainIndex = 0; chainIndex < chain.length; chainIndex += 1) {
       const block = chain[chainIndex];
       const headerNode = byLine.get(block.headerLine);
       const bodyStart = firstNodeAfter(block.headerLine);
       const nextBranch = chain[chainIndex + 1] || null;
       const falseTarget = nextBranch ? (byLine.get(nextBranch.headerLine) || firstNodeAfter(nextBranch.headerLine)) : chainEnd;
-      if (block.kind !== 'else') {
+      if (!FLOW_CHAIN_TAIL_KINDS.has(block.kind)) {
+        // A guard clause reads differently from a decision: the body is the normal path and the
+        // handler is the exceptional one.
+        const isGuard = block.kind === 'try';
         if (bodyStart.id !== headerNode.id) {
-          const trueEdge = addEdge(headerNode.id, bodyStart.id, 'flow', labels.trueLabel || 'yes');
+          const trueEdge = addEdge(headerNode.id, bodyStart.id, 'flow', isGuard ? '' : labels.trueLabel || 'yes');
           if (trueEdge) trueEdge.kind = 'true';
         }
         if (falseTarget && falseTarget.id !== headerNode.id && falseTarget.id !== bodyStart.id) {
-          addEdge(headerNode.id, falseTarget.id, 'false', labels.falseLabel || 'no');
+          addEdge(headerNode.id, falseTarget.id, 'false', isGuard ? labels.errorLabel || 'error' : labels.falseLabel || 'no');
         }
       }
       const boundaryLine = nextBranch ? nextBranch.headerLine : (chainEndLine || 0);
@@ -146,37 +184,101 @@ function flowLineGroupEdges(groupNodes, blocks, labels, startNode, endNode) {
         ? lastLineBefore(boundaryLine)
         : (block.afterLine ? lastLineBefore(block.afterLine) : (linesSorted.length ? linesSorted[linesSorted.length - 1] : 0));
       const bodyLast = bodyLastLine > block.headerLine ? byLine.get(bodyLastLine) : null;
-      if (bodyLast && chainEnd && bodyLast.id !== chainEnd.id && bodyLast.id !== headerNode.id) {
+      const fallTarget = finallyNode && block.headerLine < finallyBlock.headerLine ? finallyNode : chainEnd;
+      if (bodyLast && fallTarget && bodyLast.id !== fallTarget.id && bodyLast.id !== headerNode.id) {
         // A true branch falls through to the merge point, never into the next branch header.
         if (nextBranch && byLine.has(nextBranch.headerLine)) {
           const nextAfterBody = nextLineAfter(bodyLast.line);
-          if (nextAfterBody === nextBranch.headerLine) removeEdge(bodyLast.id, byLine.get(nextAfterBody).id);
+          const nextNode = byLine.get(nextAfterBody);
+          if (nextNode && nextAfterBody === nextBranch.headerLine && nextNode.id !== fallTarget.id) removeEdge(bodyLast.id, nextNode.id);
         }
-        if (!bodyLast.terminal) addEdge(bodyLast.id, chainEnd.id, 'flow');
+        if (!bodyLast.terminal && !bodyLast.jump) addEdge(bodyLast.id, fallTarget.id, 'flow');
       }
     }
   }
   for (const block of loopHeaders) {
     const headerNode = byLine.get(block.headerLine);
     const bodyStart = firstNodeAfter(block.headerLine);
+    if (block.repeatUntil) {
+      // Lua's repeat runs its body first: the until line decides between leaving and going round.
+      const untilNode = byLine.get(block.closeLine);
+      const exitNode = block.afterLine ? byLine.get(block.afterLine) || firstNodeAfter(block.closeLine || block.headerLine) : endNode;
+      if (bodyStart.id !== headerNode.id) addEdge(headerNode.id, bodyStart.id, 'flow');
+      if (untilNode && untilNode.id !== headerNode.id) {
+        if (exitNode && exitNode.id !== untilNode.id) {
+          const trueEdge = addEdge(untilNode.id, exitNode.id, 'true', labels.trueLabel || 'yes');
+          if (trueEdge) trueEdge.kind = 'true';
+        }
+        addEdge(untilNode.id, headerNode.id, 'loop', labels.falseLabel || 'no');
+      }
+      continue;
+    }
+    // Python's for-else / while-else: the else clause is the "loop finished normally" path.
+    const loopElse = block.python
+      ? blocks.find((candidate) => candidate.kind === 'else' && candidate.headerLine === block.afterLine && candidate.baseDepth === block.baseDepth && byLine.has(candidate.headerLine))
+      : null;
     const exitNode = block.afterLine ? (byLine.get(block.afterLine) || firstNodeAfter(block.closeLine || block.headerLine)) : endNode;
     if (bodyStart.id !== headerNode.id) {
       const trueEdge = addEdge(headerNode.id, bodyStart.id, 'flow', labels.trueLabel || 'yes');
       if (trueEdge) trueEdge.kind = 'true';
     }
     if (exitNode && exitNode.id !== headerNode.id && exitNode.id !== bodyStart.id) {
-      addEdge(headerNode.id, exitNode.id, 'false', labels.falseLabel || 'no');
+      addEdge(headerNode.id, exitNode.id, 'false', loopElse ? labels.loopElseLabel || 'loop else' : labels.falseLabel || 'no');
     }
-    const bodyLastLine = block.afterLine ? lastLineBefore(block.afterLine) : 0;
+    const bodyLastLine = flowLoopTailLine(block, blocks, groupNodes, byLine);
     const bodyLast = bodyLastLine > block.headerLine ? byLine.get(bodyLastLine) : null;
     if (bodyLast) {
       const nextAfter = nextLineAfter(bodyLast.line);
       if (nextAfter && (!block.afterLine || nextAfter === block.afterLine)) {
         removeEdge(bodyLast.id, byLine.get(nextAfter) ? byLine.get(nextAfter).id : '');
       }
-      if (bodyLast.id !== headerNode.id) addEdge(bodyLast.id, headerNode.id, 'loop', labels.loopLabel || 'loop');
+      if (bodyLast.id !== headerNode.id && !bodyLast.jump) addEdge(bodyLast.id, headerNode.id, 'loop', labels.loopLabel || 'loop');
     }
   }
+  // break leaves through the nearest enclosing loop or switch; continue returns to the nearest
+  // loop header. Both replace the fall-through edge of the line.
+  for (const node of groupNodes) {
+    if (!node.jump) continue;
+    let enclosing = blocks
+      .filter((block) => (block.kind === 'loop' || block.kind === 'switch') && block.headerLine < node.line && node.line <= (block.closeLine || block.bodyEndLine || 0))
+      .sort((left, right) => right.headerLine - left.headerLine);
+    if (node.jumpLabel) {
+      // A labelled jump leaves through the block that carries the label, not the nearest one.
+      const marked = enclosing.filter((block) => new RegExp('(?:^|\\s)' + node.jumpLabel + '\\s*:').test(block.text || ''));
+      if (marked.length) enclosing = marked;
+    }
+    const nearestLoop = enclosing.find((block) => block.kind === 'loop');
+    let target = null;
+    if (node.jump === 'continue') target = nearestLoop ? byLine.get(nearestLoop.headerLine) || null : null;
+    else if (enclosing.length) {
+      const block = enclosing[0];
+      target = (block.afterLine && byLine.get(block.afterLine)) || firstNodeAfter(block.closeLine || block.headerLine);
+    }
+    if (!target) target = endNode;
+    if (target.id !== node.id) {
+      addEdge(node.id, target.id, 'jump', node.jump === 'continue' ? labels.continueLabel || 'continue' : labels.breakLabel || 'break');
+    }
+    // A modifier form (`next if cond`) only jumps when the condition holds; otherwise the
+    // statement is skipped and control continues with the next line.
+    if (node.jumpModifier) {
+      const following = byLine.get(nextLineAfter(node.line));
+      if (following && following.id !== node.id) addEdge(node.id, following.id, 'false', labels.falseLabel || 'no');
+    }
+  }
+  flowExtraEdges({
+    groupNodes,
+    blocks,
+    labels,
+    endNode,
+    addEdge,
+    removeEdge,
+    byLine,
+    nextLineAfter,
+    lastLineBefore,
+    firstNodeAfter,
+    edgeList: () => [...edgeMap.values()],
+  });
+
   // All leaves reach this group's End terminal.
   for (const node of groupNodes) {
     let hasOut = false;
@@ -193,15 +295,24 @@ function flowLineGroupEdges(groupNodes, blocks, labels, startNode, endNode) {
 
 function flowLineFlow(lines, lang, labels, path) {
   const masked = flowMaskedLines(lines, lang);
+  const codeOnly = flowCommentMaskedLines(lines, lang);
+  const profile = flowLangProfile(lang);
   const real = [];
+  const notes = [];
   for (let index = 0; index < lines.length; index += 1) {
     const raw = String(lines[index] || '');
     const trimmed = raw.trim();
     if (!trimmed) continue;
-    // Pure brace/punctuation lines are syntax scaffolding, not executable lines.
-    if (/^[{}()[\];,]+$/.test(trimmed.replace(/\s/g, ''))) continue;
-    const maskedLine = masked[index] || '';
-    const kind = flowLineClassify(maskedLine.trim(), trimmed, lang);
+    // A line that carries no code once comments are blanked is a comment: it stays out of the
+    // chain and becomes the note of the next statement.
+    if (!String(codeOnly[index] || '').trim()) {
+      notes.push(trimmed);
+      continue;
+    }
+    const maskedLine = String(masked[index] || '');
+    const kind = flowLineClassify(maskedLine.trim(), lang);
+    if (kind === 'scaffold') continue;
+    const core = maskedLine.trim().replace(/^[}{)\]\s]+/, '');
     real.push({
       id: 'ln:' + (index + 1),
       kind,
@@ -210,12 +321,21 @@ function flowLineFlow(lines, lang, labels, path) {
       label: flowLineLabel(trimmed, 140),
       text: trimmed,
       code: raw,
+      note: notes.join('\n'),
+      entry: Boolean(profile.entry && profile.entry.test(core)),
+      jump: kind === 'jump' ? (profile.jumpContinue && profile.jumpContinue.test(core) ? 'continue' : 'break') : '',
+      jumpLabel: kind === 'jump' ? ((/^(?:break|continue)\s+([A-Za-z_$][\w$]*)/.exec(core) || [])[1] || '') : '',
+      jumpModifier: kind === 'jump' && /^(?:break|continue|next|redo|retry)\b[\s\S]*\b(?:if|unless)\b/.test(core),
+      fallthrough: Boolean(profile.fallthrough && profile.fallthrough.test(core)),
+      earlyReturn: Boolean(profile.earlyReturn && profile.earlyReturn.test(core)),
+      shortCircuit: Boolean(profile.shortCircuit && profile.shortCircuit.test(core)),
       path,
       startLine: index + 1,
       endLine: index + 1,
       terminal: kind === 'terminal',
       synthetic: false,
     });
+    notes.length = 0;
   }
   if (!real.length) return { nodes: [], edges: [], groups: [] };
   const allByLine = new Map(real.map((node) => [node.line, node]));
@@ -260,108 +380,4 @@ function flowLineFlow(lines, lang, labels, path) {
       nodeCount: group.nodes.length,
     })),
   };
-}
-
-function flowLineBlocks(lines, masked, lang, byLine) {
-  const blocks = [];
-  if (lang === 'py') {
-    for (let index = 0; index < masked.length; index += 1) {
-      const raw = lines[index];
-      if (!String(raw || '').trim()) continue;
-      const trimmed = (masked[index] || '').trim();
-      let kind = '';
-      if (/^(?:if|elif)\b/.test(trimmed)) kind = trimmed.startsWith('elif') ? 'elif' : 'if';
-      else if (/^else\s*:/.test(trimmed)) kind = 'else';
-      else if (/^(?:for|while)\b/.test(trimmed)) kind = 'loop';
-      if (!kind) continue;
-      if (!trimmed.endsWith(':')) continue;
-      const indent = flowIndentOf(raw);
-      let bodyStart = 0;
-      let after = 0;
-      let last = 0;
-      for (let j = index + 1; j < lines.length; j += 1) {
-        if (!String(lines[j] || '').trim()) continue;
-        const indentJ = flowIndentOf(lines[j]);
-        if (indentJ > indent) {
-          if (!bodyStart) bodyStart = j + 1;
-          last = j + 1;
-        } else {
-          after = j + 1;
-          break;
-        }
-      }
-      if (!bodyStart) continue;
-      blocks.push({
-        kind,
-        python: true,
-        headerLine: index + 1,
-        headerPos: 0,
-        baseDepth: indent,
-        bodyStartLine: bodyStart,
-        bodyEndLine: last,
-        afterLine: after,
-        closeLine: last,
-        closePos: Infinity,
-      });
-    }
-    return blocks;
-  }
-  const scan = flowBraceScan(masked);
-  const re = /\b(else\s+if|elseif|elif|if|else|for|foreach|while|switch|case|try|catch|finally|do)\b/g;
-  for (let lineIndex = 0; lineIndex < masked.length; lineIndex += 1) {
-    const line = masked[lineIndex] || '';
-    re.lastIndex = 0;
-    let match;
-    while ((match = re.exec(line))) {
-      const beforeChar = match.index > 0 ? line[match.index - 1] : '';
-      if (beforeChar === '.') continue;
-      const keyword = match[1].replace(/\s+/g, ' ');
-      let kind = '';
-      if (keyword === 'else if' || keyword === 'elseif' || keyword === 'elif') kind = 'elif';
-      else if (keyword === 'if') kind = 'if';
-      else if (keyword === 'else') kind = 'else';
-      else if (keyword === 'for' || keyword === 'foreach' || keyword === 'while') kind = 'loop';
-      else if (keyword === 'switch') kind = 'switch';
-      else if (keyword === 'try' || keyword === 'catch' || keyword === 'finally') kind = keyword;
-      else continue;
-      const baseDepth = flowDepthAt(scan, masked, lineIndex, match.index);
-      let cursor = match.index + match[0].length;
-      let endPos = cursor;
-      let braceLine = lineIndex;
-      let bracePos = cursor;
-      if (kind === 'if' || kind === 'elif' || kind === 'loop' || kind === 'switch' || kind === 'catch') {
-        const nextChar = flowFindNextNonSpace(masked, lineIndex, cursor);
-        if (!nextChar) continue;
-        if ((masked[nextChar.lineIndex] || '')[nextChar.pos] !== '(') continue;
-        const closeParen = flowFindMatchingParen(masked, nextChar.lineIndex, nextChar.pos);
-        if (!closeParen) continue;
-        cursor = closeParen.pos + 1;
-        endPos = cursor;
-        braceLine = closeParen.lineIndex;
-        bracePos = cursor;
-      }
-      const brace = flowFindOpenBraceForHeader(masked, scan, braceLine, bracePos);
-      if (!brace || !brace.close) continue;
-      if (byLine && !byLine.has(lineIndex + 1)) continue;
-      const afterLine = (() => {
-        for (let j = brace.close.line; j < masked.length; j += 1) {
-          const ln = j + 1;
-          if (byLine && byLine.has(ln) && ln > brace.close.line) return ln;
-        }
-        return 0;
-      })();
-      blocks.push({
-        kind,
-        headerLine: lineIndex + 1,
-        headerPos: match.index,
-        baseDepth,
-        openLine: brace.line,
-        closeLine: brace.close.line,
-        closePos: brace.close.pos,
-        afterLine,
-        python: false,
-      });
-    }
-  }
-  return blocks;
 }

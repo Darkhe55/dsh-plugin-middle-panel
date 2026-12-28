@@ -18,6 +18,7 @@ const React = {
   useMemo: (fn) => fn(),
   useRef: (init) => ({ current: init }),
   useCallback: (fn) => fn,
+  memo: (component) => component,
   useLayoutEffect: noop,
   useSyncExternalStore: (subscribe, getSnapshot) => getSnapshot(),
   useDeferredValue: (value) => value,

@@ -148,8 +148,9 @@ function flowResolveModuleSpecifier(specifier, fromPath, files) {
 
 function flowAnalyzeModule(files, activePath, labels) {
   const modules = files.map((file) => {
-    const lang = flowLangOf(file.path);
     const lines = String(file.text || '').split('\n');
+    // Sibling files get the same content-first detection and per-file override as the active one.
+    const lang = flowDetectLang(lines, file.path, flowReadLangOverride(file.path)).lang;
     const analysis = flowAnalyzeFunctions(lines, lang || 'js', labels, file.path);
     return { path: file.path, text: file.text, lang, lines, analysis, imports: flowImportSpecifiers(lines, lang) };
   });
@@ -174,9 +175,11 @@ function flowAnalyzeModule(files, activePath, labels) {
   const byPath = new Map(nodes.map((node) => [node.path, node]));
   const edges = [];
   const seen = new Set();
+  // A pair of files may be linked by an import and by a call at the same time; the two edges
+  // keep their own line style and are spread apart by the router.
   const add = (from, to, kind) => {
     if (!from || !to || from === to) return;
-    const key = from + '>' + to;
+    const key = from + '>' + to + '>' + kind;
     if (seen.has(key)) return;
     seen.add(key);
     edges.push({ id: 'mod:' + key, from: 'mod:' + from, to: 'mod:' + to, kind });

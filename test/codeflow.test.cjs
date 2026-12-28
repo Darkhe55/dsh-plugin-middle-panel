@@ -11,10 +11,10 @@ const flowSource = (pattern) =>
     .filter((name) => pattern.test(name))
     .map((name) => fs.readFileSync(path.join(partsDir, name), 'utf8'))
     .join('\n');
-const coreSource = flowSource(/codeflow-(shared|language|syntax|classes|functions|modules|lines)\.js$/);
+const coreSource = flowSource(/codeflow-(shared|language|detect|profile|syntax|classes|functions|modules|lines|groups|blocks|keywords|edges)\.js$/);
 const layoutSource = flowSource(/codeflow-(topology|layout|routing|hierarchy)\.js$/);
-const dataSource = flowSource(/codeflow-data\.js$/);
-const viewSource = flowSource(/codeflow-(style|shapes|card|data|hooks|parts|doc)\.js$/);
+const dataSource = flowSource(/codeflow-(data|index|compose)\.js$/);
+const viewSource = flowSource(/codeflow-(style|shapes|card|data|index|hooks|density|follow|parts|chrome|doc)\.js$/);
 const src = readSource();
 const built = fs.readFileSync(path.join(root, 'client.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
@@ -26,7 +26,7 @@ const api = new Function(
     layoutSource +
     '\n' +
     dataSource +
-    '\nreturn { flowLangOf, flowAnalyzeFunctions, flowLineFlow, flowAnalyzeModule, flowLayout, flowImportSpecifiers, flowNodeBox, flowBuildLayout, flowCardPlacement, flowVisibleGraph, flowZoomAtPoint };',
+    '\nreturn { flowDetectLang, flowLangOf, flowAnalyzeFunctions, flowLineFlow, flowAnalyzeModule, flowLayout, flowImportSpecifiers, flowNodeBox, flowBuildLayout, flowCardPlacement, flowVisibleGraph, flowZoomAtPoint };',
 )();
 
 let failures = 0;
@@ -79,6 +79,26 @@ const jsEdgeText = jsResult.edges.map((edge) => edge.from + '>' + edge.to).join(
 check(jsEdgeText.includes('fn:2:add>fn:6:sub'), '函数调用边 add → sub', jsEdgeText);
 check(jsEdgeText.includes('fn:6:sub>fn:2:add'), '递归/互相调用边保留', jsEdgeText);
 check(jsEdgeText.includes('fn:16:run>fn:2:add'), '方法调用边解析到函数', jsEdgeText);
+
+// Default values, destructured parameters and type annotations put braces at the header depth;
+// the body must still be the brace after the parameter list.
+const paramSample = [
+  'function withDefaults(a = {}, { b, c } = {}) {',
+  '  return a;',
+  '}',
+  'function typed(a: { x: number } = { x: 1 }) {',
+  '  return a.x;',
+  '}',
+  'function plain(x) {',
+  '  return x;',
+  '}',
+].join('\n');
+const paramResult = api.flowAnalyzeFunctions(paramSample.split('\n'), 'ts', labels, 'params.ts');
+check(
+  paramResult.nodes.length === 3 && paramResult.nodes[0].endLine === 3 && paramResult.nodes[1].endLine === 6 && paramResult.nodes[2].endLine === 9,
+  '默认参数、解构参数与类型注解不打断函数体识别',
+  JSON.stringify(paramResult.nodes.map((node) => [node.name, node.headerLine, node.endLine])),
+);
 
 // Python: class methods, async functions, nested calls, decorator/comment lines.
 const pySample = [
@@ -178,6 +198,241 @@ const pyLineResult = api.flowLineFlow(pyLines.split('\n'), 'py', labels, 'demo.p
 const pyLineEdges = pyLineResult.edges.map((edge) => edge.from + '>' + edge.to + '[' + (edge.label || edge.kind) + ']').join(' | ');
 check(pyLineEdges.includes('ln:1>ln:2[YES]') && pyLineEdges.includes('ln:1>ln:3[NO]'), 'Python 缩进块产生 if 双分支边', pyLineEdges);
 check(pyLineEdges.includes('ln:2>ln:5') && pyLineEdges.includes('ln:4>ln:5'), 'Python 分支汇合到后续语句', pyLineEdges);
+
+// —— language profile: scaffolding, declarations, comments, jumps and guard clauses ——
+const commentSample = [
+  'function f(x) {',
+  '  // normalize the input',
+  '  const y = x + 1;',
+  '  return y;',
+  '}',
+].join('\n');
+const commentFlow = api.flowLineFlow(commentSample.split('\n'), 'js', labels, 'c.js');
+const commentNodes = commentFlow.nodes.filter((node) => !node.synthetic);
+check(commentNodes.length === 3 && !commentNodes.some((node) => node.kind === 'comment'), '注释行不进入流程链', String(commentNodes.length));
+check(commentNodes[1].note === '// normalize the input', '注释挂到下一条语句的注解', String(commentNodes[1].note));
+
+const rbFlow = api.flowLineFlow(['def run(x)', '  if x', '    puts x', '  end', 'end'].join('\n').split('\n'), 'rb', labels, 'a.rb');
+check(rbFlow.nodes.filter((node) => !node.synthetic).length === 3, 'Ruby 的 end 行不生成节点', String(rbFlow.nodes.filter((node) => !node.synthetic).length));
+const shFlow = api.flowLineFlow(['if [ -f x ]; then', '  echo x', 'fi'].join('\n').split('\n'), 'sh', labels, 'a.sh');
+check(shFlow.nodes.filter((node) => !node.synthetic).length === 2, 'Shell 的 fi 行不生成节点', String(shFlow.nodes.filter((node) => !node.synthetic).length));
+
+const jsUseKinds = api
+  .flowLineFlow(['use(item);'].join('\n').split('\n'), 'js', labels, 'u.js')
+  .nodes.filter((node) => !node.synthetic)
+  .map((node) => node.kind);
+check(jsUseKinds[0] === 'process', 'JS 里的 use(...) 调用不是声明', jsUseKinds.join(','));
+const rsUseKinds = api
+  .flowLineFlow(['use std::io;'].join('\n').split('\n'), 'rs', labels, 'u.rs')
+  .nodes.filter((node) => !node.synthetic)
+  .map((node) => node.kind);
+check(rsUseKinds[0] === 'declare', 'Rust 的 use 语句是声明', rsUseKinds.join(','));
+
+const declKinds = api
+  .flowLineFlow(['import x from "y";', 'console.log(x);'].join('\n').split('\n'), 'js', labels, 'd.js')
+  .nodes.filter((node) => !node.synthetic)
+  .map((node) => node.kind);
+check(declKinds[0] === 'declare' && declKinds[1] === 'io', '声明与 I/O 分属不同形状', declKinds.join(','));
+
+const jumpSample = [
+  'function scan(items) {',
+  '  for (const item of items) {',
+  '    if (item.skip) {',
+  '      continue;',
+  '    }',
+  '    if (item.stop) {',
+  '      break;',
+  '    }',
+  '    use(item);',
+  '  }',
+  '  done();',
+  '}',
+].join('\n');
+const jumpEdges = api
+  .flowLineFlow(jumpSample.split('\n'), 'js', labels, 'j.js')
+  .edges.map((edge) => edge.from + '>' + edge.to + '[' + (edge.label || edge.kind) + ']')
+  .join(' | ');
+check(jumpEdges.includes('ln:4>ln:2[continue]'), 'continue 回到最近的循环头', jumpEdges);
+check(jumpEdges.includes('ln:7>ln:11[break]'), 'break 跳到最近的循环出口', jumpEdges);
+check(!jumpEdges.includes('ln:4>ln:6') && !jumpEdges.includes('ln:7>ln:9'), '跳转语句不再顺序落到下一行', jumpEdges);
+
+const guardSample = [
+  'function load(path) {',
+  '  try {',
+  '    return read(path);',
+  '  } catch (error) {',
+  '    return null;',
+  '  }',
+  '}',
+].join('\n');
+const guardEdges = api
+  .flowLineFlow(guardSample.split('\n'), 'js', labels, 'g.js')
+  .edges.map((edge) => edge.from + '>' + edge.to + '[' + (edge.label || edge.kind) + ']')
+  .join(' | ');
+check(guardEdges.includes('ln:2>ln:4[error]') && guardEdges.includes('ln:2>ln:3'), 'try 的正常路径与异常分支分别连出', guardEdges);
+const pyGuardEdges = api
+  .flowLineFlow(['try:', '    risky()', 'except ValueError:', '    recover()', 'done()'].join('\n').split('\n'), 'py', labels, 'g.py')
+  .edges.map((edge) => edge.from + '>' + edge.to + '[' + (edge.label || edge.kind) + ']')
+  .join(' | ');
+check(pyGuardEdges.includes('ln:1>ln:3[error]'), 'Python try/except 产生异常分支', pyGuardEdges);
+
+const switchSample = [
+  'function pick(mode) {',
+  '  switch (mode) {',
+  "    case 'fast':",
+  '      return 1;',
+  "    case 'safe':",
+  '      return 2;',
+  '    default:',
+  '      return 3;',
+  '  }',
+  '}',
+].join('\n');
+const switchFlow = api.flowLineFlow(switchSample.split('\n'), 'js', labels, 's.js');
+const switchEdges = switchFlow.edges.map((edge) => edge.from + '>' + edge.to + '[' + (edge.label || edge.kind) + ']').join(' | ');
+check(
+  switchEdges.includes('ln:2>ln:3[fast]') && switchEdges.includes('ln:2>ln:5[safe]') && switchEdges.includes('ln:2>ln:7[default]'),
+  'switch 的每个 case 都是带模式标签的分支',
+  switchEdges,
+);
+const switchLayout = api.flowBuildLayout(switchFlow, labels, 'TB');
+const switchLabels = switchLayout.edges.filter((edge) => edge.label).map((edge) => ({ x: edge.labelX, y: edge.labelY }));
+let labelClashes = 0;
+for (let a = 0; a < switchLabels.length; a += 1) {
+  for (let b = a + 1; b < switchLabels.length; b += 1) {
+    if (Math.abs(switchLabels[a].x - switchLabels[b].x) < 12 && Math.abs(switchLabels[a].y - switchLabels[b].y) < 10) labelClashes += 1;
+  }
+}
+check(labelClashes === 0, '同一节点出发的多个标签互不重叠', String(labelClashes));
+
+const oneLineFlow = api.flowLineFlow(['function f(x) {', '  if (x) return 1;', '  return 2;', '}'].join('\n').split('\n'), 'js', labels, 'o.js');
+const oneLinePair = oneLineFlow.edges.filter((edge) => edge.from === 'ln:2' && edge.to === 'ln:3');
+check(
+  oneLinePair.length === 2 && oneLinePair.some((edge) => edge.label === 'YES') && oneLinePair.some((edge) => edge.label === 'NO'),
+  '单行 if 的真伪两条边并存',
+  JSON.stringify(oneLinePair.map((edge) => edge.id + ':' + edge.label)),
+);
+
+const pyMatchEdges = api
+  .flowLineFlow(['match value:', '    case 1:', '        one()', '    case _:', '        other()', 'done()'].join('\n').split('\n'), 'py', labels, 'mt.py')
+  .edges.map((edge) => edge.from + '>' + edge.to + '[' + (edge.label || edge.kind) + ']')
+  .join(' | ');
+check(pyMatchEdges.includes('ln:1>ln:2[1]') && pyMatchEdges.includes('ln:1>ln:4[_]'), 'Python match 的每个 case 都是分支', pyMatchEdges);
+
+const pyElseEdges = api
+  .flowLineFlow(['for item in items:', '    if item:', '        continue', '    use(item)', 'else:', '    done()'].join('\n').split('\n'), 'py', labels, 'e.py')
+  .edges.map((edge) => edge.from + '>' + edge.to + '[' + (edge.label || edge.kind) + ']')
+  .join(' | ');
+check(pyElseEdges.includes('ln:1>ln:5[loop else]'), 'Python for-else 标为循环正常结束', pyElseEdges);
+
+const entryFlow = api.flowLineFlow(['if __name__ == "__main__":', '    main()'].join('\n').split('\n'), 'py', labels, 'm.py');
+check(entryFlow.nodes.some((node) => node.entry), 'Python 主入口被标记', JSON.stringify(entryFlow.nodes.map((node) => [node.id, Boolean(node.entry)])));
+
+// —— keyword-delimited languages, Rust match arms, Go fallthrough and labelled jumps ——
+const edgeTextOf = (text, lang, name) =>
+  api
+    .flowLineFlow(text.split('\n'), lang, labels, name)
+    .edges.map((edge) => edge.from + '>' + edge.to + '[' + (edge.label || edge.kind) + ']')
+    .join(' | ');
+
+const rbGuardEdges = edgeTextOf(
+  ['def run(x)', '  begin', '    risky', '  rescue StandardError => e', '    recover', '  ensure', '    cleanup', '  end', '  done', 'end'].join('\n'),
+  'rb',
+  'a.rb',
+);
+check(
+  rbGuardEdges.includes('ln:2>ln:3[true]') && rbGuardEdges.includes('ln:2>ln:4[error]') && rbGuardEdges.includes('ln:4>ln:5') && rbGuardEdges.includes('ln:7>ln:9'),
+  'Ruby begin/rescue/ensure 形成守卫链',
+  rbGuardEdges,
+);
+
+const luaRepeatEdges = edgeTextOf(['local function run()', '  repeat', '    step()', '  until done', '  finish()', 'end'].join('\n'), 'lua', 'b.lua');
+check(
+  luaRepeatEdges.includes('ln:4>ln:5[YES]') && luaRepeatEdges.includes('ln:4>ln:2[NO]'),
+  'Lua repeat-until 由 until 行决定去留',
+  luaRepeatEdges,
+);
+
+const shCaseEdges = edgeTextOf(
+  ['case "$1" in', '  start)', '    begin', '    ;;', '  stop)', '    halt', '    ;;', '  *)', '    usage', '    ;;', 'esac', 'after'].join('\n'),
+  'sh',
+  'c.sh',
+);
+check(
+  shCaseEdges.includes('ln:1>ln:2[start]') &&
+    shCaseEdges.includes('ln:1>ln:5[stop]') &&
+    shCaseEdges.includes('ln:1>ln:8[*]') &&
+    shCaseEdges.includes('ln:3>ln:12') &&
+    !shCaseEdges.includes('ln:3>ln:5'),
+  'Shell case 的每个模式都是分支且分支体不贯穿',
+  shCaseEdges,
+);
+
+const shShortEdges = edgeTextOf(['prepare', 'build && deploy', 'finish'].join('\n'), 'sh', 'd.sh');
+check(
+  shShortEdges.includes('ln:2>ln:3[YES]') && shShortEdges.includes('ln:2>ln:3[NO]'),
+  'Shell 短路运算符产生真伪两条边',
+  shShortEdges,
+);
+
+const goFallEdges = edgeTextOf(
+  ['func pick(mode int) int {', '\tswitch mode {', '\tcase 1:', '\t\tone()', '\t\tfallthrough', '\tcase 2:', '\t\ttwo()', '\tdefault:', '\t\tother()', '\t}', '\treturn 0', '}'].join('\n'),
+  'go',
+  'e.go',
+);
+check(
+  goFallEdges.includes('ln:2>ln:3[1]') && goFallEdges.includes('ln:2>ln:6[2]') && goFallEdges.includes('ln:2>ln:8[default]') && goFallEdges.includes('ln:5>ln:6[fallthrough]'),
+  'Go switch 的 case 是分支且 fallthrough 贯穿到下一个 case',
+  goFallEdges,
+);
+
+const rsMatchEdges = edgeTextOf(
+  ['fn run(value: Option<i32>) -> i32 {', '    let first = parse()?;', '    match first {', '        1 => one(),', '        _ => other(),', '    }', '}'].join('\n'),
+  'rs',
+  'f.rs',
+);
+check(
+  rsMatchEdges.includes('ln:3>ln:4[1]') && rsMatchEdges.includes('ln:3>ln:5[_]') && rsMatchEdges.includes('ln:2>flow:end[error return]'),
+  'Rust match 臂是分支且 ? 产生错误返回边',
+  rsMatchEdges,
+);
+
+const labelJumpEdges = edgeTextOf(
+  [
+    'function scan(items) {',
+    '  outer: for (const a of items) {',
+    '    for (const b of a) {',
+    '      if (b.stop) {',
+    '        break outer;',
+    '      }',
+    '      if (b.skip) {',
+    '        continue outer;',
+    '      }',
+    '      use(b);',
+    '    }',
+    '  }',
+    '  done();',
+    '}',
+  ].join('\n'),
+  'js',
+  'g.js',
+);
+check(
+  labelJumpEdges.includes('ln:5>ln:13[break]') && labelJumpEdges.includes('ln:8>ln:2[continue]') && !labelJumpEdges.includes('ln:10>ln:2'),
+  '带标签的 break/continue 跳到标签所在的循环，内层回边不越级',
+  labelJumpEdges,
+);
+
+const tailEdges = edgeTextOf(
+  ['function tail(items) {', '  for (const item of items) {', '    if (item.ok) {', '      use(item);', '    }', '  }', '  done();', '}'].join('\n'),
+  'js',
+  'h.js',
+);
+check(
+  tailEdges.includes('ln:4>ln:2[LOOP]') && tailEdges.includes('ln:3>ln:2[NO]') && !tailEdges.includes('ln:4>ln:7'),
+  '循环体以嵌套块结尾时，回边回到循环头而不是跳出循环',
+  tailEdges,
+);
 
 // —— line mode is split into one small flowchart per function (plus a top-level group) ——
 const multiLineSample = [
@@ -374,6 +629,143 @@ check(
   JSON.stringify(anchored),
 );
 check(api.flowZoomAtPoint({ zoom: 1, x: 0, y: 0 }, 100, 0, 0).zoom === 2.4 && api.flowZoomAtPoint({ zoom: 1, x: 0, y: 0 }, 0.001, 0, 0).zoom === 0.04, '缩放比例夹在最小/最大范围内');
+
+// —— language detection: content first, the extension only as a fallback ——
+const detect = (text, path, override) => api.flowDetectLang(String(text).split('\n'), path, override);
+const pyText = [
+  'import os',
+  'class Loader:',
+  '    def __init__(self, root):',
+  '        self.root = root',
+  '    def load(self, name):',
+  '        if not name:',
+  '            raise ValueError(name)',
+  '        return self.root',
+  'def main():',
+  '    print(Loader(os.getcwd()).load("a"))',
+  'if __name__ == "__main__":',
+  '    main()',
+].join('\n');
+const cText = [
+  '#include <stdio.h>',
+  '#define MAX 64',
+  'typedef struct Node { int value; } Node;',
+  'int sum(const Node *head) {',
+  '  int total = 0;',
+  '  while (head != NULL) {',
+  '    total += head->value;',
+  '    head = head->next;',
+  '  }',
+  '  return total;',
+  '}',
+  'int main(void) {',
+  '  printf("%d\\n", sum(NULL));',
+  '  return 0;',
+  '}',
+].join('\n');
+const jsText = [
+  "import fs from 'fs';",
+  'export function readConfig(file) {',
+  '  const raw = fs.readFileSync(file, "utf8");',
+  '  if (!raw) return null;',
+  '  return JSON.parse(raw)?.config ?? {};',
+  '}',
+  'const run = (file) => {',
+  '  const cfg = readConfig(file);',
+  '  console.log("config", cfg);',
+  '  return cfg === null ? undefined : cfg;',
+  '};',
+  'module.exports = { run };',
+].join('\n');
+const tsText = [
+  "import { readFileSync } from 'fs';",
+  'export interface Config {',
+  '  retries: number;',
+  '}',
+  'export type Mode = "fast" | "safe";',
+  'export function readConfig(file: string): Config | null {',
+  '  const raw: string = readFileSync(file, "utf8");',
+  '  if (!raw) return null;',
+  '  return JSON.parse(raw) as Config;',
+  '}',
+  'export class Runner implements Config {',
+  '  retries: number = 3;',
+  '  private readonly mode: Mode = "fast";',
+  '  run(file: string): Config | null {',
+  '    return readConfig(file);',
+  '  }',
+  '}',
+].join('\n');
+const mdText = ['# Title', '', '```python', 'def f(x):', '    return x + 1', '```', ''].join('\n');
+const jsonText = ['{', '  "name": "x",', '  "deps": { "a": "1.0.0" }', '}'].join('\n');
+const yamlText = ['name: demo', 'on:', '  push:', '    branches:', '      - main', 'jobs:', '  build:', '    steps:', '      - run: npm test'].join('\n');
+
+const pyOwn = detect(pyText, 'app.py');
+check(pyOwn.lang === 'py' && pyOwn.source === 'content' && pyOwn.conflict === false, 'Python 内容与 .py 后缀一致时按内容识别', JSON.stringify(pyOwn));
+const pyInC = detect(pyText, 'app.c');
+check(pyInC.lang === 'py' && pyInC.source === 'content' && pyInC.conflict === true && pyInC.extensionLang === 'c', 'Python 内容存成 .c 时按内容判为 Python 并标记冲突', JSON.stringify(pyInC));
+const cInPy = detect(cText, 'app.py');
+check(cInPy.lang === 'c' && cInPy.source === 'content' && cInPy.conflict === true, 'C 内容存成 .py 时按内容判为 C 并标记冲突', JSON.stringify(cInPy));
+const pyShebang = detect('#!/usr/bin/env python3\n' + pyText, 'app.js');
+check(pyShebang.lang === 'py' && pyShebang.source === 'shebang' && pyShebang.conflict === true, 'shebang 优先于后缀与内容得分', JSON.stringify(pyShebang));
+const nodeShebang = detect('#!/usr/bin/env node\n' + jsText, 'app');
+check(nodeShebang.lang === 'js' && nodeShebang.source === 'shebang', '无后缀文件按 shebang 判为 JavaScript', JSON.stringify(nodeShebang));
+const tsOwn = detect(tsText, 'app.ts');
+check(tsOwn.lang === 'ts' && tsOwn.source === 'content' && tsOwn.conflict === false, 'TypeScript 类型注解足以判为 TypeScript', JSON.stringify(tsOwn));
+const jsInTs = detect(jsText, 'app.ts');
+check(jsInTs.lang === 'js' && jsInTs.conflict === true, '纯 JavaScript 内容存成 .ts 时判为 JavaScript 并标记冲突', JSON.stringify(jsInTs));
+check(detect(jsText, 'app').lang === 'js' && detect(tsText, 'app').lang === 'ts', '无后缀的 JS/TS 文件按内容识别', JSON.stringify([detect(jsText, 'app'), detect(tsText, 'app')]));
+check(detect(pyText, 'script').lang === 'py', '无后缀的 Python 文件按内容识别', JSON.stringify(detect(pyText, 'script')));
+for (const [name, text] of [['Markdown', mdText], ['JSON', jsonText], ['YAML', yamlText]]) {
+  const result = detect(text, 'notes');
+  check(result.lang === '' && result.source === 'none', name + ' 不会被误判为代码', JSON.stringify(result));
+}
+const tinyPy = detect('x = 1\ny = 2', 'a.py');
+check(tinyPy.lang === 'py' && tinyPy.source === 'extension', '证据不足时回退到后缀', JSON.stringify(tinyPy));
+check(detect('x = 1', 'a').lang === '' && detect('', 'a.js').source === 'extension', '极短或空文件不产生内容结论', JSON.stringify([detect('x = 1', 'a'), detect('', 'a.js')]));
+const forced = detect(pyText, 'app.c', 'c');
+check(forced.lang === 'c' && forced.source === 'override' && forced.conflict === false, '手动覆盖优先于内容与后缀', JSON.stringify(forced));
+check(detect(pyText, 'app.c', 'js').conflict === true, '手动覆盖与后缀不同时标记冲突', JSON.stringify(detect(pyText, 'app.c', 'js')));
+check(detect(pyText, 'app.c', 'zz').lang === 'py', '无效覆盖值被忽略', JSON.stringify(detect(pyText, 'app.c', 'zz')));
+const bigPy = detect(new Array(5000).fill('    value = compute(value)').join('\n') + '\n' + pyText, 'big.py');
+check(bigPy.lang === 'py', '大文件采样有上限且结论稳定', JSON.stringify(bigPy).slice(0, 200));
+
+// —— shape vocabulary, legend, module edge styles and the entry gate ——
+const guardKinds = api
+  .flowLineFlow(['try {', '  risky();', '} catch (error) {', '  recover();', '}'].join('\n').split('\n'), 'js', labels, 'k.js')
+  .nodes.filter((node) => !node.synthetic)
+  .map((node) => node.kind);
+check(guardKinds[0] === 'guard' && guardKinds[2] === 'guard', '异常处理行使用独立的守卫形状', guardKinds.join(','));
+
+const recursiveResult = api.flowAnalyzeFunctions(
+  ['function fact(n) {', '  return n <= 1 ? 1 : n * fact(n - 1);', '}'].join('\n').split('\n'),
+  'js',
+  Object.assign({}, labels, { recursiveLabel: '递归' }),
+  'fact.js',
+);
+check(
+  recursiveResult.edges.some((edge) => edge.from === edge.to && edge.label === '递归'),
+  '递归调用边标为递归',
+  JSON.stringify(recursiveResult.edges),
+);
+
+const dualModule = api.flowAnalyzeModule(
+  [
+    { path: 'src/a.js', text: "import { helper } from './b.js';\nexport function main() {\n  return helper(1);\n}\n" },
+    { path: 'src/b.js', text: 'export function helper(x) {\n  return x + 1;\n}\n' },
+  ],
+  'src/a.js',
+  labels,
+);
+const dualEdges = dualModule.edges.map((edge) => edge.from + '>' + edge.to + '[' + edge.kind + ']').join(' | ');
+check(dualEdges.includes('[import]') && dualEdges.includes('[call]'), '同一对文件同时保留依赖边与调用边', dualEdges);
+
+check(viewSource.includes('function FlowLegend') && viewSource.includes("t('形状')") && viewSource.includes("t('连线')"), '流程图提供可折叠图例');
+check(viewSource.includes("t('出口')") && viewSource.includes('dshcv-flowexit'), 'return / throw 节点带出口标记');
+check(viewSource.includes("node.kind === 'jump'") && viewSource.includes("node.kind === 'guard'") && viewSource.includes("node.kind === 'connector'"), '跳转、守卫与汇合点各有独立形状');
+check(viewSource.includes("t('显示注释')") && viewSource.includes('dshcv-flownotecap'), '注释可切换显示');
+check(viewSource.includes('is-back') && src.includes('.dshcv-flowedge.is-back') && src.includes('.dshcv-flowedge.is-early'), '回边与错误返回各有线型');
+check(src.includes('flowLangByExt') && src.includes('sniffedLang') && src.includes('flowDetectLang(String(state.text)'), '无后缀文件按内容嗅探决定是否提供流程图入口');
 
 // —— integration contracts: flow view, hover timing, annotation bridge and 0.4 APIs ——
 check(viewSource.includes('function CodeFlowDoc') && built.includes('function CodeFlowDoc'), '构建产物包含 CodeFlowDoc');

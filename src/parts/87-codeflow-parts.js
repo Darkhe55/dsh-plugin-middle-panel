@@ -1,131 +1,13 @@
-// Presentational pieces of the code-flow view: toolbar, edge layer, node element and status
+// Presentational pieces of the code-flow view: edge layer, node element, class frame and status
 // overlay. They receive state and callbacks from CodeFlowDoc and never mutate shared state.
 
-function flowGranularityLabel(value) {
-  if (value === 'module') return t('模块');
-  if (value === 'function') return t('函数');
-  return t('逐行');
-}
-
-function FlowToolbar(props) {
-  const { layout, modelStatus, view, style, styleOpen, styleLabels, granularity, styleButtonRef } = props;
-  return h(
-    'div',
-    { className: 'dshcv-tools dshcv-flowtools' },
-    props.onBackToSource
-      ? h(
-          'button',
-          {
-            type: 'button',
-            className: 'dshcv-btn',
-            'aria-pressed': 'true',
-            onClick: props.onBackToSource,
-          },
-          t('源代码'),
-        )
-      : null,
-    h(
-      'span',
-      { className: 'dshcv-flowseg', role: 'group', 'aria-label': t('流程粒度') },
-      FLOW_GRANULARITIES.map((value) =>
-        h(
-          'button',
-          {
-            key: value,
-            type: 'button',
-            className: 'dshcv-flowsegbtn',
-            'aria-pressed': granularity === value ? 'true' : 'false',
-            title: t('切换粒度'),
-            onClick: () => props.onGranularity(value),
-          },
-          flowGranularityLabel(value),
-        ),
-      ),
-    ),
-    h(
-      'span',
-      { className: 'dshcv-flowstyle' },
-      h(
-        'button',
-        {
-          type: 'button',
-          ref: styleButtonRef,
-          className: 'dshcv-btn',
-          title: t('选择流程图样式'),
-          'aria-haspopup': 'menu',
-          'aria-expanded': styleOpen ? 'true' : 'false',
-          onClick: props.onToggleStyle,
-        },
-        t('样式') + '：' + styleLabels[style] + ' ▾',
-      ),
-      styleOpen
-        ? h(
-            'div',
-            { className: 'dshcv-flowstylemenu', role: 'menu' },
-            FLOW_STYLES.map((value) =>
-              h(
-                'button',
-                {
-                  key: value,
-                  type: 'button',
-                  role: 'menuitemradio',
-                  'aria-checked': style === value ? 'true' : 'false',
-                  className: 'dshcv-flowstyleitem' + (style === value ? ' is-current' : ''),
-                  onClick: () => props.onPickStyle(value),
-                },
-                h('span', { className: 'dshcv-flowswatch', 'data-style': value }),
-                styleLabels[value],
-              ),
-            ),
-          )
-        : null,
-    ),
-    h('span', { className: 'dshcv-spacer' }),
-    h(
-      'button',
-      {
-        type: 'button',
-        className: 'dshcv-btn',
-        title: t('缩小（Ctrl+滚轮）'),
-        'aria-label': t('缩小'),
-        onClick: () => props.onZoom(1 / 1.22),
-      },
-      '−',
-    ),
-    h('span', { className: 'dshcv-flowzoom' }, Math.round(view.zoom * 100) + '%'),
-    h(
-      'button',
-      {
-        type: 'button',
-        className: 'dshcv-btn',
-        title: t('放大（Ctrl+滚轮）'),
-        'aria-label': t('放大'),
-        onClick: () => props.onZoom(1.22),
-      },
-      '+',
-    ),
-    h(
-      'button',
-      {
-        type: 'button',
-        className: 'dshcv-btn',
-        title: t('适应窗口'),
-        onClick: props.onFit,
-      },
-      t('适应'),
-    ),
-    layout && modelStatus === 'ready'
-      ? h(
-          'span',
-          { className: 'dshcv-msg' },
-          t('{nodes} 个节点 · {edges} 条连线', { nodes: layout.nodes.length, edges: layout.edges.length }),
-        )
-      : null,
-  );
-}
-
+// The edge layer is a stage-sized SVG whose group carries the viewport transform, so the strokes
+// keep their on-screen width at any zoom. The transform is written by flowApplyViewDom.
 function FlowEdgeLayer(props) {
-  const { visibleEdges, stage, view, focusId, markerId } = props;
+  const { visibleEdges, stage, focusId, markerId, groupRef, lod, nodeMap } = props;
+  const tier = lod || 'full';
+  // The density tier draws no edges; the block tier draws one straight path per style.
+  const merged = tier === 'block' ? flowMergeEdges(visibleEdges, nodeMap) : null;
   return h(
     'svg',
     {
@@ -163,27 +45,42 @@ function FlowEdgeLayer(props) {
     ),
     h(
       'g',
-      { transform: 'translate(' + view.x + ' ' + view.y + ') scale(' + view.zoom + ')' },
-      visibleEdges.map((edge) => {
-        const hot = focusId && (edge.from === focusId || edge.to === focusId);
-        const edgeKind =
-          edge.kind === 'false' ? ' is-false' : edge.kind === 'loop' ? ' is-loop' : edge.kind === 'call' ? ' is-call' : edge.kind === 'import' ? ' is-import' : '';
-        const markerSuffix = hot ? '-hot' : edge.kind === 'loop' ? '-accent' : edge.kind === 'false' || edge.kind === 'import' ? '-soft' : '';
-        return h(
-          'g',
-          { key: edge.id, className: 'dshcv-flowedgegroup' + (hot ? ' is-hot' : '') + (edge.kind === 'loop' ? ' is-loop' : '') },
-          h('path', { className: 'dshcv-flowedge' + edgeKind, d: edge.d, markerEnd: 'url(#' + markerId + markerSuffix + ')' }),
-          edge.label
-            ? h('text', { className: 'dshcv-flowedgelabel', x: edge.labelX, y: edge.labelY, textAnchor: 'middle' }, edge.label)
-            : null,
-        );
-      }),
+      { ref: groupRef },
+      merged
+        ? merged.map((group) =>
+            h('path', { key: group.key, className: 'dshcv-flowedge' + (group.line ? ' ' + group.line : ''), d: group.d }),
+          )
+        : tier === 'density'
+          ? null
+          : visibleEdges.map((edge) => {
+              const look = flowEdgeLook(edge);
+              const hot = focusId && (edge.from === focusId || edge.to === focusId);
+              const markerSuffix = hot ? '-hot' : look.marker;
+              return h(
+                'g',
+                {
+                  key: edge.id,
+                  className: 'dshcv-flowedgegroup' + (hot ? ' is-hot' : '') + (look.group ? ' ' + look.group : ''),
+                },
+                h('path', {
+                  className: 'dshcv-flowedge' + (look.line ? ' ' + look.line : ''),
+                  d: edge.d,
+                  markerEnd: 'url(#' + markerId + markerSuffix + ')',
+                }),
+                // Edge labels are text: they only survive the full tier.
+                tier === 'full' && edge.label
+                  ? h('text', { className: 'dshcv-flowedgelabel', x: edge.labelX, y: edge.labelY, textAnchor: 'middle' }, edge.label)
+                  : null,
+              );
+            }),
     ),
   );
 }
 
-function FlowNodeView(props) {
-  const { node, view, currentPath, marks, markHot, pinned, hovered } = props;
+// Nodes live in world coordinates inside the transformed world layer, so a node never carries a
+// transform of its own and panning cannot re-render it.
+const FlowNodeView = React.memo(function FlowNodeView(props) {
+  const { node, currentPath, marks, markHot, pinned, hovered } = props;
   const safe = node.interactive !== false && !node.synthetic;
   const nodeMarks = (marks || []).filter((mark) => flowMarkHitsNode(node, mark, currentPath));
   const handleEnter = safe ? () => props.onEnter(node.id) : undefined;
@@ -198,25 +95,35 @@ function FlowNodeView(props) {
       }
     : undefined;
   const style = {
-    left: view.x + node.x * view.zoom + 'px',
-    top: view.y + node.y * view.zoom + 'px',
+    left: node.x + 'px',
+    top: node.y + 'px',
     width: node.w + 'px',
     height: node.h + 'px',
-    transform: 'scale(' + view.zoom + ')',
-    transformOrigin: '0 0',
   };
+  // Detail tiers: the full tier draws everything, the compact tier keeps the label only, and the
+  // block tier is a bare shape.
+  const tier = props.lod || 'full';
   const children = [h(React.Fragment, { key: 'shape' }, flowShapeElement(node, node.id))];
-  if (node.line) {
-    children.push(h('span', { key: 'line', className: 'dshcv-flowlinenum' }, 'L' + node.line));
+  if (tier !== 'block') {
+    children.push(
+      h('div', { key: 'labelwrap', className: 'dshcv-flowtextwrap' }, h('span', { className: 'dshcv-flowlabel', title: node.label }, node.label)),
+    );
   }
-  children.push(
-    h('div', { key: 'labelwrap', className: 'dshcv-flowtextwrap' }, h('span', { className: 'dshcv-flowlabel', title: node.label }, node.label)),
-  );
-  if (node.subtitle) children.push(h('span', { key: 'subtitle', className: 'dshcv-flowsub' }, node.subtitle));
-  if (nodeMarks.length) {
-    const shown = nodeMarks.slice(0, 3).map((mark) => h('span', { key: mark.id, className: 'dshcv-flowbadge', title: mark.note || '' }, String(mark.n)));
-    if (nodeMarks.length > 3) shown.push(h('span', { key: 'more', className: 'dshcv-flowbadge' }, '+' + (nodeMarks.length - 3)));
-    children.push(h('span', { key: 'badges', className: 'dshcv-flowbadges' }, shown));
+  if (tier === 'full') {
+    if (node.line) children.push(h('span', { key: 'line', className: 'dshcv-flowlinenum' }, 'L' + node.line));
+    if (node.subtitle) children.push(h('span', { key: 'subtitle', className: 'dshcv-flowsub' }, node.subtitle));
+    if (node.note) children.push(h('span', { key: 'note', className: 'dshcv-flownote', title: node.note }, t('注')));
+    if (node.note && props.showNotes) {
+      children.push(h('span', { key: 'notecap', className: 'dshcv-flownotecap', title: node.note }, String(node.note).split('\n')[0]));
+    }
+    if (node.entry) children.push(h('span', { key: 'entry', className: 'dshcv-flowentry' }, t('入口')));
+    // A return or throw is a capsule like Start and End, told apart by its exit marker.
+    if (node.kind === 'terminal' && !node.synthetic) children.push(h('span', { key: 'exit', className: 'dshcv-flowexit' }, t('出口')));
+    if (nodeMarks.length) {
+      const shown = nodeMarks.slice(0, 3).map((mark) => h('span', { key: mark.id, className: 'dshcv-flowbadge', title: mark.note || '' }, String(mark.n)));
+      if (nodeMarks.length > 3) shown.push(h('span', { key: 'more', className: 'dshcv-flowbadge' }, '+' + (nodeMarks.length - 3)));
+      children.push(h('span', { key: 'badges', className: 'dshcv-flowbadges' }, shown));
+    }
   }
   return h(
     'div',
@@ -243,10 +150,37 @@ function FlowNodeView(props) {
     },
     children,
   );
+});
+
+// The hover or pinned card, positioned by the pure placement helper. The key changes with the
+// pin state so switching between hover and pin mounts a fresh card.
+function FlowDocCard(props) {
+  const { node, placement, pinned, leaving, currentPath, sourceLines, lang, granularity } = props;
+  if (!node || !placement) return null;
+  return h(
+    FlowCard,
+    Object.assign(
+      {
+        key: node.id + (pinned ? ':pin' : ':hover'),
+        node,
+        pinned,
+        leaving,
+        currentPath,
+        sourceLines,
+        lang,
+        granularity,
+        onClose: props.onClose,
+        onHoverEnter: props.onHoverEnter,
+        onHoverLeave: props.onHoverLeave,
+        onPinFromCard: props.onPinFromCard,
+      },
+      placement,
+    ),
+  );
 }
 
-function FlowClassFrame(props) {
-  const { node, view, onToggle } = props;
+const FlowClassFrame = React.memo(function FlowClassFrame(props) {
+  const { node, onToggle } = props;
   const info = node.classInfo || {};
   const collapsed = Boolean(info.collapsed);
   const label = node.label || node.name || 'Class';
@@ -260,12 +194,10 @@ function FlowClassFrame(props) {
       'data-kind': 'class',
       'data-class-state': collapsed ? 'collapsed' : 'expanded',
       style: {
-        left: view.x + node.x * view.zoom + 'px',
-        top: view.y + node.y * view.zoom + 'px',
+        left: node.x + 'px',
+        top: node.y + 'px',
         width: node.w + 'px',
         height: node.h + 'px',
-        transform: 'scale(' + view.zoom + ')',
-        transformOrigin: '0 0',
       },
     },
     h(
@@ -288,7 +220,7 @@ function FlowClassFrame(props) {
       h('span', { className: 'dshcv-flowclasscount' }, t('{count} 个函数', { count })),
     ),
   );
-}
+});
 
 function FlowOverlay(props) {
   const { model, textState, granularity, moduleState, progress } = props;
@@ -322,4 +254,56 @@ function FlowOverlay(props) {
     return h('div', { className: 'dshcv-flowstate' }, h('span', null, t('这一级没有可显示的代码行。')));
   }
   return null;
+}
+
+// Groups and class frames stay behind the edge layer; nodes stay in front of it. Both live in
+// world coordinates, so the viewport is a single transform per layer.
+function flowWorldChildren(layout, visible, options) {
+  const { currentPath, marks, hoverMark, pinnedId, hoverId, showNotes, handlers, lod } = options;
+  const tier = lod || 'full';
+  const backChildren = [];
+  const worldChildren = [];
+  for (const group of (layout && layout.groups) || []) {
+    backChildren.push(
+      h(
+        'div',
+        {
+          key: 'group:' + group.id,
+          className: 'dshcv-flowgroup',
+          style: { left: group.x + 'px', top: group.y + 'px', width: group.w + 'px', height: group.h + 'px' },
+        },
+        h(
+          'div',
+          { className: 'dshcv-flowgrouptitle', title: group.title },
+          h('span', { className: 'dshcv-flowgroupdot' }),
+          h('span', null, group.title),
+        ),
+      ),
+    );
+  }
+  for (const node of visible.nodes) {
+    if (node.kind === 'class' && node.classInfo) {
+      backChildren.push(h(FlowClassFrame, { key: node.id, node, onToggle: handlers.onToggleClass }));
+      continue;
+    }
+    // The density tier draws no nodes at all: the heat bitmap and the frames carry the overview.
+    if (tier === 'density') continue;
+    worldChildren.push(
+      h(FlowNodeView, {
+        key: node.id,
+        node,
+        lod: tier,
+        showNotes,
+        currentPath,
+        marks,
+        markHot: Boolean(hoverMark && flowMarkHitsNode(node, hoverMark, currentPath)),
+        pinned: pinnedId === node.id,
+        hovered: hoverId === node.id,
+        onEnter: handlers.onEnter,
+        onLeave: handlers.onLeave,
+        onPin: handlers.onPin,
+      }),
+    );
+  }
+  return { backChildren, worldChildren };
 }
