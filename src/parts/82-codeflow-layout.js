@@ -172,7 +172,21 @@ function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metr
     group.forEach((item, index) => centers.set(item.id, actual[index] + shift));
   }
 
-    const gapCrossings = flowGapCrossings(compEdges, edgeInfo, realItems);
+  // Ports and the two gaps a layer borders, needed before the bands are sized: a gap grows with
+  // the number of lines that run along it, forward edges and back or self edges alike.
+  const ports = flowPortAssignments(compEdges, byId, layer, direction);
+  const layerIndexByKey = new Map(layerKeys.map((key, index) => [key, index]));
+  // A gap is named by the layer it follows; the margin before the first band has no layer of
+  // its own, so it gets a key of its own.
+  const FLOW_TOP_GAP = '__top';
+  const gapBefore = (key) => {
+    const index = layerIndexByKey.get(key);
+    return index === undefined || index === 0 ? FLOW_TOP_GAP : layerKeys[index - 1];
+  };
+  // A back or self edge leaves through one gap and arrives through another: downwards that is
+  // the gap below its source and the gap above its target, sideways the gap left of both.
+  const gapKeys = { out: (key) => (direction === 'TB' ? key : gapBefore(key)), in: (key) => gapBefore(key) };
+  const gapUsage = flowGapUsage(compEdges, edgeInfo, realItems, gapKeys, () => 0);
 
   // Main-axis positions and layer bands.
   const bands = new Map();
@@ -191,7 +205,7 @@ function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metr
         item.y = centers.get(item.id) - item.h / 2;
       }
     }
-    mainCursor += bandSize + Math.max(metrics.layerGap, ((gapCrossings.get(key) || 0) + 1) * FLOW_TRACK_GAP + 8);
+    mainCursor += bandSize + Math.max(metrics.layerGap, ((gapUsage.get(key) || []).length + 1) * FLOW_TRACK_GAP + 8);
   }
   for (const item of items) {
     if (item.real) {
@@ -241,7 +255,6 @@ function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metr
     }
   }
 
-  const layerIndexByKey = new Map(layerKeys.map((key, index) => [key, index]));
   const neighbourBand = (key, delta) => {
     const index = layerIndexByKey.get(key);
     if (index === undefined) return null;
@@ -274,27 +287,32 @@ function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metr
           return previous ? (previous.right + current.left) / 2 : current.left - metrics.layerGap / 2;
         },
       };
-  // Every forward edge gets a track of its own in each gap it crosses, so two lines never share
-  // a run. `gapSpan` gives the free space between two layer bands.
-  const gapSpan = (key) => {
-    const current = band(key);
-    const next = neighbourBand(key, 1);
-    if (!next) return null;
+  // The free space a gap offers: between two layer bands, or the margin outside the first and
+  // the last band, where back edges also run. A line never shares a run with another one.
+  const gapSpan = (gapKey) => {
+    const first = band(layerKeys[0]);
+    if (gapKey === FLOW_TOP_GAP) return direction === 'TB' ? { from: first.top - metrics.layerGap, to: first.top } : { from: first.left - metrics.layerGap, to: first.left };
+    const current = band(gapKey);
+    const next = neighbourBand(gapKey, 1);
+    if (!next) return direction === 'TB' ? { from: current.bottom, to: current.bottom + metrics.layerGap } : { from: current.right, to: current.right + metrics.layerGap };
     return direction === 'TB' ? { from: current.bottom, to: next.top } : { from: current.right, to: next.left };
   };
-  const ports = flowPortAssignments(compEdges, byId, layer, direction);
-  // Tracks follow the port an edge really leaves from, so the stubs inside a gap do not cross.
-  const entryCross = (edge, item) => {
+  // Tracks follow the port a line really leaves from or arrives at, so the stubs do not cross.
+  const entryCross = (edge, item, isSource) => {
     const port = ports.get(edge.id);
-    const offset = item.real && port ? port.fromOffset : 0;
+    const offset = item.real && port ? (isSource ? port.fromOffset : port.toOffset) : 0;
     return direction === 'TB' ? item.x + item.w / 2 + offset : item.y + item.h / 2 + offset;
   };
-  const edgeTracks = flowGapTracks(compEdges, edgeInfo, realItems, gapSpan, direction, entryCross);
+  const edgeTracks = flowGapTracks(flowGapUsage(compEdges, edgeInfo, realItems, gapKeys, entryCross), gapSpan);
+  const selfIndexes = flowSelfIndexes(compEdges, edgeInfo);
+  const trackOf = (edgeId, gapKey, slot) => {
+    const map = edgeTracks.get(edgeId);
+    return map && gapKey !== undefined && gapKey !== null ? map.get(gapKey + (slot ? '#1' : '#0')) : undefined;
+  };
   const routes = new Map();
   for (const edge of compEdges) {
     const info = edgeInfo.get(edge.id);
     const port = ports.get(edge.id) || { fromOffset: 0, toOffset: 0 };
-    const tracks = edgeTracks.get(edge.id);
     const route = flowRouteEdge(edge, byId.get(edge.from), byId.get(edge.to), {
       direction,
       fromOffset: port.fromOffset,
@@ -303,7 +321,10 @@ function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metr
       toLayer: realItems.get(edge.to).layer,
       dummies: info.dummies,
       gaps,
-      trackAt: (key) => (tracks && tracks.has(key) ? tracks.get(key) : direction === 'TB' ? gaps.below(key) : gaps.right(key)),
+      trackAt: (key) => trackOf(edge.id, key, 0) ?? (direction === 'TB' ? gaps.below(key) : gaps.right(key)),
+      trackOut: (key) => trackOf(edge.id, gapKeys.out(key), 0) ?? (direction === 'TB' ? gaps.below(key) : gaps.left(key)),
+      trackIn: (key) => trackOf(edge.id, gapKeys.in(key), 1) ?? (direction === 'TB' ? gaps.above(key) : gaps.left(key)),
+      selfIndex: selfIndexes.get(edge.id),
       self: info.self,
       back: info.back,
       lane: info.lane,

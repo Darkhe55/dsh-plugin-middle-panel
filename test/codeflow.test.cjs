@@ -589,7 +589,6 @@ const fanEdges = [
 const gapRunClashes = (layout, direction) => {
   const runs = [];
   for (const edge of layout.edges) {
-    if (edge.back || edge.self) continue;
     const points = edge.points || [];
     for (let index = 0; index + 1 < points.length; index += 1) {
       const from = points[index];
@@ -617,6 +616,45 @@ const fanLR = api.flowLayout(fanNodes, fanEdges, { direction: 'LR' });
 check(gapRunClashes(fanLR, 'LR').length === 0, 'LR 布局里同一间隙的连线不共线重叠', JSON.stringify(gapRunClashes(fanLR, 'LR')));
 const fanPorts = fanTB.edges.filter((edge) => edge.from === 'a').map((edge) => edge.points[0].x);
 check(new Set(fanPorts).size === 3, '起止胶囊节点也分散端口，三条出线不在同一个锚点', JSON.stringify(fanPorts));
+// 回边与自环以前全部落在间隙中线上：彼此重叠，还会压住前向边的轨道。
+const loopNodes = [
+  { id: 'a', kind: 'start', label: 'start' },
+  { id: 'b', kind: 'process', label: 'b' },
+  { id: 'c', kind: 'process', label: 'c' },
+  { id: 'd', kind: 'end', label: 'end' },
+];
+const loopEdges = [
+  { id: 'ab', from: 'a', to: 'b' },
+  { id: 'bc', from: 'b', to: 'c' },
+  { id: 'cd', from: 'c', to: 'd' },
+  { id: 'cb', from: 'c', to: 'b' },
+  { id: 'cc', from: 'c', to: 'c' },
+  { id: 'cc2', from: 'c', to: 'c' },
+];
+const loopTB = api.flowLayout(loopNodes, loopEdges, { direction: 'TB' });
+check(gapRunClashes(loopTB, 'TB').length === 0, 'TB 布局里回边与自环也各走一条轨道', JSON.stringify(gapRunClashes(loopTB, 'TB')));
+const loopLR = api.flowLayout(loopNodes, loopEdges, { direction: 'LR' });
+check(gapRunClashes(loopLR, 'LR').length === 0, 'LR 布局里回边与自环也各走一条轨道', JSON.stringify(gapRunClashes(loopLR, 'LR')));
+// 两条回边共用同一个间隙：一条从这一层出发、一条回到这一层。方向映射写错时它们会一起
+// 退回间隙中线，横向布局里就是两条重叠的竖线。
+const crossNodes = [
+  { id: 'a', kind: 'start', label: 'start' },
+  { id: 'b1', kind: 'process', label: 'b1' },
+  { id: 'b2', kind: 'process', label: 'b2' },
+  { id: 'c', kind: 'end', label: 'end' },
+];
+const crossEdges = [
+  { id: 'a-b1', from: 'a', to: 'b1' },
+  { id: 'a-b2', from: 'a', to: 'b2' },
+  { id: 'b1-c', from: 'b1', to: 'c' },
+  { id: 'b2-c', from: 'b2', to: 'c' },
+  { id: 'c-b1', from: 'c', to: 'b1' },
+  { id: 'b2-a', from: 'b2', to: 'a' },
+];
+const crossTB = api.flowLayout(crossNodes, crossEdges, { direction: 'TB' });
+check(gapRunClashes(crossTB, 'TB').length === 0, 'TB 布局里出发与到达共用间隙的两条回边不重叠', JSON.stringify(gapRunClashes(crossTB, 'TB')));
+const crossLR = api.flowLayout(crossNodes, crossEdges, { direction: 'LR' });
+check(gapRunClashes(crossLR, 'LR').length === 0, 'LR 布局里出发与到达共用间隙的两条回边不重叠', JSON.stringify(gapRunClashes(crossLR, 'LR')));
 const cycle = api.flowAnalyzeFunctions(jsSample.split('\n'), 'js', labels, 'demo.js');
 const cycleLayout = api.flowLayout(cycle.nodes.map((node) => Object.assign({}, node, { subtitle: 'L' + node.headerLine + '-' + node.endLine })), cycle.edges, { direction: 'LR' });
 check(cycleLayout.nodes.length === cycle.nodes.length, '循环调用图仍可布局');

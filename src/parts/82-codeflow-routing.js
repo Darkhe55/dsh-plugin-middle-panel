@@ -178,40 +178,53 @@ function flowRouteBounds(points, labelPoint, padding) {
   return [minX - pad, minY - pad, maxX + pad, maxY + pad];
 }
 
-// How many forward edges cross each layer gap. Every one of them gets a track of its own, so a
-// busy gap grows instead of stacking its lines on the same row.
-function flowGapCrossings(compEdges, edgeInfo, realItems) {
-  const counts = new Map();
+// Every line that runs along a layer gap gets a track of its own in it: a forward edge on its
+// way down, a back or self edge on its way out and back in. `keys.below(layer)` and
+// `keys.above(layer)` name the two gaps a layer borders. Without this every line of a gap ran
+// along its midpoint, so two of them could overlap for their whole length.
+function flowGapUsage(compEdges, edgeInfo, realItems, keys, crossAt) {
+  const usage = new Map();
+  const add = (gapKey, id, cross, order, slot) => {
+    if (gapKey === undefined || gapKey === null) return;
+    if (!usage.has(gapKey)) usage.set(gapKey, []);
+    usage.get(gapKey).push({ id, cross, order, slot });
+  };
   for (const edge of compEdges) {
     const info = edgeInfo.get(edge.id);
-    if (info.back || info.self) continue;
-    const chain = [realItems.get(edge.from), ...info.dummies, realItems.get(edge.to)];
+    const from = realItems.get(edge.from);
+    const to = realItems.get(edge.to);
+    if (info.self || info.back) {
+      add(keys.out(from.layer), edge.id, crossAt(edge, from, true), 0, 0);
+      add(keys.in(to.layer), edge.id, crossAt(edge, to, false), 1, 1);
+      continue;
+    }
+    const chain = [from, ...info.dummies, to];
     for (let index = 0; index + 1 < chain.length; index += 1) {
-      const key = chain[index].layer;
-      counts.set(key, (counts.get(key) || 0) + 1);
+      add(chain[index].layer, edge.id, crossAt(edge, chain[index], index === 0), index, 0);
     }
   }
-  return counts;
+  return usage;
 }
 
+// Several self loops on one node would otherwise stack on the same stub, so each one gets an index.
+function flowSelfIndexes(compEdges, edgeInfo) {
+  const counts = new Map();
+  const indexes = new Map();
+  for (const edge of compEdges) {
+    const info = edgeInfo.get(edge.id);
+    if (!info || !info.self) continue;
+    const seen = counts.get(edge.from) || 0;
+    indexes.set(edge.id, seen);
+    counts.set(edge.from, seen + 1);
+  }
+  return indexes;
+}
 // One track per crossing edge in every gap, ordered by where the edge enters the gap so the runs
 // nest instead of crossing. Without this every edge of a gap ran along its midpoint and two of
 // them could overlap for their whole length.
-function flowGapTracks(compEdges, edgeInfo, realItems, spanAt, direction, crossAt) {
-  const order = new Map();
-  for (const edge of compEdges) {
-    const info = edgeInfo.get(edge.id);
-    if (info.back || info.self) continue;
-    const chain = [realItems.get(edge.from), ...info.dummies, realItems.get(edge.to)];
-    for (let index = 0; index + 1 < chain.length; index += 1) {
-      const upper = chain[index];
-      if (!order.has(upper.layer)) order.set(upper.layer, []);
-      const cross = crossAt ? crossAt(edge, upper) : direction === 'TB' ? upper.x + upper.w / 2 : upper.y + upper.h / 2;
-      order.get(upper.layer).push({ id: edge.id, index, cross });
-    }
-  }
+function flowGapTracks(usage, spanAt) {
   const tracks = new Map();
-  for (const [key, list] of order) {
+  for (const [key, list] of usage) {
     const span = spanAt(key);
     if (!span) continue;
     const size = span.to - span.from;
@@ -219,10 +232,10 @@ function flowGapTracks(compEdges, edgeInfo, realItems, spanAt, direction, crossA
     const start = span.from + (size - step * (list.length - 1)) / 2;
     list
       .slice()
-      .sort((left, right) => left.cross - right.cross || left.index - right.index || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0))
+      .sort((left, right) => left.cross - right.cross || left.order - right.order || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0))
       .forEach((entry, position) => {
         if (!tracks.has(entry.id)) tracks.set(entry.id, new Map());
-        tracks.get(entry.id).set(key, start + step * position);
+        tracks.get(entry.id).set(entry.slot ? key + '#1' : key + '#0', start + step * position);
       });
   }
   return tracks;
@@ -236,9 +249,9 @@ function flowRouteEdge(edge, from, to, options) {
   let label = null;
   if (options.self) {
     if (direction === 'TB') {
-      const centerX = from.x + from.w / 2;
-      const downY = options.gaps.below(options.fromLayer);
-      const upY = options.gaps.above(options.toLayer);
+      const centerX = from.x + from.w / 2 + (options.selfIndex || 0) * 10;
+      const downY = options.trackOut ? options.trackOut(options.fromLayer) : options.gaps.below(options.fromLayer);
+      const upY = options.trackIn ? options.trackIn(options.toLayer) : options.gaps.above(options.toLayer);
       points.push(
         { x: centerX, y: from.y + from.h },
         { x: centerX, y: downY },
@@ -249,8 +262,8 @@ function flowRouteEdge(edge, from, to, options) {
       );
       if (edge.label) label = { x: options.lane - 16, y: (downY + upY) / 2 };
     } else {
-      const loopX = from.x + from.w + 28;
-      const centerY = from.y + from.h / 2;
+      const loopX = from.x + from.w + 28 + (options.selfIndex || 0) * 12;
+      const centerY = from.y + from.h / 2 + (options.selfIndex || 0) * 10;
       const drop = Math.min(18, from.h * 0.28);
       points.push({ x: from.x + from.w, y: centerY }, { x: loopX, y: centerY }, { x: loopX, y: centerY + drop }, { x: from.x + from.w, y: centerY + drop });
       if (edge.label) label = { x: loopX + 14, y: centerY + drop / 2 };
@@ -261,8 +274,8 @@ function flowRouteEdge(edge, from, to, options) {
     const sourceY = from.y + from.h;
     const targetY = to.y;
     if (options.back) {
-      const downY = options.gaps.below(options.fromLayer);
-      const upY = options.gaps.above(options.toLayer);
+      const downY = options.trackOut ? options.trackOut(options.fromLayer) : options.gaps.below(options.fromLayer);
+      const upY = options.trackIn ? options.trackIn(options.toLayer) : options.gaps.above(options.toLayer);
       const laneX = options.lane;
       points.push({ x: sourceX, y: sourceY }, { x: sourceX, y: downY }, { x: laneX, y: downY }, { x: laneX, y: upY }, { x: targetX, y: upY }, { x: targetX, y: targetY });
       if (edge.label) label = { x: laneX + (options.laneSide === 'left' ? 16 : -16), y: (downY + upY) / 2 };
@@ -290,8 +303,8 @@ function flowRouteEdge(edge, from, to, options) {
     const sourceY = from.y + from.h / 2 + (options.fromOffset || 0);
     const targetY = to.y + to.h / 2 + (options.toOffset || 0);
     if (options.back) {
-      const sourceGap = options.gaps.left(options.fromLayer);
-      const targetGap = options.gaps.left(options.toLayer);
+      const sourceGap = options.trackOut ? options.trackOut(options.fromLayer) : options.gaps.left(options.fromLayer);
+      const targetGap = options.trackIn ? options.trackIn(options.toLayer) : options.gaps.left(options.toLayer);
       const laneY = options.lane;
       points.push({ x: from.x, y: sourceY }, { x: sourceGap, y: sourceY }, { x: sourceGap, y: laneY }, { x: targetGap, y: laneY }, { x: targetGap, y: targetY }, { x: to.x, y: targetY });
       if (edge.label) label = { x: sourceGap - 14, y: laneY + 14 };

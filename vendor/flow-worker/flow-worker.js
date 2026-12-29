@@ -2755,34 +2755,44 @@ maxY = Math.max(maxY, labelPoint.y + 8);
 const pad = padding === undefined ? 10 : padding;
 return [minX - pad, minY - pad, maxX + pad, maxY + pad];
 }
-function flowGapCrossings(compEdges, edgeInfo, realItems) {
+function flowGapUsage(compEdges, edgeInfo, realItems, keys, crossAt) {
+const usage = new Map();
+const add = (gapKey, id, cross, order, slot) => {
+if (gapKey === undefined || gapKey === null) return;
+if (!usage.has(gapKey)) usage.set(gapKey, []);
+usage.get(gapKey).push({ id, cross, order, slot });
+};
+for (const edge of compEdges) {
+const info = edgeInfo.get(edge.id);
+const from = realItems.get(edge.from);
+const to = realItems.get(edge.to);
+if (info.self || info.back) {
+add(keys.out(from.layer), edge.id, crossAt(edge, from, true), 0, 0);
+add(keys.in(to.layer), edge.id, crossAt(edge, to, false), 1, 1);
+continue;
+}
+const chain = [from, ...info.dummies, to];
+for (let index = 0; index + 1 < chain.length; index += 1) {
+add(chain[index].layer, edge.id, crossAt(edge, chain[index], index === 0), index, 0);
+}
+}
+return usage;
+}
+function flowSelfIndexes(compEdges, edgeInfo) {
 const counts = new Map();
+const indexes = new Map();
 for (const edge of compEdges) {
 const info = edgeInfo.get(edge.id);
-if (info.back || info.self) continue;
-const chain = [realItems.get(edge.from), ...info.dummies, realItems.get(edge.to)];
-for (let index = 0; index + 1 < chain.length; index += 1) {
-const key = chain[index].layer;
-counts.set(key, (counts.get(key) || 0) + 1);
+if (!info || !info.self) continue;
+const seen = counts.get(edge.from) || 0;
+indexes.set(edge.id, seen);
+counts.set(edge.from, seen + 1);
 }
+return indexes;
 }
-return counts;
-}
-function flowGapTracks(compEdges, edgeInfo, realItems, spanAt, direction, crossAt) {
-const order = new Map();
-for (const edge of compEdges) {
-const info = edgeInfo.get(edge.id);
-if (info.back || info.self) continue;
-const chain = [realItems.get(edge.from), ...info.dummies, realItems.get(edge.to)];
-for (let index = 0; index + 1 < chain.length; index += 1) {
-const upper = chain[index];
-if (!order.has(upper.layer)) order.set(upper.layer, []);
-const cross = crossAt ? crossAt(edge, upper) : direction === 'TB' ? upper.x + upper.w / 2 : upper.y + upper.h / 2;
-order.get(upper.layer).push({ id: edge.id, index, cross });
-}
-}
+function flowGapTracks(usage, spanAt) {
 const tracks = new Map();
-for (const [key, list] of order) {
+for (const [key, list] of usage) {
 const span = spanAt(key);
 if (!span) continue;
 const size = span.to - span.from;
@@ -2790,10 +2800,10 @@ const step = Math.min(FLOW_TRACK_GAP, size / (list.length + 1));
 const start = span.from + (size - step * (list.length - 1)) / 2;
 list
 .slice()
-.sort((left, right) => left.cross - right.cross || left.index - right.index || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0))
+.sort((left, right) => left.cross - right.cross || left.order - right.order || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0))
 .forEach((entry, position) => {
 if (!tracks.has(entry.id)) tracks.set(entry.id, new Map());
-tracks.get(entry.id).set(key, start + step * position);
+tracks.get(entry.id).set(entry.slot ? key + '#1' : key + '#0', start + step * position);
 });
 }
 return tracks;
@@ -2804,9 +2814,9 @@ const points = [];
 let label = null;
 if (options.self) {
 if (direction === 'TB') {
-const centerX = from.x + from.w / 2;
-const downY = options.gaps.below(options.fromLayer);
-const upY = options.gaps.above(options.toLayer);
+const centerX = from.x + from.w / 2 + (options.selfIndex || 0) * 10;
+const downY = options.trackOut ? options.trackOut(options.fromLayer) : options.gaps.below(options.fromLayer);
+const upY = options.trackIn ? options.trackIn(options.toLayer) : options.gaps.above(options.toLayer);
 points.push(
 { x: centerX, y: from.y + from.h },
 { x: centerX, y: downY },
@@ -2817,8 +2827,8 @@ points.push(
 );
 if (edge.label) label = { x: options.lane - 16, y: (downY + upY) / 2 };
 } else {
-const loopX = from.x + from.w + 28;
-const centerY = from.y + from.h / 2;
+const loopX = from.x + from.w + 28 + (options.selfIndex || 0) * 12;
+const centerY = from.y + from.h / 2 + (options.selfIndex || 0) * 10;
 const drop = Math.min(18, from.h * 0.28);
 points.push({ x: from.x + from.w, y: centerY }, { x: loopX, y: centerY }, { x: loopX, y: centerY + drop }, { x: from.x + from.w, y: centerY + drop });
 if (edge.label) label = { x: loopX + 14, y: centerY + drop / 2 };
@@ -2829,8 +2839,8 @@ const targetX = to.x + to.w / 2 + (options.toOffset || 0);
 const sourceY = from.y + from.h;
 const targetY = to.y;
 if (options.back) {
-const downY = options.gaps.below(options.fromLayer);
-const upY = options.gaps.above(options.toLayer);
+const downY = options.trackOut ? options.trackOut(options.fromLayer) : options.gaps.below(options.fromLayer);
+const upY = options.trackIn ? options.trackIn(options.toLayer) : options.gaps.above(options.toLayer);
 const laneX = options.lane;
 points.push({ x: sourceX, y: sourceY }, { x: sourceX, y: downY }, { x: laneX, y: downY }, { x: laneX, y: upY }, { x: targetX, y: upY }, { x: targetX, y: targetY });
 if (edge.label) label = { x: laneX + (options.laneSide === 'left' ? 16 : -16), y: (downY + upY) / 2 };
@@ -2858,8 +2868,8 @@ label = { x: sourceX + side * 17, y: sourceY + Math.max(9, Math.min(20, gap * 0.
 const sourceY = from.y + from.h / 2 + (options.fromOffset || 0);
 const targetY = to.y + to.h / 2 + (options.toOffset || 0);
 if (options.back) {
-const sourceGap = options.gaps.left(options.fromLayer);
-const targetGap = options.gaps.left(options.toLayer);
+const sourceGap = options.trackOut ? options.trackOut(options.fromLayer) : options.gaps.left(options.fromLayer);
+const targetGap = options.trackIn ? options.trackIn(options.toLayer) : options.gaps.left(options.toLayer);
 const laneY = options.lane;
 points.push({ x: from.x, y: sourceY }, { x: sourceGap, y: sourceY }, { x: sourceGap, y: laneY }, { x: targetGap, y: laneY }, { x: targetGap, y: targetY }, { x: to.x, y: targetY });
 if (edge.label) label = { x: sourceGap - 14, y: laneY + 14 };
@@ -3083,7 +3093,15 @@ previousCenter = center;
 const shift = desired.reduce((sum, value, index) => sum + value - actual[index], 0) / group.length;
 group.forEach((item, index) => centers.set(item.id, actual[index] + shift));
 }
-const gapCrossings = flowGapCrossings(compEdges, edgeInfo, realItems);
+const ports = flowPortAssignments(compEdges, byId, layer, direction);
+const layerIndexByKey = new Map(layerKeys.map((key, index) => [key, index]));
+const FLOW_TOP_GAP = '__top';
+const gapBefore = (key) => {
+const index = layerIndexByKey.get(key);
+return index === undefined || index === 0 ? FLOW_TOP_GAP : layerKeys[index - 1];
+};
+const gapKeys = { out: (key) => (direction === 'TB' ? key : gapBefore(key)), in: (key) => gapBefore(key) };
+const gapUsage = flowGapUsage(compEdges, edgeInfo, realItems, gapKeys, () => 0);
 const bands = new Map();
 let mainCursor = 0;
 for (const key of layerKeys) {
@@ -3100,7 +3118,7 @@ item.x = item.main;
 item.y = centers.get(item.id) - item.h / 2;
 }
 }
-mainCursor += bandSize + Math.max(metrics.layerGap, ((gapCrossings.get(key) || 0) + 1) * FLOW_TRACK_GAP + 8);
+mainCursor += bandSize + Math.max(metrics.layerGap, ((gapUsage.get(key) || []).length + 1) * FLOW_TRACK_GAP + 8);
 }
 for (const item of items) {
 if (item.real) {
@@ -3148,7 +3166,6 @@ bottomLanes += 1;
 info.laneSide = 'right';
 }
 }
-const layerIndexByKey = new Map(layerKeys.map((key, index) => [key, index]));
 const neighbourBand = (key, delta) => {
 const index = layerIndexByKey.get(key);
 if (index === undefined) return null;
@@ -3181,24 +3198,29 @@ const previous = neighbourBand(key, -1);
 return previous ? (previous.right + current.left) / 2 : current.left - metrics.layerGap / 2;
 },
 };
-const gapSpan = (key) => {
-const current = band(key);
-const next = neighbourBand(key, 1);
-if (!next) return null;
+const gapSpan = (gapKey) => {
+const first = band(layerKeys[0]);
+if (gapKey === FLOW_TOP_GAP) return direction === 'TB' ? { from: first.top - metrics.layerGap, to: first.top } : { from: first.left - metrics.layerGap, to: first.left };
+const current = band(gapKey);
+const next = neighbourBand(gapKey, 1);
+if (!next) return direction === 'TB' ? { from: current.bottom, to: current.bottom + metrics.layerGap } : { from: current.right, to: current.right + metrics.layerGap };
 return direction === 'TB' ? { from: current.bottom, to: next.top } : { from: current.right, to: next.left };
 };
-const ports = flowPortAssignments(compEdges, byId, layer, direction);
-const entryCross = (edge, item) => {
+const entryCross = (edge, item, isSource) => {
 const port = ports.get(edge.id);
-const offset = item.real && port ? port.fromOffset : 0;
+const offset = item.real && port ? (isSource ? port.fromOffset : port.toOffset) : 0;
 return direction === 'TB' ? item.x + item.w / 2 + offset : item.y + item.h / 2 + offset;
 };
-const edgeTracks = flowGapTracks(compEdges, edgeInfo, realItems, gapSpan, direction, entryCross);
+const edgeTracks = flowGapTracks(flowGapUsage(compEdges, edgeInfo, realItems, gapKeys, entryCross), gapSpan);
+const selfIndexes = flowSelfIndexes(compEdges, edgeInfo);
+const trackOf = (edgeId, gapKey, slot) => {
+const map = edgeTracks.get(edgeId);
+return map && gapKey !== undefined && gapKey !== null ? map.get(gapKey + (slot ? '#1' : '#0')) : undefined;
+};
 const routes = new Map();
 for (const edge of compEdges) {
 const info = edgeInfo.get(edge.id);
 const port = ports.get(edge.id) || { fromOffset: 0, toOffset: 0 };
-const tracks = edgeTracks.get(edge.id);
 const route = flowRouteEdge(edge, byId.get(edge.from), byId.get(edge.to), {
 direction,
 fromOffset: port.fromOffset,
@@ -3207,7 +3229,10 @@ fromLayer: realItems.get(edge.from).layer,
 toLayer: realItems.get(edge.to).layer,
 dummies: info.dummies,
 gaps,
-trackAt: (key) => (tracks && tracks.has(key) ? tracks.get(key) : direction === 'TB' ? gaps.below(key) : gaps.right(key)),
+trackAt: (key) => trackOf(edge.id, key, 0) ?? (direction === 'TB' ? gaps.below(key) : gaps.right(key)),
+trackOut: (key) => trackOf(edge.id, gapKeys.out(key), 0) ?? (direction === 'TB' ? gaps.below(key) : gaps.left(key)),
+trackIn: (key) => trackOf(edge.id, gapKeys.in(key), 1) ?? (direction === 'TB' ? gaps.above(key) : gaps.left(key)),
+selfIndex: selfIndexes.get(edge.id),
 self: info.self,
 back: info.back,
 lane: info.lane,
