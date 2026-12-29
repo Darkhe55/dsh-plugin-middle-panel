@@ -9812,7 +9812,7 @@ const FLOW_CSS = [
 '.dshcv-flowsearchinput{width:150px;height:24px;box-sizing:border-box;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px}',
 '.dshcv-flowsearchinput:focus{outline:none;border-color:var(--dsw-alias-brand-primary)}',
 '.dshcv-flowsearchcount{color:var(--dsw-alias-label-secondary);font-size:11px;white-space:nowrap}',
-'.dshcv-flowminimapdock{position:absolute;right:12px;bottom:12px;z-index:15;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}',
+'.dshcv-flowminimapdock{position:absolute;right:12px;bottom:12px;z-index:15;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:auto}',
 '.dshcv-flowminimapbtn{pointer-events:auto;height:24px;padding:0 9px;font-size:11px}',
 '.dshcv-flowminimap{position:relative;box-sizing:border-box;pointer-events:auto;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-bg-overlay) 88%,var(--dsw-alias-bg-base));overflow:hidden;cursor:crosshair;touch-action:none}',
 '.dshcv-flowminimapmap{position:absolute;left:0;top:0;display:block;overflow:visible;pointer-events:none}',
@@ -16831,6 +16831,7 @@ const FLOW_MINIMAP_BIG_H = 230;
 function useFlowMinimap(options) {
 const { layout, stage, viewRef, applyView, enabled, stateRef } = options;
 const frameRef = React.useRef(null);
+const grabRef = React.useRef(null);
 const [expanded, setExpanded] = React.useState(() => flowReadPreference('minimapSize', '0') === '1');
 const boxW = expanded ? Math.max(FLOW_MINIMAP_W, Math.min(FLOW_MINIMAP_BIG_W, stage.w - 24)) : FLOW_MINIMAP_W;
 const boxH = expanded ? Math.max(FLOW_MINIMAP_H, Math.min(FLOW_MINIMAP_BIG_H, stage.h - 24)) : FLOW_MINIMAP_H;
@@ -16839,9 +16840,15 @@ const geometry = React.useMemo(
 [layout, enabled, boxW, boxH],
 );
 if (stateRef) stateRef.current = { frame: frameRef, geometry, stage };
-const jump = (worldX, worldY) => {
+const jump = (worldX, worldY, phase) => {
 const view = viewRef.current;
-applyView({ zoom: view.zoom, x: stage.w / 2 - worldX * view.zoom, y: stage.h / 2 - worldY * view.zoom }, false);
+if (phase === 'grab') {
+const rect = flowViewportRect(view, stage);
+const inside = worldX >= rect.x && worldX <= rect.x + rect.w && worldY >= rect.y && worldY <= rect.y + rect.h;
+grabRef.current = inside ? { dx: rect.x + rect.w / 2 - worldX, dy: rect.y + rect.h / 2 - worldY } : { dx: 0, dy: 0 };
+}
+const grab = grabRef.current || { dx: 0, dy: 0 };
+applyView({ zoom: view.zoom, x: stage.w / 2 - (worldX + grab.dx) * view.zoom, y: stage.h / 2 - (worldY + grab.dy) * view.zoom }, false);
 };
 const toggle = () => {
 const next = !expanded;
@@ -16856,9 +16863,9 @@ const draggingRef = React.useRef(false);
 const edges = React.useMemo(() => flowOverviewEdges(layout), [layout]);
 const shapes = React.useMemo(() => flowOverviewShapes(layout), [layout]);
 if (!geometry) return null;
-const jumpAt = (event) => {
+const jumpAt = (event, phase) => {
 const box = event.currentTarget.getBoundingClientRect();
-onJump(geometry.x + (event.clientX - box.left) / geometry.scale, geometry.y + (event.clientY - box.top) / geometry.scale);
+onJump(geometry.x + (event.clientX - box.left) / geometry.scale, geometry.y + (event.clientY - box.top) / geometry.scale, phase);
 };
 return h(
 'div',
@@ -16874,15 +16881,17 @@ try {
 if (event.currentTarget.setPointerCapture) event.currentTarget.setPointerCapture(event.pointerId);
 } catch {
 }
-jumpAt(event);
+jumpAt(event, 'grab');
 },
 onPointerMove: (event) => {
-if (draggingRef.current) jumpAt(event);
+if (draggingRef.current) jumpAt(event, 'move');
 },
-onPointerUp: () => {
+onPointerUp: (event) => {
+event.stopPropagation();
 draggingRef.current = false;
 },
-onPointerCancel: () => {
+onPointerCancel: (event) => {
+event.stopPropagation();
 draggingRef.current = false;
 },
 },
@@ -16920,9 +16929,10 @@ h('div', { className: 'dshcv-flowminimapframe', ref: frameRef }),
 function FlowMinimapDock(props) {
 const { layout, geometry, frameRef, onJump, expanded, onToggle } = props;
 const label = expanded ? t('收起小地图') : t('展开小地图');
+const hold = (event) => event.stopPropagation();
 return h(
 'div',
-{ className: 'dshcv-flowminimapdock' },
+{ className: 'dshcv-flowminimapdock', onPointerDown: hold, onPointerUp: hold, onClick: hold },
 h(FlowMinimap, { layout, geometry, frameRef, onJump }),
 h(
 'button',
@@ -16931,8 +16941,12 @@ type: 'button',
 className: 'dshcv-toggle dshcv-flowminimapbtn',
 'aria-pressed': expanded ? 'true' : 'false',
 title: label,
-onPointerDown: (event) => event.stopPropagation(),
-onClick: onToggle,
+onPointerDown: hold,
+onPointerUp: hold,
+onClick: (event) => {
+event.stopPropagation();
+onToggle();
+},
 },
 label,
 ),

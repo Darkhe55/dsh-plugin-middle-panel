@@ -12,7 +12,7 @@ if (!source.includes(exportAnchor)) {
 }
 source = source.replace(
   exportAnchor,
-  'return {\nCodeFlowDoc, FlowToolbar, FlowCard, FlowCodePreview, flowShapeElement, flowNodeSubtitle, flowInitialView, flowFitView,\ninject:',
+  'return {\nCodeFlowDoc, FlowToolbar, FlowCard, FlowCodePreview, flowShapeElement, flowNodeSubtitle, flowInitialView, flowFitView, useFlowMinimap, FlowMinimapDock,\ninject:',
 );
 
 const noop = () => {};
@@ -228,6 +228,50 @@ cardText = '';
 collectText(hoverCard, 0);
 check(cardText.includes('固定并标注'), '悬停卡片提供固定并标注按钮', cardText.slice(0, 160));
 
+// —— 小地图：按下视窗框内不跳动，拖动按指针位移平移，按下框外才把中心移过去 ——
+const minimapStage = { w: 400, h: 300 };
+const minimapView = { current: { zoom: 1, x: -100, y: -50 } };
+let minimapApplied = null;
+const minimap = exported.useFlowMinimap({
+  layout: { nodes: [{ x: 0, y: 0, w: 100, h: 50 }, { x: 400, y: 200, w: 100, h: 50 }] },
+  stage: minimapStage,
+  viewRef: minimapView,
+  applyView: (next) => { minimapApplied = next; },
+  enabled: true,
+  stateRef: { current: null },
+});
+// The frame covers world (100,50)-(500,350); its centre is (300,200).
+minimap.jump(320, 210, 'grab');
+check(minimapApplied && minimapApplied.x === -100 && minimapApplied.y === -50, '在小地图视窗框内按下不会跳动视图', JSON.stringify(minimapApplied));
+minimap.jump(340, 230, 'move');
+check(minimapApplied && minimapApplied.x === -120 && minimapApplied.y === -70, '拖动视窗框时视图按指针位移平移', JSON.stringify(minimapApplied));
+minimap.jump(50, 20, 'grab');
+check(minimapApplied && minimapApplied.x === 150 && minimapApplied.y === 130, '在视窗框外按下才把视窗中心移到该处', JSON.stringify(minimapApplied));
+
+// —— 小地图停靠区吞掉按下/抬起/点击，不穿透到后面的节点 ——
+let dockStopped = 0;
+let dockToggled = 0;
+const dock = exported.FlowMinimapDock({
+  layout: { nodes: [{ x: 0, y: 0, w: 100, h: 50 }] },
+  geometry: { x: 0, y: 0, w: 100, h: 50, scale: 1, width: 100, height: 50 },
+  frameRef: { current: null },
+  onJump: noop,
+  expanded: false,
+  onToggle: () => { dockToggled += 1; },
+});
+const dockProps = dock && dock.props ? dock.props : {};
+for (const name of ['onPointerDown', 'onPointerUp', 'onClick']) {
+  if (typeof dockProps[name] === 'function') dockProps[name]({ stopPropagation: () => { dockStopped += 1; } });
+}
+check(dockStopped === 3 && String(dockProps.className || '').includes('dshcv-flowminimapdock'), '小地图停靠区吞掉按下/抬起/点击，不穿透到后面的节点', String(dockStopped));
+const dockButton = Array.isArray(dockProps.children) ? dockProps.children.find((child) => child && child.props && child.props.type === 'button') : null;
+let buttonStopped = 0;
+if (dockButton) dockButton.props.onClick({ stopPropagation: () => { buttonStopped += 1; } });
+check(
+  Boolean(dockButton) && buttonStopped === 1 && dockToggled === 1 && dockButton.props['aria-pressed'] === 'false',
+  '展开按钮自己吞掉点击并切换尺寸',
+  JSON.stringify({ buttonStopped, dockToggled, pressed: dockButton && dockButton.props['aria-pressed'] }),
+);
 const decision = exported.flowShapeElement({ kind: 'decision', w: 200, h: 80, label: 'if' }, 'n1');
 const decisionShape = decision && decision.props && decision.props.children ? decision.props.children[0] : null;
 check(Boolean(decisionShape && decisionShape.type === 'polygon' && String(decisionShape.props.className).includes('dshcv-flowshape')), '判断节点使用菱形形状');

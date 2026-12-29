@@ -10,6 +10,7 @@ const FLOW_MINIMAP_BIG_H = 230;
 function useFlowMinimap(options) {
   const { layout, stage, viewRef, applyView, enabled, stateRef } = options;
   const frameRef = React.useRef(null);
+  const grabRef = React.useRef(null);
   // A small map is unreadable on a dense graph, so the reader can enlarge it; the choice is kept.
   const [expanded, setExpanded] = React.useState(() => flowReadPreference('minimapSize', '0') === '1');
   // The enlarged box never grows past the stage, so a narrow panel still gets a usable map.
@@ -20,9 +21,18 @@ function useFlowMinimap(options) {
     [layout, enabled, boxW, boxH],
   );
   if (stateRef) stateRef.current = { frame: frameRef, geometry, stage };
-  const jump = (worldX, worldY) => {
+// A press inside the viewport frame grabs it where it was pressed, so the frame follows the
+  // pointer like a window; a press outside it centres the viewport there first and drags from
+  // there. Jumping the centre on every press is what made the map feel like a teleport.
+  const jump = (worldX, worldY, phase) => {
     const view = viewRef.current;
-    applyView({ zoom: view.zoom, x: stage.w / 2 - worldX * view.zoom, y: stage.h / 2 - worldY * view.zoom }, false);
+    if (phase === 'grab') {
+      const rect = flowViewportRect(view, stage);
+      const inside = worldX >= rect.x && worldX <= rect.x + rect.w && worldY >= rect.y && worldY <= rect.y + rect.h;
+      grabRef.current = inside ? { dx: rect.x + rect.w / 2 - worldX, dy: rect.y + rect.h / 2 - worldY } : { dx: 0, dy: 0 };
+    }
+    const grab = grabRef.current || { dx: 0, dy: 0 };
+    applyView({ zoom: view.zoom, x: stage.w / 2 - (worldX + grab.dx) * view.zoom, y: stage.h / 2 - (worldY + grab.dy) * view.zoom }, false);
   };
   const toggle = () => {
     const next = !expanded;
@@ -38,9 +48,9 @@ function FlowMinimap(props) {
   const edges = React.useMemo(() => flowOverviewEdges(layout), [layout]);
   const shapes = React.useMemo(() => flowOverviewShapes(layout), [layout]);
   if (!geometry) return null;
-  const jumpAt = (event) => {
+  const jumpAt = (event, phase) => {
     const box = event.currentTarget.getBoundingClientRect();
-    onJump(geometry.x + (event.clientX - box.left) / geometry.scale, geometry.y + (event.clientY - box.top) / geometry.scale);
+    onJump(geometry.x + (event.clientX - box.left) / geometry.scale, geometry.y + (event.clientY - box.top) / geometry.scale, phase);
   };
   return h(
     'div',
@@ -57,15 +67,17 @@ function FlowMinimap(props) {
         } catch {
           /* ignore */
         }
-        jumpAt(event);
+        jumpAt(event, 'grab');
       },
       onPointerMove: (event) => {
-        if (draggingRef.current) jumpAt(event);
+        if (draggingRef.current) jumpAt(event, 'move');
       },
-      onPointerUp: () => {
+      onPointerUp: (event) => {
+        event.stopPropagation();
         draggingRef.current = false;
       },
-      onPointerCancel: () => {
+      onPointerCancel: (event) => {
+        event.stopPropagation();
         draggingRef.current = false;
       },
     },
@@ -101,14 +113,16 @@ h('div', { className: 'dshcv-flowminimapframe', ref: frameRef }),
   );
 }
 
-// The toggle lives beside the map, not inside it: a press inside the map jumps the viewport, so
-// a button there could never be reached without moving the view.
+// The toggle lives beside the map, not inside it: a press inside the map moves the viewport, so
+// a button there could never be reached without moving the view. The dock also swallows the
+// press itself: nothing behind it may react to a click that landed on the map or its button.
 function FlowMinimapDock(props) {
   const { layout, geometry, frameRef, onJump, expanded, onToggle } = props;
   const label = expanded ? t('收起小地图') : t('展开小地图');
+  const hold = (event) => event.stopPropagation();
   return h(
     'div',
-    { className: 'dshcv-flowminimapdock' },
+    { className: 'dshcv-flowminimapdock', onPointerDown: hold, onPointerUp: hold, onClick: hold },
     h(FlowMinimap, { layout, geometry, frameRef, onJump }),
     h(
       'button',
@@ -117,8 +131,12 @@ function FlowMinimapDock(props) {
         className: 'dshcv-toggle dshcv-flowminimapbtn',
         'aria-pressed': expanded ? 'true' : 'false',
         title: label,
-        onPointerDown: (event) => event.stopPropagation(),
-        onClick: onToggle,
+        onPointerDown: hold,
+        onPointerUp: hold,
+        onClick: (event) => {
+          event.stopPropagation();
+          onToggle();
+        },
       },
       label,
     ),
