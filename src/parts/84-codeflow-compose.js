@@ -15,7 +15,7 @@ function flowBuildLayout(analysis, labels, direction, options) {
     return flowBuildClassLayout(analysis, labels, direction, opts);
   }
   const nodes = analysis.nodes.map((node) => Object.assign({}, node, { subtitle: flowNodeSubtitle(node, labels) }));
-  const layout = flowLayout(nodes, analysis.edges, { direction, groups: analysis.groups || [] });
+  const layout = flowLayout(nodes, analysis.edges, { direction, groups: analysis.groups || [], effort: opts.effort });
   if (opts.fitKey) layout.fitKey = opts.fitKey;
   return layout;
 }
@@ -26,7 +26,7 @@ function flowComputeLayout(task) {
   const labels = task.labels || {};
   if (task.kind === 'module') {
     const analysis = flowAnalyzeModule(task.files || [], task.docPath || '', labels);
-    return flowBuildLayout(analysis, labels, 'LR', { fitKey: task.fitKey });
+    return flowBuildLayout(analysis, labels, 'LR', { fitKey: task.fitKey, effort: task.effort });
   }
   const analysis =
     task.kind === 'line'
@@ -35,5 +35,6 @@ function flowComputeLayout(task) {
   return flowBuildLayout(analysis, labels, task.kind === 'line' ? 'TB' : 'LR', {
     collapsed: task.collapsed || {},
     fitKey: task.fitKey,
+    effort: task.effort,
   });
 }

@@ -3,7 +3,7 @@
 // topology lives in 82-codeflow-topology.js and connector geometry in 82-codeflow-routing.js.
 
 // Lay out one weak component in local coordinates. Returns its nodes, routed edges and raw bounds.
-function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metrics, byId) {
+function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metrics, byId, effortOverride) {
   const compIds = new Set(comp.map((node) => node.id));
   const compEdges = validEdges.filter((edge) => compIds.has(edge.from) && compIds.has(edge.to));
   const layers = new Map();
@@ -115,7 +115,7 @@ function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metr
   const snapshot = () => new Map(layerKeys.map((key) => [key, layers.get(key).map((item) => item.id)]));
   // Large components skip the crossing count and most sweeps: the ordering is a readability aid,
   // not a correctness requirement, and the quadratic count is what makes big files slow.
-  const effort = flowLayoutEffort(comp.length);
+  const effort = flowLayoutEffort(comp.length, effortOverride);
   let best = { count: effort.crossings ? crossingCount() : 0, order: snapshot() };
   for (let iteration = 0; iteration < effort.sweeps; iteration += 1) {
     for (let index = 1; index < layerKeys.length; index += 1) sortLayer(layerKeys[index], prevLinks);
@@ -325,7 +325,7 @@ function flowLayout(nodes, edges, options) {
   const groupsMeta = new Map((opts.groups || []).map((group) => [group.id, group]));
   const useFrames = (opts.groups || []).length > 1 && list.some((node) => node.group);
   const layoutItems = components.map((comp) => {
-    const result = flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metrics, byId);
+    const result = flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metrics, byId, opts.effort);
     const groupId = useFrames && comp.length && comp.every((node) => node.group && node.group === comp[0].group) && groupsMeta.has(comp[0].group) ? comp[0].group : '';
     const padX = groupId ? 16 : 0;
     const padTop = groupId ? 32 : 0;

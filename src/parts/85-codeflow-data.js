@@ -1,7 +1,7 @@
 // Data access and pure view-model helpers for the code-flow view: preferences, whole-file
 // loading, mark matching, viewport fitting, card placement and the visible set.
 
-const FLOW_MIN_ZOOM = 0.04;
+const FLOW_MIN_ZOOM = 0.02;
 const FLOW_MAX_ZOOM = 2.4;
 
 // Single source for the display budgets of the flow view. Exceeding a budget degrades what is
@@ -305,10 +305,17 @@ function flowApplyViewDom(refs, view) {
   if (world) world.style.transform = transform;
   if (back) back.style.transform = transform;
   if (edgeGroup) edgeGroup.setAttribute('transform', 'translate(' + view.x + ' ' + view.y + ') scale(' + view.zoom + ')');
-  if (grid) {
-    const size = Math.max(8, 26 * view.zoom);
-    grid.style.backgroundSize = size + 'px ' + size + 'px';
-    grid.style.backgroundPosition = view.x + 'px ' + view.y + 'px';
+  const coarseGrid = refs.gridCoarse && refs.gridCoarse.current;
+  if (grid || coarseGrid) {
+    // Two layers cross-fade: the fine dots disappear below ~9 px and a four times coarser layer
+    // takes over, so a low zoom shows no moire.
+    const layers = flowGridLayers(view.zoom);
+    for (const [layer, spec] of [[grid, layers.fine], [coarseGrid, layers.coarse]]) {
+      if (!layer) continue;
+      layer.style.backgroundSize = spec.size + 'px ' + spec.size + 'px';
+      layer.style.backgroundPosition = view.x + 'px ' + view.y + 'px';
+      layer.style.opacity = String(spec.opacity);
+    }
   }
   // Screen-space text inside the world layer (group titles at the coarse tiers) cancels the zoom.
   const inverse = String(1 / view.zoom);

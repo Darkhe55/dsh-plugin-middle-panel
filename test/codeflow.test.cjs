@@ -14,7 +14,7 @@ const flowSource = (pattern) =>
 const coreSource = flowSource(/codeflow-(shared|language|detect|profile|syntax|classes|functions|modules|lines|groups|blocks|keywords|edges)\.js$/);
 const layoutSource = flowSource(/codeflow-(topology|layout|routing|hierarchy)\.js$/);
 const dataSource = flowSource(/codeflow-(data|index|compose|nav)\.js$/);
-const viewSource = flowSource(/codeflow-(style|shapes|card|data|index|nav|hooks|density|follow|search|anchor|minimap|parts|chrome|keys|actions|drag|doc)\.js$/);
+const viewSource = flowSource(/codeflow-(style|shapes|card|data|index|nav|hooks|density|follow|search|anchor|minimap|parts|chrome|labels|hints|keys|actions|drag|module|frame|effects|doc)\.js$/);
 const src = readSource();
 const built = fs.readFileSync(path.join(root, 'client.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
@@ -26,7 +26,7 @@ const api = new Function(
     layoutSource +
     '\n' +
     dataSource +
-    '\nreturn { flowDetectLang, flowLangOf, flowAnalyzeFunctions, flowLineFlow, flowAnalyzeModule, flowLayout, flowImportSpecifiers, flowNodeBox, flowBuildLayout, flowCardPlacement, flowVisibleGraph, flowZoomAtPoint, flowNearestNodeInDirection, flowPinchView, flowPinchDistance, flowAdjacency, flowChainFrom, flowSearchNodes, flowMinimapGeometry, flowMinimapGrid, flowAnchorNode };',
+    '\nreturn { flowDetectLang, flowLangOf, flowAnalyzeFunctions, flowLineFlow, flowAnalyzeModule, flowLayout, flowImportSpecifiers, flowNodeBox, flowBuildLayout, flowCardPlacement, flowVisibleGraph, flowZoomAtPoint, flowNearestNodeInDirection, flowPinchView, flowPinchDistance, flowAdjacency, flowChainFrom, flowSearchNodes, flowMinimapGeometry, flowMinimapGrid, flowAnchorNode, flowFitView, flowContentRect, flowMinZoom, flowClampView, flowDomEstimate, flowLodStep, flowGridLayers, flowLayoutEffort, flowModuleSubset };',
 )();
 
 let failures = 0;
@@ -628,7 +628,31 @@ check(
   '缩放保持光标下的世界坐标不动',
   JSON.stringify(anchored),
 );
-check(api.flowZoomAtPoint({ zoom: 1, x: 0, y: 0 }, 100, 0, 0).zoom === 2.4 && api.flowZoomAtPoint({ zoom: 1, x: 0, y: 0 }, 0.001, 0, 0).zoom === 0.04, '缩放比例夹在最小/最大范围内');
+check(api.flowZoomAtPoint({ zoom: 1, x: 0, y: 0 }, 100, 0, 0).zoom === 2.4 && api.flowZoomAtPoint({ zoom: 1, x: 0, y: 0 }, 0.001, 0, 0).zoom === 0.02, '缩放比例夹在最小/最大范围内');
+
+// —— 视口边界：缩放下限、平移软边界、DOM 估算、网格分层、帧率降档 ——
+const boundsLayout = { nodes: [{ x: 0, y: 0, w: 200, h: 100 }], width: 200, height: 100 };
+const boundsStage = { w: 800, h: 600 };
+const boundsRect = api.flowContentRect(boundsLayout);
+check(boundsRect.x === 0 && boundsRect.w === 200 && boundsRect.h === 100 && api.flowContentRect(null) === null, '内容包围盒覆盖全部节点');
+check(api.flowMinZoom(boundsLayout, boundsStage) === Math.max(0.02, api.flowFitView(boundsLayout, boundsStage).zoom * 0.5), '缩放下限是适应缩放的一半');
+const clamped = api.flowClampView({ zoom: 1, x: 50000, y: -50000 }, { rect: boundsRect, stage: boundsStage, minZoom: 0.02, maxZoom: 2.4 });
+check(clamped.x === 800 && clamped.y === -100 && clamped.zoom === 1, '平移被软边界钳制在内容外扩一屏之内', JSON.stringify(clamped));
+check(api.flowClampView({ zoom: 0.001, x: 0, y: 0 }, {}).zoom === 0.02, '没有布局时仍夹在绝对下限');
+check(api.flowDomEstimate({ nodes: 600, edges: 1500, groups: 10, lod: 'full' }) > 4000, '全细节档的 DOM 估算超出预算');
+check(api.flowDomEstimate({ nodes: 600, edges: 1500, groups: 10, lod: 'block' }) <= 4000, '色块档的 DOM 估算在预算内');
+check(api.flowDomEstimate({}) === 40, '没有内容时只剩固定开销');
+const fineGrid = api.flowGridLayers(1);
+const coarseGrid = api.flowGridLayers(0.1);
+check(fineGrid.fine.size === 26 && fineGrid.fine.opacity === 1 && fineGrid.coarse.opacity === 0, '高缩放只画细网格');
+check(coarseGrid.fine.opacity === 0 && coarseGrid.coarse.opacity === 1 && coarseGrid.coarse.size === 16, '低缩放交叉淡入粗网格');
+check(api.flowLodStep('full', 1) === 'compact' && api.flowLodStep('block', 5) === 'density' && api.flowLodStep('full', 0) === 'full', '帧率守卫按步降档且不低于最低档');
+check(api.flowLayoutEffort(10).level === 'full' && api.flowLayoutEffort(10, 'reduced').level === 'reduced' && api.flowLayoutEffort(5000, 'full').level === 'full', '显式 effort 覆盖规模规则');
+
+// —— 模块预算：超限只保留当前文件的直接依赖 ——
+const subset = api.flowModuleSubset(['a.js', 'b.js', 'c.js'], ['./b'], 'a.js', 2);
+check(subset.truncated === true && subset.total === 3 && subset.kept === 1 && subset.paths[0] === 'b.js', '模块超预算只保留直接依赖', JSON.stringify(subset));
+check(api.flowModuleSubset(['a.js'], [], 'a.js', 5).truncated === false, '未超预算时全部保留');
 
 // —— language detection: content first, the extension only as a fallback ——
 const detect = (text, path, override) => api.flowDetectLang(String(text).split('\n'), path, override);

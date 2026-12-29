@@ -130,14 +130,26 @@ function flowBoxHitsWorld(box, world) {
 }
 
 // How much ordering work a component is worth. Past the first threshold the crossing count is
-// dropped and one sweep is enough; past the second the layered order is used as it comes.
+// dropped and one sweep is enough; past the second the layered order is used as it comes. An
+// explicit level overrides the size rule: the view asks for a fast pass first and for the
+// precise pass again once it is idle.
 const FLOW_LAYOUT_SCALE = { reduced: 400, minimal: 1500 };
+const FLOW_EFFORT_LEVELS = {
+  full: { sweeps: 4, crossings: true },
+  reduced: { sweeps: 1, crossings: false },
+  minimal: { sweeps: 0, crossings: false },
+};
 
-function flowLayoutEffort(nodeCount) {
+function flowLayoutEffort(nodeCount, override) {
   const count = Number(nodeCount) || 0;
-  if (count > FLOW_LAYOUT_SCALE.minimal) return { level: 'minimal', sweeps: 0, crossings: false };
-  if (count > FLOW_LAYOUT_SCALE.reduced) return { level: 'reduced', sweeps: 1, crossings: false };
-  return { level: 'full', sweeps: 4, crossings: true };
+  const level = FLOW_EFFORT_LEVELS[override]
+    ? override
+    : count > FLOW_LAYOUT_SCALE.minimal
+      ? 'minimal'
+      : count > FLOW_LAYOUT_SCALE.reduced
+        ? 'reduced'
+        : 'full';
+  return Object.assign({ level }, FLOW_EFFORT_LEVELS[level]);
 }
 
 // One place decides how an edge is drawn, so the edge layer, the legend and the merged
@@ -272,4 +284,90 @@ function flowMinimapGrid(layout, geometry) {
     if (counts[at] > peak) peak = counts[at];
   }
   return { cols, rows, counts, peak };
+}
+
+// —— view bounds, DOM budget and grid layers ——
+
+// World rectangle that holds every node of a layout, or null when there is nothing to show.
+function flowContentRect(layout) {
+  const nodes = (layout && layout.nodes) || [];
+  if (!nodes.length) return null;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const node of nodes) {
+    minX = Math.min(minX, node.x);
+    minY = Math.min(minY, node.y);
+    maxX = Math.max(maxX, node.x + node.w);
+    maxY = Math.max(maxY, node.y + node.h);
+  }
+  return { x: minX, y: minY, w: Math.max(1, maxX - minX), h: Math.max(1, maxY - minY) };
+}
+
+// Smallest zoom the view allows: half of the zoom that fits the whole graph, never below the
+// absolute floor. Below that the graph is a few pixels wide and nothing can be read.
+function flowMinZoom(layout, stage) {
+  if (!layout || !layout.nodes.length || !stage || !stage.w || !stage.h) return FLOW_MIN_ZOOM;
+  return Math.max(FLOW_MIN_ZOOM, flowFitView(layout, stage).zoom * 0.5);
+}
+
+// Keep a view inside the zoom range and inside the soft pan border: the content box grown by one
+// screen on every side. Clamping instead of bouncing keeps the coordinates bounded, so a long pan
+// never reaches the range where sub-pixel jitter shows.
+function flowClampView(view, bounds) {
+  const limit = bounds || {};
+  const minZoom = limit.minZoom > 0 ? limit.minZoom : FLOW_MIN_ZOOM;
+  const maxZoom = limit.maxZoom > 0 ? limit.maxZoom : FLOW_MAX_ZOOM;
+  const zoom = Math.max(minZoom, Math.min(maxZoom, Number(view.zoom) || 1));
+  const stage = limit.stage;
+  const rect = limit.rect;
+  if (!stage || !stage.w || !stage.h || !rect) return { zoom, x: view.x, y: view.y };
+  const slackX = stage.w / zoom;
+  const slackY = stage.h / zoom;
+  const clampAxis = (value, low, high) => (low <= high ? Math.max(low, Math.min(high, value)) : (low + high) / 2);
+  return {
+    zoom,
+    x: clampAxis(view.x, stage.w - (rect.x + rect.w + slackX) * zoom, (slackX - rect.x) * zoom),
+    y: clampAxis(view.y, stage.h - (rect.y + rect.h + slackY) * zoom, (slackY - rect.y) * zoom),
+  };
+}
+
+// Element count a detail tier mounts for a rendered window, estimated from the counts alone so
+// the DOM budget never has to read the DOM on the interaction path.
+const FLOW_DOM_PER_NODE = { full: 7, compact: 4, block: 2, density: 0 };
+const FLOW_DOM_PER_EDGE = { full: 3, compact: 2, block: 0, density: 0 };
+const FLOW_DOM_PER_GROUP = 4;
+const FLOW_DOM_BASE = 40;
+
+function flowDomEstimate(stats) {
+  const measured = stats || {};
+  const tier = FLOW_DOM_PER_NODE[measured.lod] ? measured.lod : 'full';
+  const nodes = Math.max(0, Number(measured.nodes) || 0);
+  const edges = Math.max(0, Number(measured.edges) || 0);
+  const groups = Math.max(0, Number(measured.groups) || 0);
+  // The block tier merges the edges into one path per line style.
+  const edgeElements = tier === 'block' ? Math.min(edges, 8) : edges * FLOW_DOM_PER_EDGE[tier];
+  return FLOW_DOM_BASE + groups * FLOW_DOM_PER_GROUP + nodes * FLOW_DOM_PER_NODE[tier] + edgeElements;
+}
+
+// Move a detail tier towards the coarse end by a number of steps; the frame-rate guard uses it.
+function flowLodStep(lod, steps) {
+  const total = Number(steps) || 0;
+  const rank = flowLodRank(lod) + (total > 0 ? Math.round(total) : 0);
+  return FLOW_LOD_TIERS[Math.max(0, Math.min(FLOW_LOD_TIERS.length - 1, rank))];
+}
+
+// Two grid layers: the fine dots fade out below ~9 px, where they start to alias, and a four
+// times coarser layer fades in, so the canvas keeps a rhythm at any zoom.
+const FLOW_GRID_BASE = 26;
+
+function flowGridLayers(zoom) {
+  const value = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
+  const fine = FLOW_GRID_BASE * value;
+  const fineOpacity = Math.max(0, Math.min(1, (fine - 7) / 5));
+  return {
+    fine: { size: Math.max(4, fine), opacity: fineOpacity },
+    coarse: { size: Math.max(16, fine * 4), opacity: 1 - fineOpacity },
+  };
 }

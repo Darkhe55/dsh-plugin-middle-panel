@@ -181,28 +181,34 @@ function FlowToolbar(props) {
       t('小地图'),
     ),
     h('span', { className: 'dshcv-spacer' }),
+    // The minus button, the percentage and the plus button are one control: when the toolbar
+    // wraps they have to move together, or half of the zoom control ends up on each line.
     h(
-      'button',
-      {
-        type: 'button',
-        className: 'dshcv-btn',
-        title: t('缩小（Ctrl+滚轮）'),
-        'aria-label': t('缩小'),
-        onClick: () => props.onZoom(1 / 1.22),
-      },
-      '−',
-    ),
-    h('span', { className: 'dshcv-flowzoom', ref: props.zoomLabelRef }, Math.round(view.zoom * 100) + '%'),
-    h(
-      'button',
-      {
-        type: 'button',
-        className: 'dshcv-btn',
-        title: t('放大（Ctrl+滚轮）'),
-        'aria-label': t('放大'),
-        onClick: () => props.onZoom(1.22),
-      },
-      '+',
+      'span',
+      { className: 'dshcv-flowzoomgroup' },
+      h(
+        'button',
+        {
+          type: 'button',
+          className: 'dshcv-btn',
+          title: t('缩小（Ctrl+滚轮）'),
+          'aria-label': t('缩小'),
+          onClick: () => props.onZoom(1 / 1.22),
+        },
+        '−',
+      ),
+      h('span', { className: 'dshcv-flowzoom', ref: props.zoomLabelRef }, Math.round(view.zoom * 100) + '%'),
+      h(
+        'button',
+        {
+          type: 'button',
+          className: 'dshcv-btn',
+          title: t('放大（Ctrl+滚轮）'),
+          'aria-label': t('放大'),
+          onClick: () => props.onZoom(1.22),
+        },
+        '+',
+      ),
     ),
     h(
       'button',

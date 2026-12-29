@@ -132,6 +132,29 @@ if (toolbarTree) walk(toolbarTree, 0);
 check(buttons.includes('模块') && buttons.includes('函数') && buttons.includes('逐行'), '工具栏包含三档粒度', buttons.join(' | '));
 check(buttons.some((label) => label.includes('样式：')), '工具栏包含样式选择器', buttons.join(' | '));
 check(buttons.includes('−') && buttons.includes('+') && buttons.includes('适应'), '工具栏包含缩放/适应控件', buttons.join(' | '));
+// The zoom control must stay one piece when the toolbar wraps: minus, percentage and plus in one group.
+let zoomGroup = null;
+const findGroup = (element, depth) => {
+  if (zoomGroup || !element || typeof element !== 'object' || depth > 30) return;
+  if (element.props && typeof element.props.className === 'string' && element.props.className.includes('dshcv-flowzoomgroup')) {
+    zoomGroup = element;
+    return;
+  }
+  const children = element.props ? element.props.children : null;
+  if (Array.isArray(children)) children.forEach((child) => findGroup(child, depth + 1));
+  else if (children && typeof children === 'object') findGroup(children, depth + 1);
+};
+if (toolbarTree) findGroup(toolbarTree, 0);
+const groupParts = zoomGroup && Array.isArray(zoomGroup.props.children) ? zoomGroup.props.children : [];
+check(
+  groupParts.length === 3 &&
+    groupParts[0].props.children === '−' &&
+    groupParts[1].props.className === 'dshcv-flowzoom' &&
+    groupParts[2].props.children === '+',
+  '缩放的减号、百分比与加号在同一组内',
+  groupParts.map((part) => (part && part.props ? part.props.className || String(part.props.children) : '?')).join(' | '),
+);
+check(source.includes('.dshcv-flowzoomgroup{'), '样式表里有缩放分组规则（换行时不拆开）');
 
 const node = {
   id: 'fn:10:f',

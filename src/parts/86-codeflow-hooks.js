@@ -44,97 +44,14 @@ function useFlowSource(sessionId, docPath, reloadKey) {
   return { textState, progress };
 }
 
-const flowIdleModuleState = () => ({ status: 'idle', key: '', files: [], revision: 0, error: '', loaded: 0, total: 0 });
-
-function useFlowModuleFiles(options) {
-  const { sessionId, docPath, reloadKey, granularity, textState } = options;
-  const [moduleState, setModuleState] = React.useState(flowIdleModuleState);
-  const moduleLoadKeyRef = React.useRef('');
-
-  // A new document invalidates the previous sibling set even if the user stays in function mode.
-  React.useEffect(() => {
-    setModuleState(flowIdleModuleState());
-    moduleLoadKeyRef.current = '';
-  }, [sessionId, docPath, reloadKey]);
-
-  React.useEffect(() => {
-    if (!sessionId) return undefined;
-    const key = sessionId + '|' + docPath + '|' + reloadKey;
-    if (granularity !== 'module' || textState.status !== 'ready') return undefined;
-    if (moduleState.status === 'ready' && moduleState.key === key) return undefined;
-    if (moduleLoadKeyRef.current === key) return undefined;
-    moduleLoadKeyRef.current = key;
-    const controller = new AbortController();
-    let cancelled = false;
-    setModuleState({ status: 'loading', key, files: [], revision: 0, error: '', loaded: 0, total: 0 });
-    (async () => {
-      try {
-        const filesApi = workspaceFiles();
-        if (!filesApi) throw new Error('workspaceFiles.list unavailable');
-        const root = await workspaceRoot(sessionId, controller.signal);
-        const dir = flowDirOf(docPath);
-        const listing = unwrap(await filesApi.list(sessionId, workspaceLocation(root, dir || '.'))) || {};
-        if (cancelled) return;
-        const entries = (listing.entries || [])
-          .map((entry) => ({
-            name: String(entry.name || entry.path || ''),
-            dir: entry.type === 'directory' || entry.kind === 'directory' || entry.isDirectory === true,
-          }))
-          .filter((entry) => entry.name && !entry.name.startsWith('.') && !entry.dir && flowLangOf(entry.name));
-        const active = normalizePath(docPath);
-        const activeText = textState.lines.join('\n');
-        const files = [{ path: active, text: activeText }];
-        const total = entries.length + 1;
-        let loaded = 1;
-        setModuleState({ status: 'loading', key, files, revision: 0, error: '', loaded, total });
-        for (const entry of entries) {
-          const path = dir ? dir + '/' + entry.name : entry.name;
-          if (sameFile(path, active)) continue;
-          if (cancelled) return;
-          let text = '';
-          try {
-            const result = await flowReadWhole(sessionId, path, controller.signal);
-            text = result.lines.join('\n');
-          } catch {
-            /* one unreadable sibling must not hide the active module */
-          }
-          loaded += 1;
-          if (cancelled) return;
-          files.push({ path, text });
-          setModuleState({ status: 'loading', key, files: files.slice(), revision: 0, error: '', loaded, total });
-        }
-        if (cancelled) return;
-        setModuleState({ status: 'ready', key, files, revision: Date.now(), error: '', loaded, total });
-      } catch (error) {
-        if (cancelled) return;
-        setModuleState({
-          status: 'ready',
-          key,
-          files: [{ path: normalizePath(docPath), text: textState.lines.join('\n') }],
-          revision: Date.now(),
-          error: '',
-          loaded: 1,
-          total: 1,
-        });
-      } finally {
-        if (moduleLoadKeyRef.current === key) moduleLoadKeyRef.current = '';
-      }
-    })();
-    return () => {
-      cancelled = true;
-      controller.abort();
-      if (moduleLoadKeyRef.current === key) moduleLoadKeyRef.current = '';
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [granularity, sessionId, docPath, reloadKey, textState.status, textState.revision]);
-
-  return moduleState;
-}
-
 function useFlowModel(options) {
-  const { granularity, textState, moduleState, docPath, lang, labels, flowLocaleKey, collapsedClasses, collapsedKey } = options;
+  const { granularity, textState, moduleState, docPath, lang, labels, flowLocaleKey, collapsedClasses, collapsedKey, idleRef } = options;
   const [model, setModel] = React.useState({ status: 'loading', layout: null, granularity: 'function', error: '', layoutMs: 0, via: '' });
   const keptRef = React.useRef(null);
+  // A fitKey whose precise layout ran past the budget: the next time it opens with a fast pass
+  // and refines once the view is idle.
+  const slowKeyRef = React.useRef('');
+  const refineRef = React.useRef({ timer: 0, request: null });
 
   React.useEffect(() => {
     const isModule = granularity === 'module';
@@ -164,22 +81,59 @@ function useFlowModel(options) {
           collapsed: collapsedClasses,
           fitKey: [docPath, granularity, String(textState.revision), lang, flowLocaleKey].join('|'),
         };
+    // The slow-layout memory ignores the file revision, so reopening the same document in the
+    // same granularity still starts with the fast pass.
+    const slowKey = [docPath, granularity, lang, flowLocaleKey].join('|');
+    const fastFirst = slowKeyRef.current === slowKey;
+    const firstTask = fastFirst ? Object.assign({}, task, { effort: 'reduced' }) : task;
+    // The fast pass is shown first; the precise pass runs again once nothing has moved the view
+    // for a moment and swaps in without resetting the viewport (same fitKey).
+    const runRefine = () => {
+      const refine = flowWorkerRun(Object.assign({}, task, { effort: 'full' }), { timeoutMs: FLOW_BUDGET.workerMs });
+      refineRef.current.request = refine;
+      refine.promise.then((result) => {
+        refineRef.current.request = null;
+        if (cancelled || !result.ok) return;
+        setModel((current) =>
+          current.status === 'ready' && current.layout && current.layout.fitKey === task.fitKey
+            ? Object.assign({}, current, { layout: result.layout, layoutMs: result.ms, via: result.via, refined: true })
+            : current,
+        );
+      });
+    };
+    const scheduleRefine = () => {
+      let tries = 0;
+      const wait = () => {
+        refineRef.current.timer = 0;
+        if (cancelled) return;
+        tries += 1;
+        const last = idleRef && idleRef.current ? idleRef.current : 0;
+        if (tries > 20 || Date.now() - last > 1200) {
+          runRefine();
+          return;
+        }
+        refineRef.current.timer = setTimeout(wait, 500);
+      };
+      refineRef.current.timer = setTimeout(wait, 1200);
+    };
     const finish = (layout, layoutMs, via) => {
       if (cancelled) return;
       keptRef.current = { layout, docPath, granularity };
+      if (!fastFirst && layoutMs > FLOW_BUDGET.layoutMs) slowKeyRef.current = slowKey;
       setModel({ status: 'ready', layout, granularity, error: '', layoutMs, via });
+      if (fastFirst) scheduleRefine();
     };
     const onMainThread = () => {
       mainTimer = setTimeout(() => {
         const started = Date.now();
         try {
-          finish(flowComputeLayout(task), Date.now() - started, 'main');
+          finish(flowComputeLayout(firstTask), Date.now() - started, 'main');
         } catch (error) {
           if (!cancelled) setModel({ status: 'error', layout: null, granularity, error: errText(error), layoutMs: Date.now() - started, via: 'main' });
         }
       }, 0);
     };
-    const request = flowWorkerRun(task, { timeoutMs: FLOW_BUDGET.workerMs });
+    const request = flowWorkerRun(firstTask, { timeoutMs: FLOW_BUDGET.workerMs });
     request.promise.then((result) => {
       if (cancelled) return;
       if (result.ok) {
@@ -200,6 +154,10 @@ function useFlowModel(options) {
       cancelled = true;
       request.cancel();
       if (mainTimer) clearTimeout(mainTimer);
+      if (refineRef.current.timer) clearTimeout(refineRef.current.timer);
+      refineRef.current.timer = 0;
+      if (refineRef.current.request) refineRef.current.request.cancel();
+      refineRef.current.request = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [granularity, textState.status, textState.revision, moduleState.status, moduleState.revision, docPath, lang, flowLocaleKey, collapsedKey]);
@@ -307,15 +265,37 @@ function useFlowHover(pinnedRef) {
   return { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen };
 }
 
-function useFlowViewport(stageRef, domRefs, commitRef) {
+function useFlowViewport(stageRef, domRefs, commitRef, options) {
+  const settings = options || {};
+  const clampRef = settings.clampRef;
+  const onWriteRef = React.useRef(settings.onWrite);
+  onWriteRef.current = settings.onWrite;
   const [view, setView] = React.useState({ zoom: 1, x: 0, y: 0 });
   const viewRef = React.useRef(view);
   viewRef.current = view;
   const frameRef = React.useRef(0);
   const pendingViewRef = React.useRef(null);
+  const movingRef = React.useRef(0);
 
-  const applyView = React.useCallback((next, immediate) => {
+  // Interaction turns will-change on so the layers stay on the compositor; 220 ms after the last
+  // write it goes off again, so the text is rasterised at its final scale.
+  const markMoving = () => {
+    const layers = [domRefs.world && domRefs.world.current, domRefs.worldBack && domRefs.worldBack.current];
+    for (const layer of layers) if (layer && layer.classList) layer.classList.add('is-moving');
+    if (movingRef.current) clearTimeout(movingRef.current);
+    movingRef.current = setTimeout(() => {
+      movingRef.current = 0;
+      for (const layer of layers) if (layer && layer.classList) layer.classList.remove('is-moving');
+    }, 220);
+  };
+
+  const applyView = React.useCallback((requested, immediate) => {
+    // Every caller (wheel, drag, pinch, keyboard, toolbar, minimap, search) goes through here, so
+    // the zoom range and the soft pan border are enforced in one place.
+    const next = clampRef && typeof clampRef.current === 'function' ? clampRef.current(requested) : requested;
     viewRef.current = next;
+    markMoving();
+    if (typeof onWriteRef.current === 'function') onWriteRef.current();
     // The DOM follows immediately. React state only catches up when the tree depends on the view
     // (render window, detail tier, an open card) or the caller asks for it, so a plain pan inside
     // the pre-rendered band renders nothing at all.
@@ -358,6 +338,8 @@ function useFlowViewport(stageRef, domRefs, commitRef) {
     () => () => {
       if (frameRef.current) cancelAnimationFrame(frameRef.current);
       frameRef.current = 0;
+      if (movingRef.current) clearTimeout(movingRef.current);
+      movingRef.current = 0;
     },
     [],
   );

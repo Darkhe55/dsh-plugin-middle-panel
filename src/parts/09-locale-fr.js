@@ -533,5 +533,8 @@ Object.assign(CANVAS_DICTS.fr, {
   "没有匹配": "Aucune correspondance",
   "实际大小": "Taille réelle",
   "回到初始视图": "Revenir à la vue initiale",
-  "小地图": "Mini-carte"
+  "小地图": "Mini-carte",
+  "逐行模式有 {nodes} 个节点，超过 {limit} 个，已折叠为函数分组": "Le mode ligne a {nodes} nœuds, au-delà de la limite de {limit} ; replié en groupes de fonctions",
+  "仍然逐行显示": "Afficher quand même par lignes",
+  "模块文件 {total} 个，超过 {limit} 个，仅显示当前文件与直接依赖（{kept} 个）": "{total} fichiers de module, au-delà de la limite de {limit} ; seuls le fichier actuel et ses dépendances directes sont affichés ({kept})"
 });

@@ -534,5 +534,8 @@ Object.assign(CANVAS_DICTS.en, {
   "没有匹配": "No matches",
   "实际大小": "Actual size",
   "回到初始视图": "Back to the initial view",
-  "小地图": "Minimap"
+  "小地图": "Minimap",
+  "逐行模式有 {nodes} 个节点，超过 {limit} 个，已折叠为函数分组": "Line mode has {nodes} nodes, over the limit of {limit}; folded into function groups",
+  "仍然逐行显示": "Show line by line anyway",
+  "模块文件 {total} 个，超过 {limit} 个，仅显示当前文件与直接依赖（{kept} 个）": "{total} module files, over the limit of {limit}; showing only the current file and its direct imports ({kept})"
 });

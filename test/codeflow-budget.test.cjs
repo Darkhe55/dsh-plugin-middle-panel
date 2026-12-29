@@ -19,7 +19,7 @@ globalThis.localStorage = {
 
 const api = new Function(
   source +
-    '\nreturn { FLOW_BUDGET, flowBudgetCheck, flowVisibleGraph, flowVisibleInRect, flowReadLangOverride, flowWriteLangOverride, flowDebugOn, flowApplyViewDom, flowWorldRect, flowViewportRect, flowRectContains, flowLodTier, flowLodForBudget, flowSpatialIndex, flowEdgeLook, flowMergeEdges, flowLayoutEffort, flowDensityGrid, flowDrawDensity };',
+    '\nreturn { FLOW_BUDGET, flowBudgetCheck, flowVisibleGraph, flowVisibleInRect, flowReadLangOverride, flowWriteLangOverride, flowDebugOn, flowApplyViewDom, flowWorldRect, flowViewportRect, flowRectContains, flowLodTier, flowLodForBudget, flowSpatialIndex, flowEdgeLook, flowMergeEdges, flowLayoutEffort, flowDensityGrid, flowDrawDensity, flowContentRect, flowMinZoom, flowClampView, flowDomEstimate, flowLodStep, flowGridLayers };',
 )();
 
 let failures = 0;
@@ -245,6 +245,14 @@ const zoomLabel = { textContent: '' };
 api.flowApplyViewDom({ world: { current: styledLayer }, zoomLabel: { current: zoomLabel } }, { zoom: 0.25, x: 10, y: 20 });
 check(styledLayer.style['--flow-inv-zoom'] === '4', '世界层写入反向缩放变量', styledLayer.style['--flow-inv-zoom']);
 check(zoomLabel.textContent === '25%', '缩放读数随视口更新', zoomLabel.textContent);
+
+// 16) DOM 预算按估算接线：全细节档超预算会降一档，色块档不会
+const heavyDom = api.flowDomEstimate({ nodes: limits.maxVisibleNodes, edges: limits.maxVisibleEdges, groups: 0, lod: 'full' });
+const lightDom = api.flowDomEstimate({ nodes: limits.maxVisibleNodes, edges: limits.maxVisibleEdges, groups: 0, lod: 'block' });
+check(api.flowBudgetCheck({ domElements: heavyDom }).reasons.indexOf('dom') >= 0, '全细节档的估算触发 DOM 预算');
+check(api.flowBudgetCheck({ domElements: lightDom }).ok === true, '色块档的估算在预算内');
+check(api.flowLodForBudget('full', api.flowBudgetCheck({ domElements: heavyDom })) === 'compact', 'DOM 超预算降一档');
+check(api.flowDomEstimate({ nodes: 10, edges: 10, groups: 1, lod: 'compact' }) === 40 + 4 + 40 + 20, '估算按档位与数量累加');
 
 if (failures) {
   console.log('失败 ' + failures + ' 项');

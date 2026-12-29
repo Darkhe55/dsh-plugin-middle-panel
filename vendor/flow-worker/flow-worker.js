@@ -1373,6 +1373,19 @@ const candidates = byBase.get(base) || [];
 if (candidates.length === 1) return candidates[0];
 return '';
 }
+function flowModuleSubset(paths, specifiers, fromPath, limit) {
+const all = (paths || []).map((path) => String(path || '')).filter(Boolean);
+const total = all.length;
+if (total <= (Number(limit) || 0)) return { paths: all, truncated: false, total, kept: total };
+const candidates = all.map((path) => ({ path }));
+const keep = new Set();
+for (const specifier of specifiers || []) {
+const hit = flowResolveModuleSpecifier(specifier, fromPath, candidates);
+if (hit) keep.add(hit);
+}
+const kept = all.filter((path) => keep.has(path));
+return { paths: kept, truncated: true, total, kept: kept.length };
+}
 function flowAnalyzeModule(files, activePath, labels) {
 const modules = files.map((file) => {
 const lines = String(file.text || '').split('\n');
@@ -2716,7 +2729,7 @@ labelY: route.label ? route.label.y + offsetY : 0,
 bbox: [route.bbox[0] + offsetX, route.bbox[1] + offsetY, route.bbox[2] + offsetX, route.bbox[3] + offsetY],
 };
 }
-function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metrics, byId) {
+function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metrics, byId, effortOverride) {
 const compIds = new Set(comp.map((node) => node.id));
 const compEdges = validEdges.filter((edge) => compIds.has(edge.from) && compIds.has(edge.to));
 const layers = new Map();
@@ -2823,7 +2836,7 @@ if (links[a][0] < links[b][0] && links[a][1] > links[b][1]) total += 1;
 return total;
 };
 const snapshot = () => new Map(layerKeys.map((key) => [key, layers.get(key).map((item) => item.id)]));
-const effort = flowLayoutEffort(comp.length);
+const effort = flowLayoutEffort(comp.length, effortOverride);
 let best = { count: effort.crossings ? crossingCount() : 0, order: snapshot() };
 for (let iteration = 0; iteration < effort.sweeps; iteration += 1) {
 for (let index = 1; index < layerKeys.length; index += 1) sortLayer(layerKeys[index], prevLinks);
@@ -3024,7 +3037,7 @@ const layer = flowAssignLayers(list, validEdges, backEdges);
 const groupsMeta = new Map((opts.groups || []).map((group) => [group.id, group]));
 const useFrames = (opts.groups || []).length > 1 && list.some((node) => node.group);
 const layoutItems = components.map((comp) => {
-const result = flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metrics, byId);
+const result = flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metrics, byId, opts.effort);
 const groupId = useFrames && comp.length && comp.every((node) => node.group && node.group === comp[0].group) && groupsMeta.has(comp[0].group) ? comp[0].group : '';
 const padX = groupId ? 16 : 0;
 const padTop = groupId ? 32 : 0;
@@ -3150,7 +3163,7 @@ const internalEdges = (analysis.edges || [])
 .map((edge) => Object.assign({}, edge));
 let innerLayout = null;
 if (!isCollapsed && methods.length) {
-innerLayout = flowLayout(methods, internalEdges, { direction: 'TB', maxRowWidth: 920 });
+innerLayout = flowLayout(methods, internalEdges, { direction: 'TB', maxRowWidth: 920, effort: opts.effort });
 }
 const count = methods.length;
 const headerWidth = flowEstimateTextWidth(cls.label, 13) + 170;
@@ -3214,7 +3227,7 @@ const cls = classByName.get(call.name);
 if (cls && owner !== cls.id) addOuter(owner, cls.id, 'call');
 }
 }
-const outerLayout = flowLayout(rootNodes, [...outerEdges.values()], { direction: direction === 'TB' ? 'TB' : 'LR' });
+const outerLayout = flowLayout(rootNodes, [...outerEdges.values()], { direction: direction === 'TB' ? 'TB' : 'LR', effort: opts.effort });
 const placedById = new Map(outerLayout.nodes.map((node) => [node.id, node]));
 const nodes = outerLayout.nodes.slice();
 const edges = outerLayout.edges.slice();
@@ -3250,6 +3263,7 @@ height: outerLayout.height,
 direction: outerLayout.direction,
 groups: [],
 classes: classMeta,
+effort: outerLayout.effort,
 fitKey: opts.fitKey || null,
 };
 }
@@ -3266,7 +3280,7 @@ if (analysis && Array.isArray(analysis.classes) && analysis.classes.length) {
 return flowBuildClassLayout(analysis, labels, direction, opts);
 }
 const nodes = analysis.nodes.map((node) => Object.assign({}, node, { subtitle: flowNodeSubtitle(node, labels) }));
-const layout = flowLayout(nodes, analysis.edges, { direction, groups: analysis.groups || [] });
+const layout = flowLayout(nodes, analysis.edges, { direction, groups: analysis.groups || [], effort: opts.effort });
 if (opts.fitKey) layout.fitKey = opts.fitKey;
 return layout;
 }
@@ -3274,7 +3288,7 @@ function flowComputeLayout(task) {
 const labels = task.labels || {};
 if (task.kind === 'module') {
 const analysis = flowAnalyzeModule(task.files || [], task.docPath || '', labels);
-return flowBuildLayout(analysis, labels, 'LR', { fitKey: task.fitKey });
+return flowBuildLayout(analysis, labels, 'LR', { fitKey: task.fitKey, effort: task.effort });
 }
 const analysis =
 task.kind === 'line'
@@ -3283,6 +3297,7 @@ task.kind === 'line'
 return flowBuildLayout(analysis, labels, task.kind === 'line' ? 'TB' : 'LR', {
 collapsed: task.collapsed || {},
 fitKey: task.fitKey,
+effort: task.effort,
 });
 }
 const FLOW_LOD_TIERS = ['full', 'compact', 'block', 'density'];
@@ -3393,11 +3408,21 @@ if (!box || !world) return false;
 return box[2] >= world.x && box[0] <= world.x + world.w && box[3] >= world.y && box[1] <= world.y + world.h;
 }
 const FLOW_LAYOUT_SCALE = { reduced: 400, minimal: 1500 };
-function flowLayoutEffort(nodeCount) {
+const FLOW_EFFORT_LEVELS = {
+full: { sweeps: 4, crossings: true },
+reduced: { sweeps: 1, crossings: false },
+minimal: { sweeps: 0, crossings: false },
+};
+function flowLayoutEffort(nodeCount, override) {
 const count = Number(nodeCount) || 0;
-if (count > FLOW_LAYOUT_SCALE.minimal) return { level: 'minimal', sweeps: 0, crossings: false };
-if (count > FLOW_LAYOUT_SCALE.reduced) return { level: 'reduced', sweeps: 1, crossings: false };
-return { level: 'full', sweeps: 4, crossings: true };
+const level = FLOW_EFFORT_LEVELS[override]
+? override
+: count > FLOW_LAYOUT_SCALE.minimal
+? 'minimal'
+: count > FLOW_LAYOUT_SCALE.reduced
+? 'reduced'
+: 'full';
+return Object.assign({ level }, FLOW_EFFORT_LEVELS[level]);
 }
 function flowEdgeLook(edge) {
 const kind = edge && edge.kind;
@@ -3515,6 +3540,70 @@ counts[at] = Math.min(65535, counts[at] + 1);
 if (counts[at] > peak) peak = counts[at];
 }
 return { cols, rows, counts, peak };
+}
+function flowContentRect(layout) {
+const nodes = (layout && layout.nodes) || [];
+if (!nodes.length) return null;
+let minX = Infinity;
+let minY = Infinity;
+let maxX = -Infinity;
+let maxY = -Infinity;
+for (const node of nodes) {
+minX = Math.min(minX, node.x);
+minY = Math.min(minY, node.y);
+maxX = Math.max(maxX, node.x + node.w);
+maxY = Math.max(maxY, node.y + node.h);
+}
+return { x: minX, y: minY, w: Math.max(1, maxX - minX), h: Math.max(1, maxY - minY) };
+}
+function flowMinZoom(layout, stage) {
+if (!layout || !layout.nodes.length || !stage || !stage.w || !stage.h) return FLOW_MIN_ZOOM;
+return Math.max(FLOW_MIN_ZOOM, flowFitView(layout, stage).zoom * 0.5);
+}
+function flowClampView(view, bounds) {
+const limit = bounds || {};
+const minZoom = limit.minZoom > 0 ? limit.minZoom : FLOW_MIN_ZOOM;
+const maxZoom = limit.maxZoom > 0 ? limit.maxZoom : FLOW_MAX_ZOOM;
+const zoom = Math.max(minZoom, Math.min(maxZoom, Number(view.zoom) || 1));
+const stage = limit.stage;
+const rect = limit.rect;
+if (!stage || !stage.w || !stage.h || !rect) return { zoom, x: view.x, y: view.y };
+const slackX = stage.w / zoom;
+const slackY = stage.h / zoom;
+const clampAxis = (value, low, high) => (low <= high ? Math.max(low, Math.min(high, value)) : (low + high) / 2);
+return {
+zoom,
+x: clampAxis(view.x, stage.w - (rect.x + rect.w + slackX) * zoom, (slackX - rect.x) * zoom),
+y: clampAxis(view.y, stage.h - (rect.y + rect.h + slackY) * zoom, (slackY - rect.y) * zoom),
+};
+}
+const FLOW_DOM_PER_NODE = { full: 7, compact: 4, block: 2, density: 0 };
+const FLOW_DOM_PER_EDGE = { full: 3, compact: 2, block: 0, density: 0 };
+const FLOW_DOM_PER_GROUP = 4;
+const FLOW_DOM_BASE = 40;
+function flowDomEstimate(stats) {
+const measured = stats || {};
+const tier = FLOW_DOM_PER_NODE[measured.lod] ? measured.lod : 'full';
+const nodes = Math.max(0, Number(measured.nodes) || 0);
+const edges = Math.max(0, Number(measured.edges) || 0);
+const groups = Math.max(0, Number(measured.groups) || 0);
+const edgeElements = tier === 'block' ? Math.min(edges, 8) : edges * FLOW_DOM_PER_EDGE[tier];
+return FLOW_DOM_BASE + groups * FLOW_DOM_PER_GROUP + nodes * FLOW_DOM_PER_NODE[tier] + edgeElements;
+}
+function flowLodStep(lod, steps) {
+const total = Number(steps) || 0;
+const rank = flowLodRank(lod) + (total > 0 ? Math.round(total) : 0);
+return FLOW_LOD_TIERS[Math.max(0, Math.min(FLOW_LOD_TIERS.length - 1, rank))];
+}
+const FLOW_GRID_BASE = 26;
+function flowGridLayers(zoom) {
+const value = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
+const fine = FLOW_GRID_BASE * value;
+const fineOpacity = Math.max(0, Math.min(1, (fine - 7) / 5));
+return {
+fine: { size: Math.max(4, fine), opacity: fineOpacity },
+coarse: { size: Math.max(16, fine * 4), opacity: 1 - fineOpacity },
+};
 }
 var flowLangOverrides = {};
 function flowReadLangOverride(path) {

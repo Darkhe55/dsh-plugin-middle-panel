@@ -146,6 +146,23 @@ function flowResolveModuleSpecifier(specifier, fromPath, files) {
   return '';
 }
 
+// When a directory holds more files than the module budget allows, keep only the siblings the
+// active file imports directly. The totals travel with the answer so the view can say what was
+// left out instead of silently showing less.
+function flowModuleSubset(paths, specifiers, fromPath, limit) {
+  const all = (paths || []).map((path) => String(path || '')).filter(Boolean);
+  const total = all.length;
+  if (total <= (Number(limit) || 0)) return { paths: all, truncated: false, total, kept: total };
+  const candidates = all.map((path) => ({ path }));
+  const keep = new Set();
+  for (const specifier of specifiers || []) {
+    const hit = flowResolveModuleSpecifier(specifier, fromPath, candidates);
+    if (hit) keep.add(hit);
+  }
+  const kept = all.filter((path) => keep.has(path));
+  return { paths: kept, truncated: true, total, kept: kept.length };
+}
+
 function flowAnalyzeModule(files, activePath, labels) {
   const modules = files.map((file) => {
     const lines = String(file.text || '').split('\n');

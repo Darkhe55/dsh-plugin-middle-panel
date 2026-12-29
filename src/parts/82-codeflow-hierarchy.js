@@ -44,7 +44,7 @@ function flowBuildClassLayout(analysis, labels, direction, options) {
       .map((edge) => Object.assign({}, edge));
     let innerLayout = null;
     if (!isCollapsed && methods.length) {
-      innerLayout = flowLayout(methods, internalEdges, { direction: 'TB', maxRowWidth: 920 });
+      innerLayout = flowLayout(methods, internalEdges, { direction: 'TB', maxRowWidth: 920, effort: opts.effort });
     }
     const count = methods.length;
     const headerWidth = flowEstimateTextWidth(cls.label, 13) + 170;
@@ -110,7 +110,7 @@ function flowBuildClassLayout(analysis, labels, direction, options) {
       if (cls && owner !== cls.id) addOuter(owner, cls.id, 'call');
     }
   }
-  const outerLayout = flowLayout(rootNodes, [...outerEdges.values()], { direction: direction === 'TB' ? 'TB' : 'LR' });
+  const outerLayout = flowLayout(rootNodes, [...outerEdges.values()], { direction: direction === 'TB' ? 'TB' : 'LR', effort: opts.effort });
   const placedById = new Map(outerLayout.nodes.map((node) => [node.id, node]));
   const nodes = outerLayout.nodes.slice();
   const edges = outerLayout.edges.slice();
@@ -146,6 +146,7 @@ function flowBuildClassLayout(analysis, labels, direction, options) {
     direction: outerLayout.direction,
     groups: [],
     classes: classMeta,
+    effort: outerLayout.effort,
     fitKey: opts.fitKey || null,
   };
 }

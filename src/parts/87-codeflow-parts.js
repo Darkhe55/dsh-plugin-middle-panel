@@ -186,6 +186,11 @@ function FlowDocCard(props) {
   );
 }
 
+// The card element for the hovered or pinned node; FlowDocCard renders nothing without one.
+function flowCardElement(props) {
+  return h(FlowDocCard, Object.assign({ key: 'card' }, props));
+}
+
 const FlowClassFrame = React.memo(function FlowClassFrame(props) {
   const { node, onToggle } = props;
   const info = node.classInfo || {};
@@ -266,7 +271,7 @@ function FlowOverlay(props) {
 // Groups and class frames stay behind the edge layer; nodes stay in front of it. Both live in
 // world coordinates, so the viewport is a single transform per layer.
 function flowWorldChildren(layout, visible, options) {
-  const { currentPath, marks, hoverMark, pinnedId, hoverId, showNotes, handlers, lod, focusId, onFocus, chainNodes } = options;
+  const { currentPath, marks, hoverMark, pinnedId, hoverId, showNotes, handlers, lod, focusId, onFocus, chainNodes, groupOnly } = options;
   const tier = lod || 'full';
   // Roving tabindex: exactly one node is a tab stop, the one the keyboard focus is on, or the
   // first focusable node of the rendered window when the focus is elsewhere.
@@ -302,7 +307,8 @@ function flowWorldChildren(layout, visible, options) {
       continue;
     }
     // The density tier draws no nodes at all: the heat bitmap and the frames carry the overview.
-    if (tier === 'density') continue;
+    // A line flow over the node budget keeps its function groups and folds the charts inside them.
+    if (tier === 'density' || groupOnly) continue;
     worldChildren.push(
       h(FlowNodeView, {
         key: node.id,

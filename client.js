@@ -5779,7 +5779,10 @@ Object.assign(CANVAS_DICTS.en, {
 "没有匹配": "No matches",
 "实际大小": "Actual size",
 "回到初始视图": "Back to the initial view",
-"小地图": "Minimap"
+"小地图": "Minimap",
+"逐行模式有 {nodes} 个节点，超过 {limit} 个，已折叠为函数分组": "Line mode has {nodes} nodes, over the limit of {limit}; folded into function groups",
+"仍然逐行显示": "Show line by line anyway",
+"模块文件 {total} 个，超过 {limit} 个，仅显示当前文件与直接依赖（{kept} 个）": "{total} module files, over the limit of {limit}; showing only the current file and its direct imports ({kept})"
 });
 Object.assign(CANVAS_DICTS.ja, {
 "中": "中央",
@@ -6315,7 +6318,10 @@ Object.assign(CANVAS_DICTS.ja, {
 "没有匹配": "一致なし",
 "实际大小": "実際のサイズ",
 "回到初始视图": "初期表示に戻る",
-"小地图": "ミニマップ"
+"小地图": "ミニマップ",
+"逐行模式有 {nodes} 个节点，超过 {limit} 个，已折叠为函数分组": "行モードは {nodes} 個のノードで、上限 {limit} を超えています。関数グループに折りたたみました",
+"仍然逐行显示": "それでも行ごとに表示",
+"模块文件 {total} 个，超过 {limit} 个，仅显示当前文件与直接依赖（{kept} 个）": "モジュールファイル {total} 個は上限 {limit} を超えています。現在のファイルと直接の依存のみ表示（{kept} 個）"
 });
 Object.assign(CANVAS_DICTS.es, {
 "中": "Centro",
@@ -6851,7 +6857,10 @@ Object.assign(CANVAS_DICTS.es, {
 "没有匹配": "Sin coincidencias",
 "实际大小": "Tamaño real",
 "回到初始视图": "Volver a la vista inicial",
-"小地图": "Minimapa"
+"小地图": "Minimapa",
+"逐行模式有 {nodes} 个节点，超过 {limit} 个，已折叠为函数分组": "El modo por líneas tiene {nodes} nodos, más del límite de {limit}; se plegó en grupos de funciones",
+"仍然逐行显示": "Mostrar por líneas igualmente",
+"模块文件 {total} 个，超过 {limit} 个，仅显示当前文件与直接依赖（{kept} 个）": "{total} archivos de módulo, más del límite de {limit}; solo se muestra el archivo actual y sus dependencias directas ({kept})"
 });
 Object.assign(CANVAS_DICTS.fr, {
 "中": "Centre",
@@ -7387,7 +7396,10 @@ Object.assign(CANVAS_DICTS.fr, {
 "没有匹配": "Aucune correspondance",
 "实际大小": "Taille réelle",
 "回到初始视图": "Revenir à la vue initiale",
-"小地图": "Mini-carte"
+"小地图": "Mini-carte",
+"逐行模式有 {nodes} 个节点，超过 {limit} 个，已折叠为函数分组": "Le mode ligne a {nodes} nœuds, au-delà de la limite de {limit} ; replié en groupes de fonctions",
+"仍然逐行显示": "Afficher quand même par lignes",
+"模块文件 {total} 个，超过 {limit} 个，仅显示当前文件与直接依赖（{kept} 个）": "{total} fichiers de module, au-delà de la limite de {limit} ; seuls le fichier actuel et ses dépendances directes sont affichés ({kept})"
 });
 Object.assign(CANVAS_DICTS.de, {
 "中": "Mitte",
@@ -7923,7 +7935,10 @@ Object.assign(CANVAS_DICTS.de, {
 "没有匹配": "Keine Treffer",
 "实际大小": "Tatsächliche Größe",
 "回到初始视图": "Zurück zur Ausgangsansicht",
-"小地图": "Minimap"
+"小地图": "Minimap",
+"逐行模式有 {nodes} 个节点，超过 {limit} 个，已折叠为函数分组": "Der Zeilenmodus hat {nodes} Knoten, über dem Limit von {limit}; in Funktionsgruppen eingeklappt",
+"仍然逐行显示": "Trotzdem zeilenweise anzeigen",
+"模块文件 {total} 个，超过 {limit} 个，仅显示当前文件与直接依赖（{kept} 个）": "{total} Moduldateien, über dem Limit von {limit}; nur die aktuelle Datei und ihre direkten Abhängigkeiten werden angezeigt ({kept})"
 });
 Object.assign(CANVAS_DICTS.ru, {
 "中": "Центр",
@@ -8459,7 +8474,10 @@ Object.assign(CANVAS_DICTS.ru, {
 "没有匹配": "Совпадений нет",
 "实际大小": "Фактический размер",
 "回到初始视图": "Вернуться к исходному виду",
-"小地图": "Миникарта"
+"小地图": "Миникарта",
+"逐行模式有 {nodes} 个节点，超过 {limit} 个，已折叠为函数分组": "В построчном режиме {nodes} узлов, больше лимита {limit}; свёрнуто в группы функций",
+"仍然逐行显示": "Всё равно показать построчно",
+"模块文件 {total} 个，超过 {limit} 个，仅显示当前文件与直接依赖（{kept} 个）": "Файлов модуля {total}, больше лимита {limit}; показаны только текущий файл и его прямые зависимости ({kept})"
 });
 Object.assign(CANVAS_DICTS.pt, {
 "中": "Centro",
@@ -8995,7 +9013,10 @@ Object.assign(CANVAS_DICTS.pt, {
 "没有匹配": "Sem correspondências",
 "实际大小": "Tamanho real",
 "回到初始视图": "Voltar à vista inicial",
-"小地图": "Minimapa"
+"小地图": "Minimapa",
+"逐行模式有 {nodes} 个节点，超过 {limit} 个，已折叠为函数分组": "O modo por linhas tem {nodes} nós, acima do limite de {limit}; recolhido em grupos de funções",
+"仍然逐行显示": "Mostrar por linhas mesmo assim",
+"模块文件 {total} 个，超过 {limit} 个，仅显示当前文件与直接依赖（{kept} 个）": "{total} arquivos de módulo, acima do limite de {limit}; mostrando apenas o arquivo atual e suas dependências diretas ({kept})"
 });
 let pdfjsPromise = null;
 const VENDOR_PREFIX = '/dsh-canvas/vendor/pdfjs/';
@@ -9726,11 +9747,16 @@ const FLOW_CSS = [
 '.dshcv-flowswatch[data-style="blueprint"]{background:linear-gradient(135deg,#0b1f35,#1f5077)}',
 '.dshcv-flowswatch[data-style="neon"]{background:linear-gradient(135deg,#150d2c,#ff4fd8 55%,#58e6ff)}',
 '.dshcv-flowzoom{min-width:38px;text-align:center;font-size:11px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}',
+'.dshcv-flowzoomgroup{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap}',
+'.dshcv-flowzoomgroup>*{flex:0 0 auto}',
 '.dshcv-flowstage{position:relative;flex:1 1 auto;min-height:220px;min-width:0;overflow:hidden;isolation:isolate;cursor:grab;touch-action:none;user-select:none;color:var(--flow-ink);background:var(--flow-canvas)}',
 '.dshcv-flowstage:active{cursor:grabbing}',
 '.dshcv-flowgrid{position:absolute;inset:0;z-index:0;pointer-events:none;background-image:var(--flow-grid-image)}',
 '.dshcv-flowedges{position:absolute;inset:0;z-index:1;overflow:visible;display:block;pointer-events:none}',
-'.dshcv-flowworld{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;z-index:2}',
+'.dshcv-flowworld{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;z-index:2;text-rendering:geometricPrecision}',
+'.dshcv-flowworld.is-moving{will-change:transform}',
+'.dshcv-flowhints{position:absolute;left:50%;top:12px;z-index:21;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}',
+'.dshcv-flowhint{display:flex;align-items:center;gap:8px;padding:4px 10px;border:1px solid var(--dsw-alias-border-l1);border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-bg-overlay) 92%,var(--dsw-alias-bg-base));color:var(--dsw-alias-label-secondary);font-size:11px;line-height:1.4;white-space:nowrap;pointer-events:auto;box-shadow:0 6px 18px rgba(0,0,0,.14)}',
 '.dshcv-flowworld.is-back{z-index:0}',
 '.dshcv-flowedgegroup{pointer-events:none}',
 '.dshcv-flowedge{fill:none;stroke:var(--flow-edge);stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.92}',
@@ -11224,6 +11250,19 @@ const base = flowStripExtension(clean.split('/').pop().split('.').pop());
 const candidates = byBase.get(base) || [];
 if (candidates.length === 1) return candidates[0];
 return '';
+}
+function flowModuleSubset(paths, specifiers, fromPath, limit) {
+const all = (paths || []).map((path) => String(path || '')).filter(Boolean);
+const total = all.length;
+if (total <= (Number(limit) || 0)) return { paths: all, truncated: false, total, kept: total };
+const candidates = all.map((path) => ({ path }));
+const keep = new Set();
+for (const specifier of specifiers || []) {
+const hit = flowResolveModuleSpecifier(specifier, fromPath, candidates);
+if (hit) keep.add(hit);
+}
+const kept = all.filter((path) => keep.has(path));
+return { paths: kept, truncated: true, total, kept: kept.length };
 }
 function flowAnalyzeModule(files, activePath, labels) {
 const modules = files.map((file) => {
@@ -12765,7 +12804,7 @@ const internalEdges = (analysis.edges || [])
 .map((edge) => Object.assign({}, edge));
 let innerLayout = null;
 if (!isCollapsed && methods.length) {
-innerLayout = flowLayout(methods, internalEdges, { direction: 'TB', maxRowWidth: 920 });
+innerLayout = flowLayout(methods, internalEdges, { direction: 'TB', maxRowWidth: 920, effort: opts.effort });
 }
 const count = methods.length;
 const headerWidth = flowEstimateTextWidth(cls.label, 13) + 170;
@@ -12829,7 +12868,7 @@ const cls = classByName.get(call.name);
 if (cls && owner !== cls.id) addOuter(owner, cls.id, 'call');
 }
 }
-const outerLayout = flowLayout(rootNodes, [...outerEdges.values()], { direction: direction === 'TB' ? 'TB' : 'LR' });
+const outerLayout = flowLayout(rootNodes, [...outerEdges.values()], { direction: direction === 'TB' ? 'TB' : 'LR', effort: opts.effort });
 const placedById = new Map(outerLayout.nodes.map((node) => [node.id, node]));
 const nodes = outerLayout.nodes.slice();
 const edges = outerLayout.edges.slice();
@@ -12865,10 +12904,11 @@ height: outerLayout.height,
 direction: outerLayout.direction,
 groups: [],
 classes: classMeta,
+effort: outerLayout.effort,
 fitKey: opts.fitKey || null,
 };
 }
-function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metrics, byId) {
+function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metrics, byId, effortOverride) {
 const compIds = new Set(comp.map((node) => node.id));
 const compEdges = validEdges.filter((edge) => compIds.has(edge.from) && compIds.has(edge.to));
 const layers = new Map();
@@ -12975,7 +13015,7 @@ if (links[a][0] < links[b][0] && links[a][1] > links[b][1]) total += 1;
 return total;
 };
 const snapshot = () => new Map(layerKeys.map((key) => [key, layers.get(key).map((item) => item.id)]));
-const effort = flowLayoutEffort(comp.length);
+const effort = flowLayoutEffort(comp.length, effortOverride);
 let best = { count: effort.crossings ? crossingCount() : 0, order: snapshot() };
 for (let iteration = 0; iteration < effort.sweeps; iteration += 1) {
 for (let index = 1; index < layerKeys.length; index += 1) sortLayer(layerKeys[index], prevLinks);
@@ -13176,7 +13216,7 @@ const layer = flowAssignLayers(list, validEdges, backEdges);
 const groupsMeta = new Map((opts.groups || []).map((group) => [group.id, group]));
 const useFrames = (opts.groups || []).length > 1 && list.some((node) => node.group);
 const layoutItems = components.map((comp) => {
-const result = flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metrics, byId);
+const result = flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metrics, byId, opts.effort);
 const groupId = useFrames && comp.length && comp.every((node) => node.group && node.group === comp[0].group) && groupsMeta.has(comp[0].group) ? comp[0].group : '';
 const padX = groupId ? 16 : 0;
 const padTop = groupId ? 32 : 0;
@@ -13990,7 +14030,7 @@ if (analysis && Array.isArray(analysis.classes) && analysis.classes.length) {
 return flowBuildClassLayout(analysis, labels, direction, opts);
 }
 const nodes = analysis.nodes.map((node) => Object.assign({}, node, { subtitle: flowNodeSubtitle(node, labels) }));
-const layout = flowLayout(nodes, analysis.edges, { direction, groups: analysis.groups || [] });
+const layout = flowLayout(nodes, analysis.edges, { direction, groups: analysis.groups || [], effort: opts.effort });
 if (opts.fitKey) layout.fitKey = opts.fitKey;
 return layout;
 }
@@ -13998,7 +14038,7 @@ function flowComputeLayout(task) {
 const labels = task.labels || {};
 if (task.kind === 'module') {
 const analysis = flowAnalyzeModule(task.files || [], task.docPath || '', labels);
-return flowBuildLayout(analysis, labels, 'LR', { fitKey: task.fitKey });
+return flowBuildLayout(analysis, labels, 'LR', { fitKey: task.fitKey, effort: task.effort });
 }
 const analysis =
 task.kind === 'line'
@@ -14007,9 +14047,10 @@ task.kind === 'line'
 return flowBuildLayout(analysis, labels, task.kind === 'line' ? 'TB' : 'LR', {
 collapsed: task.collapsed || {},
 fitKey: task.fitKey,
+effort: task.effort,
 });
 }
-const FLOW_MIN_ZOOM = 0.04;
+const FLOW_MIN_ZOOM = 0.02;
 const FLOW_MAX_ZOOM = 2.4;
 const FLOW_BUDGET = {
 maxVisibleNodes: 600,
@@ -14259,10 +14300,15 @@ const transform = flowViewTransform(view);
 if (world) world.style.transform = transform;
 if (back) back.style.transform = transform;
 if (edgeGroup) edgeGroup.setAttribute('transform', 'translate(' + view.x + ' ' + view.y + ') scale(' + view.zoom + ')');
-if (grid) {
-const size = Math.max(8, 26 * view.zoom);
-grid.style.backgroundSize = size + 'px ' + size + 'px';
-grid.style.backgroundPosition = view.x + 'px ' + view.y + 'px';
+const coarseGrid = refs.gridCoarse && refs.gridCoarse.current;
+if (grid || coarseGrid) {
+const layers = flowGridLayers(view.zoom);
+for (const [layer, spec] of [[grid, layers.fine], [coarseGrid, layers.coarse]]) {
+if (!layer) continue;
+layer.style.backgroundSize = spec.size + 'px ' + spec.size + 'px';
+layer.style.backgroundPosition = view.x + 'px ' + view.y + 'px';
+layer.style.opacity = String(spec.opacity);
+}
 }
 const inverse = String(1 / view.zoom);
 for (const layer of [world, back]) {
@@ -14412,11 +14458,21 @@ if (!box || !world) return false;
 return box[2] >= world.x && box[0] <= world.x + world.w && box[3] >= world.y && box[1] <= world.y + world.h;
 }
 const FLOW_LAYOUT_SCALE = { reduced: 400, minimal: 1500 };
-function flowLayoutEffort(nodeCount) {
+const FLOW_EFFORT_LEVELS = {
+full: { sweeps: 4, crossings: true },
+reduced: { sweeps: 1, crossings: false },
+minimal: { sweeps: 0, crossings: false },
+};
+function flowLayoutEffort(nodeCount, override) {
 const count = Number(nodeCount) || 0;
-if (count > FLOW_LAYOUT_SCALE.minimal) return { level: 'minimal', sweeps: 0, crossings: false };
-if (count > FLOW_LAYOUT_SCALE.reduced) return { level: 'reduced', sweeps: 1, crossings: false };
-return { level: 'full', sweeps: 4, crossings: true };
+const level = FLOW_EFFORT_LEVELS[override]
+? override
+: count > FLOW_LAYOUT_SCALE.minimal
+? 'minimal'
+: count > FLOW_LAYOUT_SCALE.reduced
+? 'reduced'
+: 'full';
+return Object.assign({ level }, FLOW_EFFORT_LEVELS[level]);
 }
 function flowEdgeLook(edge) {
 const kind = edge && edge.kind;
@@ -14534,6 +14590,70 @@ counts[at] = Math.min(65535, counts[at] + 1);
 if (counts[at] > peak) peak = counts[at];
 }
 return { cols, rows, counts, peak };
+}
+function flowContentRect(layout) {
+const nodes = (layout && layout.nodes) || [];
+if (!nodes.length) return null;
+let minX = Infinity;
+let minY = Infinity;
+let maxX = -Infinity;
+let maxY = -Infinity;
+for (const node of nodes) {
+minX = Math.min(minX, node.x);
+minY = Math.min(minY, node.y);
+maxX = Math.max(maxX, node.x + node.w);
+maxY = Math.max(maxY, node.y + node.h);
+}
+return { x: minX, y: minY, w: Math.max(1, maxX - minX), h: Math.max(1, maxY - minY) };
+}
+function flowMinZoom(layout, stage) {
+if (!layout || !layout.nodes.length || !stage || !stage.w || !stage.h) return FLOW_MIN_ZOOM;
+return Math.max(FLOW_MIN_ZOOM, flowFitView(layout, stage).zoom * 0.5);
+}
+function flowClampView(view, bounds) {
+const limit = bounds || {};
+const minZoom = limit.minZoom > 0 ? limit.minZoom : FLOW_MIN_ZOOM;
+const maxZoom = limit.maxZoom > 0 ? limit.maxZoom : FLOW_MAX_ZOOM;
+const zoom = Math.max(minZoom, Math.min(maxZoom, Number(view.zoom) || 1));
+const stage = limit.stage;
+const rect = limit.rect;
+if (!stage || !stage.w || !stage.h || !rect) return { zoom, x: view.x, y: view.y };
+const slackX = stage.w / zoom;
+const slackY = stage.h / zoom;
+const clampAxis = (value, low, high) => (low <= high ? Math.max(low, Math.min(high, value)) : (low + high) / 2);
+return {
+zoom,
+x: clampAxis(view.x, stage.w - (rect.x + rect.w + slackX) * zoom, (slackX - rect.x) * zoom),
+y: clampAxis(view.y, stage.h - (rect.y + rect.h + slackY) * zoom, (slackY - rect.y) * zoom),
+};
+}
+const FLOW_DOM_PER_NODE = { full: 7, compact: 4, block: 2, density: 0 };
+const FLOW_DOM_PER_EDGE = { full: 3, compact: 2, block: 0, density: 0 };
+const FLOW_DOM_PER_GROUP = 4;
+const FLOW_DOM_BASE = 40;
+function flowDomEstimate(stats) {
+const measured = stats || {};
+const tier = FLOW_DOM_PER_NODE[measured.lod] ? measured.lod : 'full';
+const nodes = Math.max(0, Number(measured.nodes) || 0);
+const edges = Math.max(0, Number(measured.edges) || 0);
+const groups = Math.max(0, Number(measured.groups) || 0);
+const edgeElements = tier === 'block' ? Math.min(edges, 8) : edges * FLOW_DOM_PER_EDGE[tier];
+return FLOW_DOM_BASE + groups * FLOW_DOM_PER_GROUP + nodes * FLOW_DOM_PER_NODE[tier] + edgeElements;
+}
+function flowLodStep(lod, steps) {
+const total = Number(steps) || 0;
+const rank = flowLodRank(lod) + (total > 0 ? Math.round(total) : 0);
+return FLOW_LOD_TIERS[Math.max(0, Math.min(FLOW_LOD_TIERS.length - 1, rank))];
+}
+const FLOW_GRID_BASE = 26;
+function flowGridLayers(zoom) {
+const value = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
+const fine = FLOW_GRID_BASE * value;
+const fineOpacity = Math.max(0, Math.min(1, (fine - 7) / 5));
+return {
+fine: { size: Math.max(4, fine), opacity: fineOpacity },
+coarse: { size: Math.max(16, fine * 4), opacity: 1 - fineOpacity },
+};
 }
 const FLOW_NAV_SIDE_PENALTY = 2.5;
 function flowNearestNodeInDirection(layout, fromId, direction) {
@@ -15016,6 +15136,37 @@ if (event.currentTarget.releasePointerCapture) event.currentTarget.releasePointe
 );
 return { handlers, dragRef };
 }
+function useFlowDocEffects(options) {
+const { path, stageRef, styleOpen, setStyleOpen, keyPinRef, pinnedId, setCollapsedClasses, setLangOverride } = options;
+React.useEffect(() => {
+let next = {};
+try {
+const raw = JSON.parse(localStorage.getItem('dsh.canvas.flow.collapsed.' + path) || '{}');
+if (raw && typeof raw === 'object') next = raw;
+} catch {
+next = {};
+}
+setCollapsedClasses((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
+setLangOverride(flowReadLangOverride(path));
+}, [path]);
+React.useEffect(() => {
+if (!keyPinRef.current || !pinnedId) return;
+keyPinRef.current = false;
+const stageElement = stageRef.current;
+const card = stageElement && typeof stageElement.querySelector === 'function' ? stageElement.querySelector('.dshcv-flowcard') : null;
+if (card && typeof card.focus === 'function') card.focus();
+}, [pinnedId]);
+React.useEffect(() => {
+if (!styleOpen) return undefined;
+const onDown = (event) => {
+const target = event.target;
+if (target && typeof target.closest === 'function' && target.closest('.dshcv-flowstyle')) return;
+setStyleOpen(false);
+};
+window.addEventListener('pointerdown', onDown, true);
+return () => window.removeEventListener('pointerdown', onDown, true);
+}, [styleOpen]);
+}
 function useFlowFollowMark(options) {
 const { mark, layout, path, stageRef, viewRef, applyView } = options;
 const followRef = React.useRef('');
@@ -15043,6 +15194,46 @@ true,
 );
 }
 }, [mark && mark.id, layout]);
+}
+const FLOW_FRAME_WINDOW_MS = 1000;
+const FLOW_FRAME_MIN_FPS = 40;
+const FLOW_FRAME_IDLE_MS = 600;
+function useFlowFrameWatch(onSlow) {
+const stateRef = React.useRef({ raf: 0, lastWrite: 0, windowStart: 0, frames: 0 });
+const onSlowRef = React.useRef(onSlow);
+onSlowRef.current = onSlow;
+const tick = (now) => {
+const state = stateRef.current;
+if (now - state.lastWrite > FLOW_FRAME_IDLE_MS) {
+state.raf = 0;
+state.windowStart = 0;
+state.frames = 0;
+return;
+}
+if (!state.windowStart) state.windowStart = now;
+state.frames += 1;
+if (now - state.windowStart >= FLOW_FRAME_WINDOW_MS) {
+const fps = Math.round((state.frames * 1000) / (now - state.windowStart));
+if (fps < FLOW_FRAME_MIN_FPS && typeof onSlowRef.current === 'function') onSlowRef.current(fps);
+state.windowStart = now;
+state.frames = 0;
+}
+state.raf = requestAnimationFrame(tick);
+};
+const mark = React.useCallback(() => {
+const state = stateRef.current;
+state.lastWrite = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+if (state.raf || typeof requestAnimationFrame !== 'function') return;
+state.raf = requestAnimationFrame(tick);
+}, []);
+React.useEffect(
+() => () => {
+if (stateRef.current.raf) cancelAnimationFrame(stateRef.current.raf);
+stateRef.current.raf = 0;
+},
+[],
+);
+return mark;
 }
 const flowEmptyHover = () => ({ id: '', closing: false });
 function useFlowSource(sessionId, docPath, reloadKey) {
@@ -15083,89 +15274,12 @@ controller.abort();
 }, [docPath, sessionId, reloadKey]);
 return { textState, progress };
 }
-const flowIdleModuleState = () => ({ status: 'idle', key: '', files: [], revision: 0, error: '', loaded: 0, total: 0 });
-function useFlowModuleFiles(options) {
-const { sessionId, docPath, reloadKey, granularity, textState } = options;
-const [moduleState, setModuleState] = React.useState(flowIdleModuleState);
-const moduleLoadKeyRef = React.useRef('');
-React.useEffect(() => {
-setModuleState(flowIdleModuleState());
-moduleLoadKeyRef.current = '';
-}, [sessionId, docPath, reloadKey]);
-React.useEffect(() => {
-if (!sessionId) return undefined;
-const key = sessionId + '|' + docPath + '|' + reloadKey;
-if (granularity !== 'module' || textState.status !== 'ready') return undefined;
-if (moduleState.status === 'ready' && moduleState.key === key) return undefined;
-if (moduleLoadKeyRef.current === key) return undefined;
-moduleLoadKeyRef.current = key;
-const controller = new AbortController();
-let cancelled = false;
-setModuleState({ status: 'loading', key, files: [], revision: 0, error: '', loaded: 0, total: 0 });
-(async () => {
-try {
-const filesApi = workspaceFiles();
-if (!filesApi) throw new Error('workspaceFiles.list unavailable');
-const root = await workspaceRoot(sessionId, controller.signal);
-const dir = flowDirOf(docPath);
-const listing = unwrap(await filesApi.list(sessionId, workspaceLocation(root, dir || '.'))) || {};
-if (cancelled) return;
-const entries = (listing.entries || [])
-.map((entry) => ({
-name: String(entry.name || entry.path || ''),
-dir: entry.type === 'directory' || entry.kind === 'directory' || entry.isDirectory === true,
-}))
-.filter((entry) => entry.name && !entry.name.startsWith('.') && !entry.dir && flowLangOf(entry.name));
-const active = normalizePath(docPath);
-const activeText = textState.lines.join('\n');
-const files = [{ path: active, text: activeText }];
-const total = entries.length + 1;
-let loaded = 1;
-setModuleState({ status: 'loading', key, files, revision: 0, error: '', loaded, total });
-for (const entry of entries) {
-const path = dir ? dir + '/' + entry.name : entry.name;
-if (sameFile(path, active)) continue;
-if (cancelled) return;
-let text = '';
-try {
-const result = await flowReadWhole(sessionId, path, controller.signal);
-text = result.lines.join('\n');
-} catch {
-}
-loaded += 1;
-if (cancelled) return;
-files.push({ path, text });
-setModuleState({ status: 'loading', key, files: files.slice(), revision: 0, error: '', loaded, total });
-}
-if (cancelled) return;
-setModuleState({ status: 'ready', key, files, revision: Date.now(), error: '', loaded, total });
-} catch (error) {
-if (cancelled) return;
-setModuleState({
-status: 'ready',
-key,
-files: [{ path: normalizePath(docPath), text: textState.lines.join('\n') }],
-revision: Date.now(),
-error: '',
-loaded: 1,
-total: 1,
-});
-} finally {
-if (moduleLoadKeyRef.current === key) moduleLoadKeyRef.current = '';
-}
-})();
-return () => {
-cancelled = true;
-controller.abort();
-if (moduleLoadKeyRef.current === key) moduleLoadKeyRef.current = '';
-};
-}, [granularity, sessionId, docPath, reloadKey, textState.status, textState.revision]);
-return moduleState;
-}
 function useFlowModel(options) {
-const { granularity, textState, moduleState, docPath, lang, labels, flowLocaleKey, collapsedClasses, collapsedKey } = options;
+const { granularity, textState, moduleState, docPath, lang, labels, flowLocaleKey, collapsedClasses, collapsedKey, idleRef } = options;
 const [model, setModel] = React.useState({ status: 'loading', layout: null, granularity: 'function', error: '', layoutMs: 0, via: '' });
 const keptRef = React.useRef(null);
+const slowKeyRef = React.useRef('');
+const refineRef = React.useRef({ timer: 0, request: null });
 React.useEffect(() => {
 const isModule = granularity === 'module';
 const source = isModule ? moduleState : textState;
@@ -15194,22 +15308,55 @@ docPath,
 collapsed: collapsedClasses,
 fitKey: [docPath, granularity, String(textState.revision), lang, flowLocaleKey].join('|'),
 };
+const slowKey = [docPath, granularity, lang, flowLocaleKey].join('|');
+const fastFirst = slowKeyRef.current === slowKey;
+const firstTask = fastFirst ? Object.assign({}, task, { effort: 'reduced' }) : task;
+const runRefine = () => {
+const refine = flowWorkerRun(Object.assign({}, task, { effort: 'full' }), { timeoutMs: FLOW_BUDGET.workerMs });
+refineRef.current.request = refine;
+refine.promise.then((result) => {
+refineRef.current.request = null;
+if (cancelled || !result.ok) return;
+setModel((current) =>
+current.status === 'ready' && current.layout && current.layout.fitKey === task.fitKey
+? Object.assign({}, current, { layout: result.layout, layoutMs: result.ms, via: result.via, refined: true })
+: current,
+);
+});
+};
+const scheduleRefine = () => {
+let tries = 0;
+const wait = () => {
+refineRef.current.timer = 0;
+if (cancelled) return;
+tries += 1;
+const last = idleRef && idleRef.current ? idleRef.current : 0;
+if (tries > 20 || Date.now() - last > 1200) {
+runRefine();
+return;
+}
+refineRef.current.timer = setTimeout(wait, 500);
+};
+refineRef.current.timer = setTimeout(wait, 1200);
+};
 const finish = (layout, layoutMs, via) => {
 if (cancelled) return;
 keptRef.current = { layout, docPath, granularity };
+if (!fastFirst && layoutMs > FLOW_BUDGET.layoutMs) slowKeyRef.current = slowKey;
 setModel({ status: 'ready', layout, granularity, error: '', layoutMs, via });
+if (fastFirst) scheduleRefine();
 };
 const onMainThread = () => {
 mainTimer = setTimeout(() => {
 const started = Date.now();
 try {
-finish(flowComputeLayout(task), Date.now() - started, 'main');
+finish(flowComputeLayout(firstTask), Date.now() - started, 'main');
 } catch (error) {
 if (!cancelled) setModel({ status: 'error', layout: null, granularity, error: errText(error), layoutMs: Date.now() - started, via: 'main' });
 }
 }, 0);
 };
-const request = flowWorkerRun(task, { timeoutMs: FLOW_BUDGET.workerMs });
+const request = flowWorkerRun(firstTask, { timeoutMs: FLOW_BUDGET.workerMs });
 request.promise.then((result) => {
 if (cancelled) return;
 if (result.ok) {
@@ -15228,6 +15375,10 @@ return () => {
 cancelled = true;
 request.cancel();
 if (mainTimer) clearTimeout(mainTimer);
+if (refineRef.current.timer) clearTimeout(refineRef.current.timer);
+refineRef.current.timer = 0;
+if (refineRef.current.request) refineRef.current.request.cancel();
+refineRef.current.request = null;
 };
 }, [granularity, textState.status, textState.revision, moduleState.status, moduleState.revision, docPath, lang, flowLocaleKey, collapsedKey]);
 return model;
@@ -15324,14 +15475,31 @@ clearCloseTimer();
 );
 return { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen };
 }
-function useFlowViewport(stageRef, domRefs, commitRef) {
+function useFlowViewport(stageRef, domRefs, commitRef, options) {
+const settings = options || {};
+const clampRef = settings.clampRef;
+const onWriteRef = React.useRef(settings.onWrite);
+onWriteRef.current = settings.onWrite;
 const [view, setView] = React.useState({ zoom: 1, x: 0, y: 0 });
 const viewRef = React.useRef(view);
 viewRef.current = view;
 const frameRef = React.useRef(0);
 const pendingViewRef = React.useRef(null);
-const applyView = React.useCallback((next, immediate) => {
+const movingRef = React.useRef(0);
+const markMoving = () => {
+const layers = [domRefs.world && domRefs.world.current, domRefs.worldBack && domRefs.worldBack.current];
+for (const layer of layers) if (layer && layer.classList) layer.classList.add('is-moving');
+if (movingRef.current) clearTimeout(movingRef.current);
+movingRef.current = setTimeout(() => {
+movingRef.current = 0;
+for (const layer of layers) if (layer && layer.classList) layer.classList.remove('is-moving');
+}, 220);
+};
+const applyView = React.useCallback((requested, immediate) => {
+const next = clampRef && typeof clampRef.current === 'function' ? clampRef.current(requested) : requested;
 viewRef.current = next;
+markMoving();
+if (typeof onWriteRef.current === 'function') onWriteRef.current();
 flowApplyViewDom(domRefs, next);
 const commit = immediate || !commitRef || typeof commitRef.current !== 'function' || commitRef.current(next);
 if (!commit) {
@@ -15369,6 +15537,8 @@ React.useEffect(
 () => () => {
 if (frameRef.current) cancelAnimationFrame(frameRef.current);
 frameRef.current = 0;
+if (movingRef.current) clearTimeout(movingRef.current);
+movingRef.current = 0;
 },
 [],
 );
@@ -15495,6 +15665,92 @@ event.preventDefault();
 current.fit();
 }
 }, []);
+}
+const flowIdleModuleState = () => ({ status: 'idle', key: '', files: [], revision: 0, error: '', loaded: 0, total: 0, truncated: null });
+function useFlowModuleFiles(options) {
+const { sessionId, docPath, reloadKey, granularity, textState } = options;
+const [moduleState, setModuleState] = React.useState(flowIdleModuleState);
+const moduleLoadKeyRef = React.useRef('');
+React.useEffect(() => {
+setModuleState(flowIdleModuleState());
+moduleLoadKeyRef.current = '';
+}, [sessionId, docPath, reloadKey]);
+React.useEffect(() => {
+if (!sessionId) return undefined;
+const key = sessionId + '|' + docPath + '|' + reloadKey;
+if (granularity !== 'module' || textState.status !== 'ready') return undefined;
+if (moduleState.status === 'ready' && moduleState.key === key) return undefined;
+if (moduleLoadKeyRef.current === key) return undefined;
+moduleLoadKeyRef.current = key;
+const controller = new AbortController();
+let cancelled = false;
+setModuleState({ status: 'loading', key, files: [], revision: 0, error: '', loaded: 0, total: 0, truncated: null });
+(async () => {
+try {
+const filesApi = workspaceFiles();
+if (!filesApi) throw new Error('workspaceFiles.list unavailable');
+const root = await workspaceRoot(sessionId, controller.signal);
+const dir = flowDirOf(docPath);
+const listing = unwrap(await filesApi.list(sessionId, workspaceLocation(root, dir || '.'))) || {};
+if (cancelled) return;
+const entries = (listing.entries || [])
+.map((entry) => ({
+name: String(entry.name || entry.path || ''),
+dir: entry.type === 'directory' || entry.kind === 'directory' || entry.isDirectory === true,
+}))
+.filter((entry) => entry.name && !entry.name.startsWith('.') && !entry.dir && flowLangOf(entry.name));
+const active = normalizePath(docPath);
+const activeText = textState.lines.join('\n');
+const paths = entries.map((entry) => (dir ? dir + '/' + entry.name : entry.name));
+const activeLang = flowDetectLang(textState.lines, docPath, flowReadLangOverride(docPath)).lang || 'js';
+const subset = flowModuleSubset(paths, flowImportSpecifiers(textState.lines, activeLang), active, FLOW_BUDGET.maxModuleFiles - 1);
+const kept = new Set(subset.paths);
+const chosen = entries.filter((entry, index) => kept.has(paths[index]));
+const truncated = subset.truncated ? { total: subset.total + 1, kept: subset.kept + 1 } : null;
+const files = [{ path: active, text: activeText }];
+const total = chosen.length + 1;
+let loaded = 1;
+setModuleState({ status: 'loading', key, files, revision: 0, error: '', loaded, total, truncated });
+for (const entry of chosen) {
+const path = dir ? dir + '/' + entry.name : entry.name;
+if (sameFile(path, active)) continue;
+if (cancelled) return;
+let text = '';
+try {
+const result = await flowReadWhole(sessionId, path, controller.signal);
+text = result.lines.join('\n');
+} catch {
+}
+loaded += 1;
+if (cancelled) return;
+files.push({ path, text });
+setModuleState({ status: 'loading', key, files: files.slice(), revision: 0, error: '', loaded, total, truncated });
+}
+if (cancelled) return;
+setModuleState({ status: 'ready', key, files, revision: Date.now(), error: '', loaded, total, truncated });
+} catch (error) {
+if (cancelled) return;
+setModuleState({
+status: 'ready',
+key,
+files: [{ path: normalizePath(docPath), text: textState.lines.join('\n') }],
+revision: Date.now(),
+error: '',
+loaded: 1,
+total: 1,
+truncated: null,
+});
+} finally {
+if (moduleLoadKeyRef.current === key) moduleLoadKeyRef.current = '';
+}
+})();
+return () => {
+cancelled = true;
+controller.abort();
+if (moduleLoadKeyRef.current === key) moduleLoadKeyRef.current = '';
+};
+}, [granularity, sessionId, docPath, reloadKey, textState.status, textState.revision]);
+return moduleState;
 }
 function useFlowSearch(layout, focusNode) {
 const [query, setQuery] = React.useState('');
@@ -15695,6 +15951,9 @@ t('小地图'),
 ),
 h('span', { className: 'dshcv-spacer' }),
 h(
+'span',
+{ className: 'dshcv-flowzoomgroup' },
+h(
 'button',
 {
 type: 'button',
@@ -15716,6 +15975,7 @@ title: t('放大（Ctrl+滚轮）'),
 onClick: () => props.onZoom(1.22),
 },
 '+',
+),
 ),
 h(
 'button',
@@ -15879,6 +16139,74 @@ props.loading ? h('span', null, t('已读取 {lines} 行', { lines: props.lines 
 h(FlowLangPicker, { path: props.path, detected: props.detected, override: props.override, onPick: props.onPickLang }),
 ),
 );
+}
+function flowDegradeHints(options) {
+const { lineOverBudget, layout, moduleTruncated, onShowLines } = options;
+const hints = [];
+if (lineOverBudget && layout) {
+hints.push({
+id: 'line-nodes',
+text: t('逐行模式有 {nodes} 个节点，超过 {limit} 个，已折叠为函数分组', { nodes: layout.nodes.length, limit: FLOW_BUDGET.maxLineNodes }),
+actionLabel: t('仍然逐行显示'),
+action: onShowLines,
+});
+}
+if (moduleTruncated) {
+hints.push({
+id: 'module-files',
+text: t('模块文件 {total} 个，超过 {limit} 个，仅显示当前文件与直接依赖（{kept} 个）', {
+total: moduleTruncated.total,
+limit: FLOW_BUDGET.maxModuleFiles,
+kept: moduleTruncated.kept,
+}),
+});
+}
+return hints;
+}
+function FlowHints(props) {
+const hints = props.hints || [];
+if (!hints.length) return null;
+return h(
+'div',
+{ className: 'dshcv-flowhints' },
+hints.map((hint) =>
+h(
+'div',
+{ key: hint.id, className: 'dshcv-flowhint', onPointerDown: (event) => event.stopPropagation() },
+h('span', null, hint.text),
+hint.action ? h('button', { type: 'button', className: 'dshcv-btn', onClick: hint.action }, hint.actionLabel) : null,
+),
+),
+);
+}
+function useFlowLabels(localeKey) {
+return React.useMemo(
+() => ({
+top: t('顶层代码'),
+start: t('开始'),
+end: t('结束'),
+trueLabel: t('是'),
+falseLabel: t('否'),
+loopLabel: t('循环'),
+errorLabel: t('异常'),
+breakLabel: t('跳出'),
+continueLabel: t('继续'),
+loopElseLabel: t('循环正常结束'),
+fallthroughLabel: t('贯穿'),
+earlyLabel: t('错误返回'),
+recursiveLabel: t('递归'),
+functionsCount: t('{count} 个函数'),
+linesRange: t('第 {from}-{to} 行'),
+}),
+[localeKey],
+);
+}
+function flowStyleLabels() {
+return {
+paper: t('纸墨'),
+blueprint: t('蓝图'),
+neon: t('霓虹'),
+};
 }
 const FLOW_MINIMAP_W = 184;
 const FLOW_MINIMAP_H = 124;
@@ -16110,6 +16438,9 @@ placement,
 ),
 );
 }
+function flowCardElement(props) {
+return h(FlowDocCard, Object.assign({ key: 'card' }, props));
+}
 const FlowClassFrame = React.memo(function FlowClassFrame(props) {
 const { node, onToggle } = props;
 const info = node.classInfo || {};
@@ -16186,7 +16517,7 @@ return h('div', { className: 'dshcv-flowstate' }, h('span', null, t('这一级�
 return null;
 }
 function flowWorldChildren(layout, visible, options) {
-const { currentPath, marks, hoverMark, pinnedId, hoverId, showNotes, handlers, lod, focusId, onFocus, chainNodes } = options;
+const { currentPath, marks, hoverMark, pinnedId, hoverId, showNotes, handlers, lod, focusId, onFocus, chainNodes, groupOnly } = options;
 const tier = lod || 'full';
 let rovingId = '';
 if (focusId && visible.nodes.some((node) => node.id === focusId)) rovingId = focusId;
@@ -16219,7 +16550,7 @@ if (node.kind === 'class' && node.classInfo) {
 backChildren.push(h(FlowClassFrame, { key: node.id, node, onToggle: handlers.onToggleClass }));
 continue;
 }
-if (tier === 'density') continue;
+if (tier === 'density' || groupOnly) continue;
 worldChildren.push(
 h(FlowNodeView, {
 key: node.id,
@@ -16254,6 +16585,11 @@ const [styleOpen, setStyleOpen] = React.useState(false);
 const [legendOpen, setLegendOpen] = React.useState(() => flowReadPreference('legend', '0') === '1');
 const [showNotes, setShowNotes] = React.useState(() => flowReadPreference('notes', '0') === '1');
 const [minimapOn, setMinimapOn] = React.useState(() => flowReadPreference('minimap', '1') === '1');
+const [lineOverride, setLineOverride] = React.useState(false);
+const [lodPenalty, setLodPenalty] = React.useState(0);
+const [slowFrame, setSlowFrame] = React.useState(0);
+const idleRef = React.useRef(0);
+const clampRef = React.useRef(null);
 const [pinnedId, setPinnedId] = React.useState(null);
 const [langOverride, setLangOverride] = React.useState(() => flowReadLangOverride(doc.path));
 const [collapsedClasses, setCollapsedClasses] = React.useState(() => {
@@ -16270,12 +16606,13 @@ const stageRef = React.useRef(null);
 const worldRef = React.useRef(null);
 const worldBackRef = React.useRef(null);
 const gridRef = React.useRef(null);
+const gridCoarseRef = React.useRef(null);
 const edgeGroupRef = React.useRef(null);
 const zoomLabelRef = React.useRef(null);
 const densityRef = React.useRef(null);
 const minimapStateRef = React.useRef(null);
 const domRefs = React.useMemo(
-() => ({ world: worldRef, worldBack: worldBackRef, grid: gridRef, edgeGroup: edgeGroupRef, zoomLabel: zoomLabelRef, minimap: minimapStateRef }),
+() => ({ world: worldRef, worldBack: worldBackRef, grid: gridRef, gridCoarse: gridCoarseRef, edgeGroup: edgeGroupRef, zoomLabel: zoomLabelRef, minimap: minimapStateRef }),
 [],
 );
 const windowRef = React.useRef(null);
@@ -16287,31 +16624,8 @@ const styleMenuRef = React.useRef(null);
 const keyPinRef = React.useRef(false);
 const markerRef = React.useRef('');
 if (!markerRef.current) markerRef.current = 'dshcv-flowarrow-' + Math.random().toString(36).slice(2);
-const labels = React.useMemo(
-() => ({
-top: t('顶层代码'),
-start: t('开始'),
-end: t('结束'),
-trueLabel: t('是'),
-falseLabel: t('否'),
-loopLabel: t('循环'),
-errorLabel: t('异常'),
-breakLabel: t('跳出'),
-continueLabel: t('继续'),
-loopElseLabel: t('循环正常结束'),
-fallthroughLabel: t('贯穿'),
-earlyLabel: t('错误返回'),
-recursiveLabel: t('递归'),
-functionsCount: t('{count} 个函数'),
-linesRange: t('第 {from}-{to} 行'),
-}),
-[flowLocaleKey],
-);
-const styleLabels = {
-paper: t('纸墨'),
-blueprint: t('蓝图'),
-neon: t('霓虹'),
-};
+const labels = useFlowLabels(flowLocaleKey);
+const styleLabels = flowStyleLabels();
 const { textState, progress } = useFlowSource(sessionId, doc.path, reloadKey);
 const moduleState = useFlowModuleFiles({ sessionId, docPath: doc.path, reloadKey, granularity, textState });
 const detected = React.useMemo(
@@ -16330,28 +16644,35 @@ labels,
 flowLocaleKey,
 collapsedClasses,
 collapsedKey,
+idleRef,
 });
 const stage = useFlowStageSize(stageRef);
-const { view, viewRef, applyView } = useFlowViewport(stageRef, domRefs, commitRef);
+const onSlowFrame = (fps) => {
+setLodPenalty((value) => Math.min(3, value + 1));
+setSlowFrame(fps);
+};
+const frameWatch = useFlowFrameWatch(onSlowFrame);
+const { view, viewRef, applyView } = useFlowViewport(stageRef, domRefs, commitRef, {
+clampRef,
+onWrite: () => {
+idleRef.current = Date.now();
+frameWatch();
+},
+});
 const { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen } =
 useFlowHover(pinnedRef);
 useFlowWheel(stageRef, viewRef, applyView);
 const layout = model.layout;
+const clampBounds = React.useMemo(
+() => ({ rect: flowContentRect(layout), stage, minZoom: flowMinZoom(layout, stage), maxZoom: FLOW_MAX_ZOOM }),
+[layout, stage.w, stage.h],
+);
+clampRef.current = (next) => flowClampView(next, clampBounds);
 const hoverIdRef = React.useRef('');
 hoverIdRef.current = hover.id;
 const zoomLod = flowLodTier(view.zoom, lodRef.current);
 lodRef.current = zoomLod;
-React.useEffect(() => {
-let next = {};
-try {
-const raw = JSON.parse(localStorage.getItem('dsh.canvas.flow.collapsed.' + doc.path) || '{}');
-if (raw && typeof raw === 'object') next = raw;
-} catch {
-next = {};
-}
-setCollapsedClasses((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
-setLangOverride(flowReadLangOverride(doc.path));
-}, [doc.path]);
+useFlowDocEffects({ path: doc.path, stageRef, styleOpen, setStyleOpen, keyPinRef, pinnedId, setCollapsedClasses, setLangOverride });
 React.useLayoutEffect(() => {
 flowApplyViewDom(domRefs, viewRef.current);
 }, [domRefs, model.layout, stage.w, stage.h, view, minimapOn]);
@@ -16405,32 +16726,18 @@ onTapNode: actions.pinNode,
 onTapBlank: actions.clearPin,
 });
 React.useEffect(() => {
-if (!keyPinRef.current || !pinnedId) return;
-keyPinRef.current = false;
-const stageElement = stageRef.current;
-const card = stageElement && typeof stageElement.querySelector === 'function' ? stageElement.querySelector('.dshcv-flowcard') : null;
-if (card && typeof card.focus === 'function') card.focus();
-}, [pinnedId]);
-React.useEffect(() => {
 if (!layout || !layout.nodes.length || !stage.w || !stage.h) return;
 const fitKey = layout.fitKey || layout;
 if (fitKeyRef.current === fitKey) return;
 fitKeyRef.current = fitKey;
 pinnedRef.current = null;
 setPinnedId(null);
+setLineOverride(false);
+setLodPenalty(0);
+setSlowFrame(0);
 hideHoverNow();
 applyView(flowInitialView(layout, stage, model.granularity), true);
 }, [model.layout, stage.w, stage.h]);
-React.useEffect(() => {
-if (!styleOpen) return undefined;
-const onDown = (event) => {
-const target = event.target;
-if (target && typeof target.closest === 'function' && target.closest('.dshcv-flowstyle')) return;
-setStyleOpen(false);
-};
-window.addEventListener('pointerdown', onDown, true);
-return () => window.removeEventListener('pointerdown', onDown, true);
-}, [styleOpen]);
 const hoverMark = store.hoverId ? store.marks.find((mark) => mark.id === store.hoverId) : null;
 useFlowFollowMark({ mark: hoverMark, layout, path: doc.path, stageRef, viewRef, applyView });
 let windowRect = windowRef.current;
@@ -16440,13 +16747,23 @@ const spatialIndex = React.useMemo(() => (layout ? flowSpatialIndex(layout) : nu
 const nodeMap = React.useMemo(() => (layout ? flowNodeMap(layout) : new Map()), [layout]);
 const visible = React.useMemo(() => flowVisibleInRect(layout, windowRect, spatialIndex), [layout, windowRect, spatialIndex]);
 const culled = Boolean(layout) && layout.nodes.length > FLOW_BUDGET.maxVisibleNodes;
+const domElements = flowDomEstimate({
+nodes: visible.nodes.length,
+edges: visible.edges.length,
+groups: layout ? layout.groups.length : 0,
+lod: zoomLod,
+});
 const budget = flowBudgetCheck({
 visibleNodes: visible.totalNodes,
 visibleEdges: visible.totalEdges,
+domElements,
 layoutMs: model.layoutMs || 0,
+lineNodes: model.granularity === 'line' && layout ? layout.nodes.length : 0,
+moduleFiles: moduleState.truncated ? moduleState.truncated.total : moduleState.total || 0,
 });
 const budgetKey = budget.level + ':' + budget.reasons.join(',');
-const lod = flowLodForBudget(zoomLod, budget);
+const lod = flowLodStep(flowLodForBudget(zoomLod, budget), lodPenalty);
+const lineOverBudget = budget.reasons.indexOf('line-nodes') >= 0 && !lineOverride;
 const densityOn = lod === 'density';
 const densityGrid = React.useMemo(() => (densityOn ? flowDensityGrid(layout) : null), [layout, densityOn]);
 useFlowDensity(densityRef, densityGrid, densityOn);
@@ -16466,18 +16783,27 @@ layoutMs: model.layoutMs || 0,
 level: budget.level,
 reasons: budget.reasons,
 lod,
+lodPenalty,
+frameFps: slowFrame,
+domElements,
 effort: layout ? layout.effort : 'full',
+refined: Boolean(model.refined),
 indexed: Boolean(spatialIndex),
 });
-}, [layout, visible, model.layoutMs, budgetKey, lod]);
+}, [layout, visible, model.layoutMs, budgetKey, lod, lodPenalty, slowFrame]);
+const hints = flowDegradeHints({
+lineOverBudget,
+layout,
+moduleTruncated: moduleState.truncated,
+onShowLines: () => setLineOverride(true),
+});
 const hoverNode = hover.id && layout ? layout.nodes.find((node) => node.id === hover.id) : null;
 const pinnedNode = pinnedId && layout ? layout.nodes.find((node) => node.id === pinnedId) : null;
 const cardNode = pinnedNode || hoverNode;
 const cardPinned = Boolean(pinnedNode);
 const cardLeaving = !cardPinned && Boolean(hover.closing);
 const placement = flowCardPlacement(cardNode, stage, view);
-const cardElement = h(FlowDocCard, {
-key: 'card',
+const cardElement = flowCardElement({
 node: cardNode,
 placement,
 pinned: cardPinned,
@@ -16512,6 +16838,7 @@ focusId: focus.focusId,
 onFocus: focus.setFocusId,
 chainNodes: chain ? chain.nodes : null,
 lod,
+groupOnly: lineOverBudget,
 });
 const densityCanvas = densityGrid
 ? h('canvas', {
@@ -16529,13 +16856,14 @@ height: densityGrid.rows * densityGrid.cell + 'px',
 : null;
 const stageChildren = [
 h('div', { key: 'grid', className: 'dshcv-flowgrid', ref: gridRef }),
+h('div', { key: 'grid-coarse', className: 'dshcv-flowgrid is-coarse', ref: gridCoarseRef }),
 h('div', { key: 'world-back', className: 'dshcv-flowworld is-back', ref: worldBackRef }, densityCanvas, backChildren),
 ];
 if (layout) {
 stageChildren.push(
 h(FlowEdgeLayer, {
 key: 'edges',
-visibleEdges: visible.edges,
+visibleEdges: lineOverBudget ? [] : visible.edges,
 stage,
 focusId: chainFocusId,
 markerId: markerRef.current,
@@ -16551,6 +16879,7 @@ stageChildren.push(h('div', { key: 'world', className: 'dshcv-flowworld' + (chai
 stageChildren.push(h(FlowLegend, { key: 'legend', open: legendOpen }));
 if (minimap.geometry) stageChildren.push(h(FlowMinimap, { key: 'minimap', layout, geometry: minimap.geometry, frameRef: minimap.frameRef, onJump: minimap.jump }));
 if (densityOn) stageChildren.push(h('div', { key: 'lodhint', className: 'dshcv-flowlodhint' }, t('放大查看细节')));
+stageChildren.push(h(FlowHints, { key: 'hints', hints }));
 if (cardElement) stageChildren.push(cardElement);
 const overlay = h(FlowOverlay, {
 key: 'state',
