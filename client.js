@@ -1846,6 +1846,7 @@ const CSS_BASE = [
 '.dshcv-code{background-image:repeating-linear-gradient(to right,transparent 0,transparent calc(2ch - 1px),var(--dshcv-guide) calc(2ch - 1px),var(--dshcv-guide) 2ch);background-repeat:no-repeat;background-size:100% 100%}',
 '.dshcv-linehit{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,transparent)}',
 '.dshcv-linehitcur{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 22%,transparent)}',
+'.dshcv-line.dshcv-flowline{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 14%,transparent);box-shadow:inset 2px 0 0 var(--dsw-alias-brand-primary)}',
 '.dshcv-hit{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 45%,transparent);color:inherit;border-radius:3px;padding:0 1px}',
 '::highlight(dshcv-hover){background-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 34%,transparent);color:inherit}',
 '.dshcv-mdtable{border-collapse:collapse;margin:10px 0;font-size:12px}',
@@ -3015,13 +3016,15 @@ localStorage.setItem('dsh.canvas.fontsize', String(value));
 }
 };
 const isMarkdown = doc.view === 'markdown';
-const codeLang = doc.view === 'text' ? codeLangOf(doc.path) : '';
 const flowLangByExt = doc.view === 'text' ? flowLangOf(doc.path) : '';
 const sniffedLang = React.useMemo(() => {
-if (flowLangByExt || doc.view !== 'text' || state.status !== 'ready' || !state.text) return '';
+if (doc.view !== 'text' || state.status !== 'ready' || !state.text) return '';
 return flowDetectLang(String(state.text).split('\n'), doc.path, flowReadLangOverride(doc.path)).lang;
-}, [flowLangByExt, doc.view, doc.path, state.status, state.text]);
+}, [doc.view, doc.path, state.status, state.text]);
 const flowLang = flowLangByExt || sniffedLang;
+const codeLang = doc.view === 'text' ? sniffedLang || codeLangOf(doc.path) : '';
+const [flowLines, setFlowLines] = React.useState(null);
+const [flowLine, setFlowLine] = React.useState(0);
 const [flowMode, setFlowMode] = React.useState(() => {
 if (!flowLang) return false;
 try {
@@ -3037,6 +3040,11 @@ if (localStorage.getItem('dsh.canvas.codeview.' + pathKey(doc.path)) === 'flow')
 } catch {
 }
 }, [sniffedLang]);
+React.useEffect(() => {
+if (!flowLine) return undefined;
+const timer = setTimeout(() => setFlowLine(0), 8000);
+return () => clearTimeout(timer);
+}, [flowLine]);
 const [rendered, setRendered] = React.useState(isMarkdown);
 const scrollRef = React.useRef(null);
 const editorRef = React.useRef(null);
@@ -3106,7 +3114,7 @@ return;
 }
 }
 node.scrollTop = anchor.ratio * Math.max(0, node.scrollHeight - node.clientHeight);
-}, [editing, rendered]);
+}, [editing, rendered, flowMode]);
 React.useEffect(() => {
 if (!sessionId) {
 setState({ status: 'idle', text: '', absolutePath: '', version: undefined, error: '', truncated: false });
@@ -3226,7 +3234,8 @@ className:
 ? ''
 : ' dshcv-spot'
 : ' dshcv-dim'
-: ''),
+: '') +
+(flowLine === index + 1 ? ' dshcv-flowline' : ''),
 'data-line': index + 1,
 },
 h('span', { className: 'dshcv-num' }, String(index + 1)),
@@ -3239,7 +3248,7 @@ h('span', { key: tokenIndex, className: cls ? 'dshcv-tok dshcv-tok-' + cls : und
 ),
 ),
 ),
-[lineElements, deferredHits, searchIndex, deferredQuery, hoverFrom, hoverTo],
+[lineElements, deferredHits, searchIndex, deferredQuery, hoverFrom, hoverTo, flowLine],
 );
 const stepSearch = (delta) => {
 if (!searchHits.length) return;
@@ -3384,9 +3393,19 @@ setDiffState(null);
 setSnapshots([]);
 setMessage('');
 };
-const switchFlowMode = (next) => {
+const switchFlowMode = (next, focusLine) => {
 if (editing) cancelEdit();
-if (next) setPicked(null);
+if (next) {
+rememberPosition();
+const anchor = anchorRef.current;
+const from = picked ? picked.startLine : anchor && anchor.line ? anchor.line : 0;
+setFlowLines(from > 0 ? [from, picked ? picked.endLine : from] : null);
+setPicked(null);
+setFlowLine(0);
+} else if (focusLine > 0) {
+anchorRef.current = { line: focusLine, ratio: 0 };
+setFlowLine(focusLine);
+}
 setFlowMode(next);
 try {
 localStorage.setItem('dsh.canvas.codeview.' + pathKey(doc.path), next ? 'flow' : 'code');
@@ -3646,7 +3665,9 @@ return h(CodeFlowDoc, {
 doc,
 sessionId,
 lang: flowLang,
+focusLines: flowLines,
 onBackToSource: () => switchFlowMode(false),
+onOpenSource: (line) => switchFlowMode(false, line),
 });
 }
 if (diffState) {
@@ -5764,6 +5785,7 @@ Object.assign(CANVAS_DICTS.en, {
 "展开分组 {name}": "Expand group {name}",
 "折叠分组 {name}": "Collapse group {name}",
 "{count} 个节点": "{count} nodes",
+"在源代码中打开第 {line} 行": "Open line {line} in the source",
 });
 Object.assign(CANVAS_DICTS.ja, {
 "中": "中央",
@@ -6306,6 +6328,7 @@ Object.assign(CANVAS_DICTS.ja, {
 "展开分组 {name}": "グループ {name} を展開",
 "折叠分组 {name}": "グループ {name} を折りたたむ",
 "{count} 个节点": "{count} 個のノード",
+"在源代码中打开第 {line} 行": "ソースコードの {line} 行目を開く",
 });
 Object.assign(CANVAS_DICTS.es, {
 "中": "Centro",
@@ -6848,6 +6871,7 @@ Object.assign(CANVAS_DICTS.es, {
 "展开分组 {name}": "Expandir el grupo {name}",
 "折叠分组 {name}": "Contraer el grupo {name}",
 "{count} 个节点": "{count} nodos",
+"在源代码中打开第 {line} 行": "Abrir la línea {line} en el código fuente",
 });
 Object.assign(CANVAS_DICTS.fr, {
 "中": "Centre",
@@ -7390,6 +7414,7 @@ Object.assign(CANVAS_DICTS.fr, {
 "展开分组 {name}": "Développer le groupe {name}",
 "折叠分组 {name}": "Réduire le groupe {name}",
 "{count} 个节点": "{count} nœuds",
+"在源代码中打开第 {line} 行": "Ouvrir la ligne {line} dans le code source",
 });
 Object.assign(CANVAS_DICTS.de, {
 "中": "Mitte",
@@ -7932,6 +7957,7 @@ Object.assign(CANVAS_DICTS.de, {
 "展开分组 {name}": "Gruppe {name} ausklappen",
 "折叠分组 {name}": "Gruppe {name} einklappen",
 "{count} 个节点": "{count} Knoten",
+"在源代码中打开第 {line} 行": "Zeile {line} im Quellcode öffnen",
 });
 Object.assign(CANVAS_DICTS.ru, {
 "中": "Центр",
@@ -8474,6 +8500,7 @@ Object.assign(CANVAS_DICTS.ru, {
 "展开分组 {name}": "Развернуть группу {name}",
 "折叠分组 {name}": "Свернуть группу {name}",
 "{count} 个节点": "{count} узлов",
+"在源代码中打开第 {line} 行": "Открыть строку {line} в исходном коде",
 });
 Object.assign(CANVAS_DICTS.pt, {
 "中": "Centro",
@@ -9016,6 +9043,7 @@ Object.assign(CANVAS_DICTS.pt, {
 "展开分组 {name}": "Expandir o grupo {name}",
 "折叠分组 {name}": "Recolher o grupo {name}",
 "{count} 个节点": "{count} nós",
+"在源代码中打开第 {line} 行": "Abrir a linha {line} no código-fonte",
 });
 let pdfjsPromise = null;
 const VENDOR_PREFIX = '/dsh-canvas/vendor/pdfjs/';
@@ -14132,6 +14160,13 @@ h(
 { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', onClick: saveOnly },
 exactMark ? t('更新标注') : t('添加标注'),
 ),
+props.onOpenSource
+? h(
+'button',
+{ type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', onClick: () => props.onOpenSource(codeStart) },
+t('在源代码中打开第 {line} 行', { line: codeStart }),
+)
+: null,
 message ? h('span', { className: 'dshcv-msg' }, message) : null,
 ),
 )
@@ -15394,6 +15429,18 @@ setStyleOpen(false);
 window.addEventListener('pointerdown', onDown, true);
 return () => window.removeEventListener('pointerdown', onDown, true);
 }, [styleOpen]);
+}
+function useFlowFocusLines(options) {
+const { lines, layout, focusNode, stop } = options;
+const appliedRef = React.useRef(null);
+React.useEffect(() => {
+if (!lines || !layout || !layout.nodes.length || appliedRef.current === lines) return;
+const node = flowAnchorNode(layout, { name: '', line: lines[0] });
+if (!node) return;
+appliedRef.current = lines;
+if (typeof stop === 'function') stop();
+focusNode(node.id);
+}, [lines, layout]);
 }
 function useFlowFollowMark(options) {
 const { mark, layout, path, stageRef, viewRef, applyView } = options;
@@ -16828,6 +16875,7 @@ onClose: props.onClose,
 onHoverEnter: props.onHoverEnter,
 onHoverLeave: props.onHoverLeave,
 onPinFromCard: props.onPinFromCard,
+onOpenSource: props.onOpenSource,
 },
 placement,
 ),
@@ -17141,6 +17189,7 @@ setSlowFrame(0);
 hideHoverNow();
 tween.tweenTo(flowInitialView(layout, stage, model.granularity), 260);
 }, [model.layout, stage.w, stage.h]);
+useFlowFocusLines({ lines: props.focusLines, layout, focusNode: focus.focusNode, stop: tween.stop });
 const hoverMark = store.hoverId ? store.marks.find((mark) => mark.id === store.hoverId) : null;
 useFlowFollowMark({ mark: hoverMark, layout, path: doc.path, stageRef, viewRef, applyView });
 const flowWindow = useFlowWindow({
@@ -17201,6 +17250,7 @@ setPinnedId(null);
 onHoverEnter: () => holdHoverOpen(cardNode.id),
 onHoverLeave: () => leaveHoverNode(cardNode.id),
 onPinFromCard: () => actions.pinNode(cardNode.id),
+onOpenSource: props.onOpenSource,
 });
 const adjacency = React.useMemo(() => (layout ? flowAdjacency(layout) : null), [layout]);
 const chainFocusId = cardPinned ? pinnedId : hover.id;

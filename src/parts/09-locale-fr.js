@@ -540,4 +540,5 @@ Object.assign(CANVAS_DICTS.fr, {
   "展开分组 {name}": "Développer le groupe {name}",
   "折叠分组 {name}": "Réduire le groupe {name}",
   "{count} 个节点": "{count} nœuds",
+  "在源代码中打开第 {line} 行": "Ouvrir la ligne {line} dans le code source",
 });

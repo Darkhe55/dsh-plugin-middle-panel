@@ -235,6 +235,7 @@ function FlowDocCard(props) {
         onHoverEnter: props.onHoverEnter,
         onHoverLeave: props.onHoverLeave,
         onPinFromCard: props.onPinFromCard,
+        onOpenSource: props.onOpenSource,
       },
       placement,
     ),

@@ -540,4 +540,5 @@ Object.assign(CANVAS_DICTS.es, {
   "展开分组 {name}": "Expandir el grupo {name}",
   "折叠分组 {name}": "Contraer el grupo {name}",
   "{count} 个节点": "{count} nodos",
+  "在源代码中打开第 {line} 行": "Abrir la línea {line} en el código fuente",
 });

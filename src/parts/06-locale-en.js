@@ -541,4 +541,5 @@ Object.assign(CANVAS_DICTS.en, {
   "展开分组 {name}": "Expand group {name}",
   "折叠分组 {name}": "Collapse group {name}",
   "{count} 个节点": "{count} nodes",
+  "在源代码中打开第 {line} 行": "Open line {line} in the source",
 });

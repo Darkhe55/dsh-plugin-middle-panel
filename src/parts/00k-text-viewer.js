@@ -446,16 +446,22 @@
         }
       };
       const isMarkdown = doc.view === 'markdown';
-      // Code files get a token layer; plain text and markdown source stay as they are.
-      const codeLang = doc.view === 'text' ? codeLangOf(doc.path) : '';
       const flowLangByExt = doc.view === 'text' ? flowLangOf(doc.path) : '';
-      // An unknown extension is decided by the content once the text is in: a file that reads as
-      // code gets the flowchart entry, anything else does not.
+      // One detection for the whole document, content first and extension as fallback: the source
+      // highlighting, the code card and the flow view all parse with the same language, so a
+      // Python file stored as .c reads the same in all three places. A file that reads as code
+      // without a known extension gets the flowchart entry, anything else does not.
       const sniffedLang = React.useMemo(() => {
-        if (flowLangByExt || doc.view !== 'text' || state.status !== 'ready' || !state.text) return '';
+        if (doc.view !== 'text' || state.status !== 'ready' || !state.text) return '';
         return flowDetectLang(String(state.text).split('\n'), doc.path, flowReadLangOverride(doc.path)).lang;
-      }, [flowLangByExt, doc.view, doc.path, state.status, state.text]);
+      }, [doc.view, doc.path, state.status, state.text]);
       const flowLang = flowLangByExt || sniffedLang;
+      // Code files get a token layer; plain text and markdown source stay as they are.
+      const codeLang = doc.view === 'text' ? sniffedLang || codeLangOf(doc.path) : '';
+      // What the source view hands to the flow view (the selected lines, else the line at the top
+      // of the view), and the line a flow card asked to open in the source.
+      const [flowLines, setFlowLines] = React.useState(null);
+      const [flowLine, setFlowLine] = React.useState(0);
       const [flowMode, setFlowMode] = React.useState(() => {
         if (!flowLang) return false;
         try {
@@ -474,6 +480,13 @@
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
       }, [sniffedLang]);
+      // The line a flow card asked for stays marked for a while, then fades on its own, so the
+      // reader never has to click the mark away.
+      React.useEffect(() => {
+        if (!flowLine) return undefined;
+        const timer = setTimeout(() => setFlowLine(0), 8000);
+        return () => clearTimeout(timer);
+      }, [flowLine]);
       const [rendered, setRendered] = React.useState(isMarkdown);
       const scrollRef = React.useRef(null);
       const editorRef = React.useRef(null);
@@ -551,7 +564,7 @@
           }
         }
         node.scrollTop = anchor.ratio * Math.max(0, node.scrollHeight - node.clientHeight);
-      }, [editing, rendered]);
+      }, [editing, rendered, flowMode]);
 
       React.useEffect(() => {
         if (!sessionId) {
@@ -690,7 +703,8 @@
                         ? ''
                         : ' dshcv-spot'
                       : ' dshcv-dim'
-                    : ''),
+                    : '') +
+                  (flowLine === index + 1 ? ' dshcv-flowline' : ''),
                 'data-line': index + 1,
               },
               h('span', { className: 'dshcv-num' }, String(index + 1)),
@@ -703,7 +717,7 @@
           ),
             ),
           ),
-        [lineElements, deferredHits, searchIndex, deferredQuery, hoverFrom, hoverTo],
+        [lineElements, deferredHits, searchIndex, deferredQuery, hoverFrom, hoverTo, flowLine],
       );
 
       // One stepper for the keyboard and the two buttons, so both cannot drift.
@@ -871,9 +885,22 @@
         setMessage('');
       };
 
-      const switchFlowMode = (next) => {
+      const switchFlowMode = (next, focusLine) => {
         if (editing) cancelEdit();
-        if (next) setPicked(null);
+        if (next) {
+          // Source → flow: the flow view opens on the node that covers what the reader had
+          // selected, or else the line at the top of the source view.
+          rememberPosition();
+          const anchor = anchorRef.current;
+          const from = picked ? picked.startLine : anchor && anchor.line ? anchor.line : 0;
+          setFlowLines(from > 0 ? [from, picked ? picked.endLine : from] : null);
+          setPicked(null);
+          setFlowLine(0);
+        } else if (focusLine > 0) {
+          // Flow → source, asked for by a card: open on that line and mark it.
+          anchorRef.current = { line: focusLine, ratio: 0 };
+          setFlowLine(focusLine);
+        }
         setFlowMode(next);
         try {
           localStorage.setItem('dsh.canvas.codeview.' + pathKey(doc.path), next ? 'flow' : 'code');
@@ -1149,7 +1176,9 @@
           doc,
           sessionId,
           lang: flowLang,
+          focusLines: flowLines,
           onBackToSource: () => switchFlowMode(false),
+          onOpenSource: (line) => switchFlowMode(false, line),
         });
       }
 

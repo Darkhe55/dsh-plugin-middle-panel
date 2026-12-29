@@ -187,6 +187,8 @@ function CodeFlowDoc(props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model.layout, stage.w, stage.h]);
 
+  useFlowFocusLines({ lines: props.focusLines, layout, focusNode: focus.focusNode, stop: tween.stop });
+
   const hoverMark = store.hoverId ? store.marks.find((mark) => mark.id === store.hoverId) : null;
   useFlowFollowMark({ mark: hoverMark, layout, path: doc.path, stageRef, viewRef, applyView });
 
@@ -256,6 +258,7 @@ function CodeFlowDoc(props) {
     onHoverEnter: () => holdHoverOpen(cardNode.id),
     onHoverLeave: () => leaveHoverNode(cardNode.id),
     onPinFromCard: () => actions.pinNode(cardNode.id),
+    onOpenSource: props.onOpenSource,
   });
 
   // The control-flow chain from the focused node: what the code can reach from here.

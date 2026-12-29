@@ -148,6 +148,13 @@ function FlowCard(props) {
             { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', onClick: saveOnly },
             exactMark ? t('更新标注') : t('添加标注'),
           ),
+          props.onOpenSource
+            ? h(
+                'button',
+                { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', onClick: () => props.onOpenSource(codeStart) },
+                t('在源代码中打开第 {line} 行', { line: codeStart }),
+              )
+            : null,
           message ? h('span', { className: 'dshcv-msg' }, message) : null,
         ),
       )

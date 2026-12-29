@@ -540,4 +540,5 @@ Object.assign(CANVAS_DICTS.ja, {
   "展开分组 {name}": "グループ {name} を展開",
   "折叠分组 {name}": "グループ {name} を折りたたむ",
   "{count} 个节点": "{count} 個のノード",
+  "在源代码中打开第 {line} 行": "ソースコードの {line} 行目を開く",
 });

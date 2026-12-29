@@ -929,6 +929,14 @@ check(
   largestFlowPart ? largestFlowPart.name + ': ' + largestFlowPart.lines : 'missing',
 );
 
+// —— 源码 ↔ 流程图联动：语言检测复用、交接行聚焦、卡片跳回源码 ——
+check(src.includes("const codeLang = doc.view === 'text' ? sniffedLang || codeLangOf(doc.path) : '';"), '源码高亮复用流程图的语言检测');
+check(src.includes('function useFlowFocusLines(options) {'), '流程图按交接的行聚焦一次');
+check(src.includes('useFlowFocusLines({ lines: props.focusLines, layout, focusNode: focus.focusNode, stop: tween.stop });'), '文档部件接上交接行聚焦');
+check(src.includes('focusLines: flowLines') && src.includes('onOpenSource: (line) => switchFlowMode(false, line)'), '源码视图把选中行交给流程图并接住跳回');
+check(src.includes("t('在源代码中打开第 {line} 行', { line: codeStart })"), '固定卡提供跳到源码的入口');
+check(src.includes('setFlowLine(focusLine)') && src.includes("' dshcv-flowline'"), '跳回的源码行被标记');
+
 if (failures) {
   console.log('失败 ' + failures + ' 项');
   process.exit(1);

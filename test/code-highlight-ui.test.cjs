@@ -12,7 +12,7 @@ const has = (text) => src.includes(text);
 
 // —— 接线 ——
 const text = src.slice(src.indexOf('function TextDoc(props) {'), src.indexOf('function HtmlDoc(props) {'));
-check(text.includes("const codeLang = doc.view === 'text' ? codeLangOf(doc.path) : '';"), '仅文本类文档做高亮');
+check(text.includes("const codeLang = doc.view === 'text' ? sniffedLang || codeLangOf(doc.path) : '';"), '仅文本类文档做高亮');
 check(text.includes('() => buildCodeLines(state.text, codeLang),'), '按语言生成 token');
 check(text.includes('[state.text, codeLang],'), '随内容与语言重算');
 check(text.includes("className: 'dshcv-text' + (codeLang ? ' dshcv-code' : '')"), '代码块带独立类名');

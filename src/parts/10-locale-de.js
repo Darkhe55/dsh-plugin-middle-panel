@@ -540,4 +540,5 @@ Object.assign(CANVAS_DICTS.de, {
   "展开分组 {name}": "Gruppe {name} ausklappen",
   "折叠分组 {name}": "Gruppe {name} einklappen",
   "{count} 个节点": "{count} Knoten",
+  "在源代码中打开第 {line} 行": "Zeile {line} im Quellcode öffnen",
 });
