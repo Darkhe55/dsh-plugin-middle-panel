@@ -120,23 +120,18 @@ const FlowNodeView = React.memo(function FlowNodeView(props) {
   // Detail tiers: the full tier draws everything, the compact tier keeps the label only, and the
   // block tier is a bare shape.
   const tier = props.lod || 'full';
-  const children = [h(React.Fragment, { key: 'shape' }, flowShapeElement(node, node.id))];
+  // The shape lives in the shared shape layer, so this element is the hit area and the text.
+  const children = [];
   if (tier !== 'block') {
     // A label that starts with a keyword shows it as a chip, in the colour of that keyword's
     // meaning; the rest of the label stays plain text.
     const chip = flowLabelChip(node.label, props.lang);
-    children.push(
-      h(
-        'div',
-        { key: 'labelwrap', className: 'dshcv-flowtextwrap' },
-        chip
-          ? [
-              h('span', { key: 'chip', className: 'dshcv-flowchip tone-' + chip.tone }, chip.word),
-              h('span', { key: 'label', className: 'dshcv-flowlabel', title: node.text || node.label }, chip.rest.trim()),
-            ]
-          : h('span', { className: 'dshcv-flowlabel', title: node.text || node.label }, node.label),
-      ),
-    );
+    if (chip) {
+      children.push(h('span', { key: 'chip', className: 'dshcv-flowchip tone-' + chip.tone }, chip.word));
+      children.push(h('span', { key: 'label', className: 'dshcv-flowlabel', title: node.text || node.label }, chip.rest.trim()));
+    } else {
+      children.push(h('span', { key: 'label', className: 'dshcv-flowlabel', title: node.text || node.label }, node.label));
+    }
   }
   if (tier === 'full') {
     if (node.line) children.push(h('span', { key: 'line', className: 'dshcv-flowlinenum' }, 'L' + node.line));
@@ -370,6 +365,7 @@ function flowWorldChildren(layout, visible, options) {
   }
   const backChildren = [];
   const worldChildren = [];
+  const shapeChildren = [];
   for (const group of (layout && layout.groups) || []) {
     const rails = tier === 'full' && layout && layout.depthRails ? flowDepthRails(group, visible.nodes) : null;
     backChildren.push(h(FlowGroupFrame, { key: 'group:' + group.id, group, rails, onToggle: handlers.onToggleGroup }));
@@ -384,6 +380,12 @@ function flowWorldChildren(layout, visible, options) {
     // The density tier draws no nodes at all: the heat bitmap and the frames carry the overview.
     // A line flow over the node budget keeps its function groups and folds the charts inside them.
     if (tier === 'density' || groupOnly) continue;
+    const markHot = Boolean(hoverMark && flowMarkHitsNode(node, hoverMark, currentPath));
+    const hovered = hoverId === node.id;
+    const pinned = pinnedId === node.id;
+    shapeChildren.push(
+      ...flowShapePaths(node, { hovered, pinned, markHot, focused: focusId === node.id, chained: Boolean(chainNodes && chainNodes.has(node.id)) }),
+    );
     worldChildren.push(
       h(FlowNodeView, {
         key: node.id,
@@ -393,9 +395,9 @@ function flowWorldChildren(layout, visible, options) {
         showNotes,
         currentPath,
         marks,
-        markHot: Boolean(hoverMark && flowMarkHitsNode(node, hoverMark, currentPath)),
-        pinned: pinnedId === node.id,
-        hovered: hoverId === node.id,
+        markHot,
+        pinned,
+        hovered,
         onEnter: handlers.onEnter,
         onLeave: handlers.onLeave,
         onPin: handlers.onPin,
@@ -405,5 +407,5 @@ function flowWorldChildren(layout, visible, options) {
       }),
     );
   }
-  return { backChildren, worldChildren };
+  return { backChildren, worldChildren, shapeChildren };
 }

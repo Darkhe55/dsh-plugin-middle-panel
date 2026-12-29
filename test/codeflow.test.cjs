@@ -13,7 +13,7 @@ const flowSource = (pattern) =>
     .join('\n');
 const coreSource = flowSource(/codeflow-(shared|language|detect|profile|syntax|classes|functions|modules|lines|groups|blocks|keywords|edges)\.js$/);
 const layoutSource = flowSource(/codeflow-(topology|layout|routing|pack|hierarchy)\.js$/);
-const dataSource = flowSource(/codeflow-(data|index|compose|nav)\.js$/);
+const dataSource = flowSource(/codeflow-(data|index|compose|nav|shapes)\.js$/);
 const viewSource = flowSource(/codeflow-(style|shapes|card|data|index|nav|hooks|density|follow|search|anchor|minimap|parts|chrome|labels|hints|keys|actions|drag|module|frame|effects|doc)\.js$/);
 const src = readSource();
 const built = fs.readFileSync(path.join(root, 'client.js'), 'utf8');
@@ -26,7 +26,7 @@ const api = new Function(
     layoutSource +
     '\n' +
     dataSource +
-    '\nreturn { flowDetectLang, flowLangOf, flowAnalyzeFunctions, flowLineFlow, flowAnalyzeModule, flowLayout, flowImportSpecifiers, flowNodeBox, flowBuildLayout, flowCardPlacement, flowVisibleGraph, flowZoomAtPoint, flowNearestNodeInDirection, flowPinchView, flowPinchDistance, flowAdjacency, flowChainFrom, flowSearchNodes, flowMinimapGeometry, flowMinimapGrid, flowAnchorNode, flowFitView, flowContentRect, flowMinZoom, flowClampView, flowDomEstimate, flowLodStep, flowGridLayers, flowLayoutEffort, flowModuleSubset, flowLabelChip, flowClauseWord, flowDepthRails, flowComputeLayoutSteps };',
+    '\nreturn { flowDetectLang, flowLangOf, flowAnalyzeFunctions, flowLineFlow, flowAnalyzeModule, flowLayout, flowImportSpecifiers, flowNodeBox, flowBuildLayout, flowCardPlacement, flowVisibleGraph, flowZoomAtPoint, flowNearestNodeInDirection, flowPinchView, flowPinchDistance, flowAdjacency, flowChainFrom, flowSearchNodes, flowMinimapGeometry, flowMinimapGrid, flowAnchorNode, flowFitView, flowContentRect, flowMinZoom, flowClampView, flowDomEstimate, flowLodStep, flowGridLayers, flowLayoutEffort, flowModuleSubset, flowLabelChip, flowClauseWord, flowDepthRails, flowComputeLayoutSteps, flowShapePathData };',
 )();
 
 let failures = 0;
@@ -1007,6 +1007,17 @@ const orphanLayout = api.flowLayout(
 const orphanNode = orphanLayout.nodes.find((node) => node.id === 'c');
 const connectedBottom = Math.max(...orphanLayout.nodes.filter((node) => !node.isolated).map((node) => node.y + node.h));
 check(orphanNode.isolated === true && orphanNode.y >= connectedBottom, '孤立函数排在连通组件之后的收纳区', orphanNode.y + ' >= ' + connectedBottom);
+
+// —— 节点 DOM 瘦身：形状合并到一张世界坐标 SVG，节点元素只留文字与命中区 ——
+const decisionPath = api.flowShapePathData({ kind: 'decision', x: 10, y: 20, w: 200, h: 80 });
+check(decisionPath.shape === 'M110,20 L210,60 L110,100 L10,60 Z' && decisionPath.tab === '', '菱形路径落在世界坐标', decisionPath.shape);
+const functionPath = api.flowShapePathData({ kind: 'function', x: 0, y: 0, w: 200, h: 60 });
+check(functionPath.shape.indexOf('M11,9') >= 0 && functionPath.shape.indexOf('M189,9') >= 0, '函数双竖线并入同一条路径', functionPath.shape);
+const modulePath = api.flowShapePathData({ kind: 'module', x: 0, y: 0, w: 200, h: 70 });
+check(modulePath.tab.indexOf('M12,1') >= 0, '模块页签单独一条路径', modulePath.tab);
+check(src.includes("className: 'dshcv-flowshapes'") && src.includes('h(FlowShapeLayer,') && src.includes('groupRef: shapeGroupRef'), '形状层挂在舞台层并跟随视口');
+check(!src.includes('dshcv-flowtextwrap'), '节点不再包一层文本容器');
+check(src.includes("const FLOW_DOM_PER_NODE = { full: 5, compact: 3, block: 2, density: 0 };"), '节点 DOM 估算随瘦身下调');
 
 if (failures) {
   console.log('失败 ' + failures + ' 项');

@@ -9780,6 +9780,7 @@ const FLOW_CSS = [
 '.dshcv-flowstage:active{cursor:grabbing}',
 '.dshcv-flowgrid{position:absolute;inset:0;z-index:0;pointer-events:none;background-image:var(--flow-grid-image)}',
 '.dshcv-flowedges{position:absolute;inset:0;z-index:1;overflow:visible;display:block;pointer-events:none}',
+'.dshcv-flowshapes{position:absolute;inset:0;z-index:1;overflow:visible;display:block;pointer-events:none}',
 '.dshcv-flowworld{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;z-index:2;text-rendering:geometricPrecision}',
 '.dshcv-flowworld.is-moving{will-change:transform}',
 '.dshcv-flowhints{position:absolute;left:50%;top:12px;z-index:21;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}',
@@ -9802,7 +9803,8 @@ const FLOW_CSS = [
 '.dshcv-flowminimapframe{position:absolute;left:0;top:0;box-sizing:border-box;border:1.5px solid var(--flow-accent);border-radius:3px;background:color-mix(in srgb,var(--flow-accent) 12%,transparent);pointer-events:none}',
 '.dshcv-flowedges.has-chain .dshcv-flowedgegroup:not(.is-chain):not(.is-hot){opacity:.32}',
 '.dshcv-flowworld.has-chain .dshcv-flownode:not(.is-chain):not(.is-pinned):not(.is-hovered){opacity:.42}',
-'.dshcv-flowworld.has-chain .dshcv-flownode.is-chain .dshcv-flowshape{stroke:var(--node-accent);stroke-width:1.9px}',
+'.dshcv-flowshapes.has-chain .dshcv-flowshape:not(.is-chain):not(.is-pinned):not(.is-hovered){opacity:.42}',
+'.dshcv-flowshape.is-chain{stroke:var(--node-accent);stroke-width:1.9px}',
 '.dshcv-flowgroup{position:absolute;z-index:0;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--flow-node-border) 82%,transparent);border-radius:14px;background:color-mix(in srgb,var(--flow-node-bg) 42%,transparent);overflow:hidden;pointer-events:none}',
 '.dshcv-flow[data-granularity="line"] .dshcv-flowgroup{background:color-mix(in srgb,var(--flow-node-bg) 26%,transparent)}',
 '.dshcv-flowgrouptitle{position:absolute;left:14px;top:10px;right:14px;display:flex;align-items:center;gap:7px;height:16px;font:650 11px/1.2 ui-sans-serif,system-ui,sans-serif;letter-spacing:.01em;color:var(--flow-sub);white-space:nowrap;overflow:hidden}',
@@ -9825,14 +9827,21 @@ const FLOW_CSS = [
 '.dshcv-flow[data-style="blueprint"] .dshcv-flowgrid{background-image:linear-gradient(rgba(120,170,220,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(120,170,220,.14) 1px,transparent 1px)}',
 '.dshcv-flow[data-style="neon"] .dshcv-flowedgegroup.is-hot .dshcv-flowedge{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--flow-edge) 65%,transparent))}',
 '.dshcv-flow[data-style="neon"] .dshcv-flowedge.is-call{stroke-dasharray:8 5;animation:dshcv-flowdash 1.4s linear infinite}',
-'.dshcv-flownode{position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;box-sizing:border-box;color:var(--flow-ink);cursor:pointer;outline:none;pointer-events:auto;--node-accent:var(--flow-accent)}',
+'.dshcv-flownode{position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0 22px;color:var(--flow-ink);cursor:pointer;outline:none;pointer-events:auto;--node-accent:var(--flow-accent)}',
 '.dshcv-flownode.kind-function,.dshcv-flownode.kind-method,.dshcv-flownode.kind-constructor,.dshcv-flownode.kind-arrow,.dshcv-flownode.kind-subroutine,.dshcv-flownode.kind-top{--node-accent:var(--flow-function)}',
 '.dshcv-flownode.kind-module{--node-accent:var(--flow-module)}',
 '.dshcv-flownode.kind-decision{--node-accent:var(--flow-decision)}',
 '.dshcv-flownode.kind-terminal,.dshcv-flownode.kind-start,.dshcv-flownode.kind-end{--node-accent:var(--flow-terminal)}',
 '.dshcv-flownode.kind-io{--node-accent:var(--flow-io)}',
 '.dshcv-flownode.kind-guard,.dshcv-flownode.kind-jump,.dshcv-flownode.kind-comment,.dshcv-flownode.kind-connector,.dshcv-flownode.kind-declare{--node-accent:var(--flow-sub)}',
-'.dshcv-flownode.kind-declare .dshcv-flowshape{stroke-dasharray:5 4}',
+'.dshcv-flowshape{--node-accent:var(--flow-accent)}',
+'.dshcv-flowshape.kind-function,.dshcv-flowshape.kind-method,.dshcv-flowshape.kind-constructor,.dshcv-flowshape.kind-arrow,.dshcv-flowshape.kind-subroutine,.dshcv-flowshape.kind-top{--node-accent:var(--flow-function)}',
+'.dshcv-flowshape.kind-module,.dshcv-flowtabshape{--node-accent:var(--flow-module)}',
+'.dshcv-flowshape.kind-decision{--node-accent:var(--flow-decision)}',
+'.dshcv-flowshape.kind-terminal,.dshcv-flowshape.kind-start,.dshcv-flowshape.kind-end{--node-accent:var(--flow-terminal)}',
+'.dshcv-flowshape.kind-io{--node-accent:var(--flow-io)}',
+'.dshcv-flowshape.kind-guard,.dshcv-flowshape.kind-jump,.dshcv-flowshape.kind-comment,.dshcv-flowshape.kind-connector,.dshcv-flowshape.kind-declare{--node-accent:var(--flow-sub)}',
+'.dshcv-flowshape.kind-declare{stroke-dasharray:5 4}',
 '.dshcv-flowedge.is-jump{stroke-dasharray:2 3;stroke:var(--flow-sub)}',
 '.dshcv-flownote{position:absolute;left:-5px;bottom:-8px;z-index:4;padding:1px 5px;border:1px solid var(--flow-node-border);border-radius:6px;background:var(--flow-node-bg);color:var(--flow-sub);font:600 9px/1.2 ui-sans-serif,system-ui,sans-serif;white-space:nowrap;pointer-events:none}',
 '.dshcv-flowentry{position:absolute;right:-6px;bottom:-8px;z-index:4;padding:1px 5px;border-radius:6px;background:var(--flow-accent);color:var(--flow-mark-ink);font:700 9px/1.2 ui-sans-serif,system-ui,sans-serif;white-space:nowrap;pointer-events:none}',
@@ -9845,18 +9854,18 @@ const FLOW_CSS = [
 '.dshcv-flownode::before{content:"";position:absolute;left:3px;top:12px;bottom:12px;width:3px;border-radius:2px;background:var(--node-accent);opacity:.9;pointer-events:none;z-index:1}',
 '.dshcv-flownode.kind-decision::before,.dshcv-flownode.kind-io::before,.dshcv-flownode.kind-jump::before,.dshcv-flownode.kind-guard::before,.dshcv-flownode.kind-connector::before,.dshcv-flownode.kind-start::before,.dshcv-flownode.kind-end::before,.dshcv-flownode.kind-terminal::before{content:none}',
 '.dshcv-flowshape{fill:color-mix(in srgb,var(--node-accent) 13%,var(--flow-node-bg));stroke:color-mix(in srgb,var(--node-accent) 78%,var(--flow-node-border));stroke-width:1.7px;transition:stroke .16s ease,stroke-width .16s ease,fill .16s ease}',
-'.kind-comment .dshcv-flowshape{fill:transparent;stroke-dasharray:5 4}',
+'.dshcv-flowshape.kind-comment{fill:transparent;stroke-dasharray:5 4}',
 '.dshcv-flowruleshape{fill:none;stroke:color-mix(in srgb,var(--node-accent) 74%,var(--flow-node-border));stroke-width:1.1px;opacity:.7}',
 '.dshcv-flowtabshape{fill:color-mix(in srgb,var(--node-accent) 30%,var(--flow-node-bg));stroke:color-mix(in srgb,var(--node-accent) 78%,var(--flow-node-border));stroke-width:1px}',
-'.dshcv-flownode.is-hovered .dshcv-flowshape,.dshcv-flownode.is-pinned .dshcv-flowshape,.dshcv-flownode:focus-visible .dshcv-flowshape{stroke:var(--node-accent);stroke-width:2.25px;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--node-accent) 46%,transparent))}',
-'.dshcv-flownode.is-mark-hot .dshcv-flowshape{stroke:var(--flow-mark);stroke-width:2.3px;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--flow-mark) 38%,transparent))}',
-'.dshcv-flow[data-style="neon"] .dshcv-flownode.is-hovered .dshcv-flowshape,.dshcv-flow[data-style="neon"] .dshcv-flownode.is-pinned .dshcv-flowshape{stroke:var(--node-accent)}',
-'.dshcv-flowtextwrap{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 22px;box-sizing:border-box;pointer-events:none;text-align:center}',
-'.dshcv-flownode.kind-decision .dshcv-flowtextwrap{padding:0 16%}',
-'.dshcv-flow[data-granularity="line"] .dshcv-flownode .dshcv-flowtextwrap{justify-content:flex-start;text-align:left;padding-left:28px;padding-right:14px}',
-'.dshcv-flow[data-granularity="line"] .dshcv-flownode.kind-terminal .dshcv-flowtextwrap,.dshcv-flow[data-granularity="line"] .dshcv-flownode.kind-start .dshcv-flowtextwrap,.dshcv-flow[data-granularity="line"] .dshcv-flownode.kind-end .dshcv-flowtextwrap,.dshcv-flow[data-granularity="line"] .dshcv-flownode.kind-jump .dshcv-flowtextwrap,.dshcv-flow[data-granularity="line"] .dshcv-flownode.kind-connector .dshcv-flowtextwrap{justify-content:center;text-align:center;padding-left:14px;padding-right:14px}',
-'.dshcv-flow[data-granularity="line"] .dshcv-flownode.kind-decision .dshcv-flowtextwrap{justify-content:center;text-align:center;padding:0 15%}',
-'.dshcv-flowlabel{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12px/1.25 ui-sans-serif,system-ui,sans-serif;letter-spacing:.003em}',
+'.dshcv-flowshape.is-hovered,.dshcv-flowshape.is-pinned,.dshcv-flowshape.is-focus{stroke:var(--node-accent);stroke-width:2.25px;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--node-accent) 46%,transparent))}',
+'.dshcv-flowshape.is-mark-hot{stroke:var(--flow-mark);stroke-width:2.3px;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--flow-mark) 38%,transparent))}',
+'.dshcv-flow[data-style="neon"] .dshcv-flowshape.is-hovered,.dshcv-flow[data-style="neon"] .dshcv-flowshape.is-pinned{stroke:var(--node-accent)}',
+'.dshcv-flownode{text-align:center}',
+'.dshcv-flownode.kind-decision{padding:0 16%}',
+'.dshcv-flow[data-granularity="line"] .dshcv-flownode{justify-content:flex-start;text-align:left;padding-left:28px;padding-right:14px}',
+'.dshcv-flow[data-granularity="line"] .dshcv-flownode.kind-terminal,.dshcv-flow[data-granularity="line"] .dshcv-flownode.kind-start,.dshcv-flow[data-granularity="line"] .dshcv-flownode.kind-end,.dshcv-flow[data-granularity="line"] .dshcv-flownode.kind-jump,.dshcv-flow[data-granularity="line"] .dshcv-flownode.kind-connector{justify-content:center;text-align:center;padding-left:14px;padding-right:14px}',
+'.dshcv-flow[data-granularity="line"] .dshcv-flownode.kind-decision{justify-content:center;text-align:center;padding:0 15%}',
+'.dshcv-flowlabel{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;font:600 12px/1.25 ui-sans-serif,system-ui,sans-serif;letter-spacing:.003em}',
 '.dshcv-flow[data-granularity="line"] .dshcv-flowlabel{font:500 11px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace}',
 '.dshcv-flow[data-granularity="module"] .dshcv-flowlabel{font-weight:650}',
 '.dshcv-flowsub{position:absolute;left:0;right:0;bottom:6px;z-index:1;padding:0 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:9.5px;color:var(--flow-sub);pointer-events:none;opacity:.9}',
@@ -9939,7 +9948,7 @@ const FLOW_CSS = [
 '.dshcv-flowgrouptitletext{min-width:0;overflow:hidden;text-overflow:ellipsis}',
 '.dshcv-flowgroupcount{margin-left:auto;flex:0 0 auto;color:var(--flow-sub);font-size:10px;font-weight:500;white-space:nowrap}',
 '.dshcv-flowrail{position:absolute;width:1px;border-radius:1px;background:color-mix(in srgb,var(--flow-sub) 34%,transparent);pointer-events:none}',
-'.dshcv-flowchip{flex:0 0 auto;margin-right:5px;padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--chip-tone,var(--flow-sub)) 16%,transparent);color:var(--chip-tone,var(--flow-sub));font:700 9.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em}',
+'.dshcv-flowchip{flex:0 0 auto;margin-right:5px;padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--chip-tone,var(--flow-sub)) 16%,transparent);color:var(--chip-tone,var(--flow-sub));pointer-events:none;font:700 9.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em}',
 '.dshcv-flowchip.tone-branch{--chip-tone:var(--flow-decision)}',
 '.dshcv-flowchip.tone-loop{--chip-tone:var(--flow-accent)}',
 '.dshcv-flowchip.tone-exit{--chip-tone:var(--flow-terminal)}',
@@ -14023,6 +14032,78 @@ focusable: 'false',
 components,
 );
 }
+function flowShapePathData(node) {
+const x = node.x || 0;
+const y = node.y || 0;
+const w = node.w;
+const h = node.h;
+const point = (px, py) => x + px + ',' + (y + py);
+const polygon = (points) => 'M' + points.map(([px, py]) => point(px, py)).join(' L') + ' Z';
+const roundedRect = (radius) => {
+const left = x + 0.75;
+const top = y + 0.75;
+const width = Math.max(1, w - 1.5);
+const height = Math.max(1, h - 1.5);
+const right = left + width;
+const bottom = top + height;
+const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+return (
+'M' + (left + r) + ',' + top +
+' H' + (right - r) +
+' A' + r + ',' + r + ' 0 0 1 ' + right + ',' + (top + r) +
+' V' + (bottom - r) +
+' A' + r + ',' + r + ' 0 0 1 ' + (right - r) + ',' + bottom +
+' H' + (left + r) +
+' A' + r + ',' + r + ' 0 0 1 ' + left + ',' + (bottom - r) +
+' V' + (top + r) +
+' A' + r + ',' + r + ' 0 0 1 ' + (left + r) + ',' + top +
+' Z'
+);
+};
+const kind = node.kind;
+let shape;
+if (kind === 'decision') {
+shape = polygon([[w / 2, 0], [w, h / 2], [w / 2, h], [0, h / 2]]);
+} else if (kind === 'io') {
+const skew = Math.min(20, w * 0.08);
+shape = polygon([[skew, 0], [w, 0], [w - skew, h], [0, h]]);
+} else if (flowIsTerminalKind(kind)) {
+shape = roundedRect(Math.min(h / 2, 24));
+} else if (kind === 'jump') {
+const notch = Math.min(14, Math.max(6, w * 0.1));
+shape = polygon([[notch, 0], [w, 0], [w, h], [notch, h], [0, h / 2]]);
+} else if (kind === 'guard') {
+const tip = Math.min(16, Math.max(8, w * 0.08));
+shape = polygon([[tip, 0], [w - tip, 0], [w, h / 2], [w - tip, h], [tip, h], [0, h / 2]]);
+} else if (kind === 'connector') {
+const half = Math.min(w, h) / 2;
+const cx = w / 2;
+const cy = h / 2;
+shape = polygon([[cx, cy - half], [cx + half, cy], [cx, cy + half], [cx - half, cy]]);
+} else {
+shape = roundedRect(kind === 'module' ? 10 : kind === 'jump' ? 8 : 12);
+if (flowIsFunctionKind(kind)) {
+const bottom = Math.max(9, h - 9);
+shape += ' M' + point(11, 9) + ' V' + (y + bottom) + ' M' + point(Math.max(11, w - 11), 9) + ' V' + (y + bottom);
+}
+}
+const tab = kind === 'module' ? 'M' + point(12, 1) + ' H' + (x + Math.min(84, w - 14)) + ' V' + (y + 9) + ' H' + (x + 12) + ' Z' : '';
+return { shape, tab };
+}
+function flowShapePaths(node, state) {
+const flags = state || {};
+const parts = flowShapePathData(node);
+const suffix =
+' kind-' + node.kind +
+(flags.hovered ? ' is-hovered' : '') +
+(flags.pinned ? ' is-pinned' : '') +
+(flags.markHot ? ' is-mark-hot' : '') +
+(flags.focused ? ' is-focus' : '') +
+(flags.chained ? ' is-chain' : '');
+const out = [h('path', { key: node.id + ':shape', className: 'dshcv-flowshape' + suffix, d: parts.shape })];
+if (parts.tab) out.push(h('path', { key: node.id + ':tab', className: 'dshcv-flowtabshape' + suffix, d: parts.tab }));
+return out;
+}
 function FlowCodePreview(props) {
 const code = String(props.code || '');
 const startLine = Number(props.startLine) || 1;
@@ -14577,6 +14658,8 @@ const transform = flowViewTransform(view);
 if (world) world.style.transform = transform;
 if (back) back.style.transform = transform;
 if (edgeGroup) edgeGroup.setAttribute('transform', 'translate(' + view.x + ' ' + view.y + ') scale(' + view.zoom + ')');
+const shapeGroup = refs.shapeGroup && refs.shapeGroup.current;
+if (shapeGroup) shapeGroup.setAttribute('transform', 'translate(' + view.x + ' ' + view.y + ') scale(' + view.zoom + ')');
 const coarseGrid = refs.gridCoarse && refs.gridCoarse.current;
 if (grid || coarseGrid) {
 const layers = flowGridLayers(view.zoom);
@@ -14910,7 +14993,7 @@ x: clampAxis(view.x, stage.w - (rect.x + rect.w + slackX) * zoom, (slackX - rect
 y: clampAxis(view.y, stage.h - (rect.y + rect.h + slackY) * zoom, (slackY - rect.y) * zoom),
 };
 }
-const FLOW_DOM_PER_NODE = { full: 7, compact: 4, block: 2, density: 0 };
+const FLOW_DOM_PER_NODE = { full: 5, compact: 3, block: 2, density: 0 };
 const FLOW_DOM_PER_EDGE = { full: 3, compact: 2, block: 0, density: 0 };
 const FLOW_DOM_PER_GROUP = 4;
 const FLOW_DOM_BASE = 40;
@@ -16830,21 +16913,15 @@ width: node.w + 'px',
 height: node.h + 'px',
 };
 const tier = props.lod || 'full';
-const children = [h(React.Fragment, { key: 'shape' }, flowShapeElement(node, node.id))];
+const children = [];
 if (tier !== 'block') {
 const chip = flowLabelChip(node.label, props.lang);
-children.push(
-h(
-'div',
-{ key: 'labelwrap', className: 'dshcv-flowtextwrap' },
-chip
-? [
-h('span', { key: 'chip', className: 'dshcv-flowchip tone-' + chip.tone }, chip.word),
-h('span', { key: 'label', className: 'dshcv-flowlabel', title: node.text || node.label }, chip.rest.trim()),
-]
-: h('span', { className: 'dshcv-flowlabel', title: node.text || node.label }, node.label),
-),
-);
+if (chip) {
+children.push(h('span', { key: 'chip', className: 'dshcv-flowchip tone-' + chip.tone }, chip.word));
+children.push(h('span', { key: 'label', className: 'dshcv-flowlabel', title: node.text || node.label }, chip.rest.trim()));
+} else {
+children.push(h('span', { key: 'label', className: 'dshcv-flowlabel', title: node.text || node.label }, node.label));
+}
 }
 if (tier === 'full') {
 if (node.line) children.push(h('span', { key: 'line', className: 'dshcv-flowlinenum' }, 'L' + node.line));
@@ -17058,6 +17135,7 @@ rovingId = first ? first.id : '';
 }
 const backChildren = [];
 const worldChildren = [];
+const shapeChildren = [];
 for (const group of (layout && layout.groups) || []) {
 const rails = tier === 'full' && layout && layout.depthRails ? flowDepthRails(group, visible.nodes) : null;
 backChildren.push(h(FlowGroupFrame, { key: 'group:' + group.id, group, rails, onToggle: handlers.onToggleGroup }));
@@ -17069,6 +17147,12 @@ backChildren.push(h(FlowClassFrame, { key: node.id, node, onToggle: handlers.onT
 continue;
 }
 if (tier === 'density' || groupOnly) continue;
+const markHot = Boolean(hoverMark && flowMarkHitsNode(node, hoverMark, currentPath));
+const hovered = hoverId === node.id;
+const pinned = pinnedId === node.id;
+shapeChildren.push(
+...flowShapePaths(node, { hovered, pinned, markHot, focused: focusId === node.id, chained: Boolean(chainNodes && chainNodes.has(node.id)) }),
+);
 worldChildren.push(
 h(FlowNodeView, {
 key: node.id,
@@ -17078,9 +17162,9 @@ lang,
 showNotes,
 currentPath,
 marks,
-markHot: Boolean(hoverMark && flowMarkHitsNode(node, hoverMark, currentPath)),
-pinned: pinnedId === node.id,
-hovered: hoverId === node.id,
+markHot,
+pinned,
+hovered,
 onEnter: handlers.onEnter,
 onLeave: handlers.onLeave,
 onPin: handlers.onPin,
@@ -17090,7 +17174,21 @@ tabIndex: node.id === rovingId ? 0 : -1,
 }),
 );
 }
-return { backChildren, worldChildren };
+return { backChildren, worldChildren, shapeChildren };
+}
+function FlowShapeLayer(props) {
+const { shapes, stage, groupRef, chainDim } = props;
+return h(
+'svg',
+{
+className: 'dshcv-flowshapes' + (chainDim ? ' has-chain' : ''),
+width: Math.max(0, stage.w),
+height: Math.max(0, stage.h),
+'aria-hidden': 'true',
+focusable: 'false',
+},
+h('g', { ref: groupRef }, shapes),
+);
 }
 function CodeFlowDoc(props) {
 const { doc, sessionId } = props;
@@ -17129,11 +17227,12 @@ const gridRef = React.useRef(null);
 const gridCoarseRef = React.useRef(null);
 const edgeGroupRef = React.useRef(null);
 const defsRef = React.useRef(null);
+const shapeGroupRef = React.useRef(null);
 const zoomLabelRef = React.useRef(null);
 const densityRef = React.useRef(null);
 const minimapStateRef = React.useRef(null);
 const domRefs = React.useMemo(
-() => ({ world: worldRef, worldBack: worldBackRef, grid: gridRef, gridCoarse: gridCoarseRef, edgeGroup: edgeGroupRef, defs: defsRef, zoomLabel: zoomLabelRef, minimap: minimapStateRef }),
+() => ({ world: worldRef, worldBack: worldBackRef, grid: gridRef, gridCoarse: gridCoarseRef, edgeGroup: edgeGroupRef, defs: defsRef, shapeGroup: shapeGroupRef, zoomLabel: zoomLabelRef, minimap: minimapStateRef }),
 [],
 );
 const lodRef = React.useRef('full');
@@ -17333,7 +17432,7 @@ const chain = React.useMemo(
 () => (adjacency && chainFocusId ? flowChainFrom(adjacency, chainFocusId, FLOW_CHAIN_LIMIT) : null),
 [adjacency, chainFocusId],
 );
-const { backChildren, worldChildren } = flowWorldChildren(layout, visible, {
+const { backChildren, worldChildren, shapeChildren } = flowWorldChildren(layout, visible, {
 currentPath: doc.path,
 marks: store.marks,
 hoverMark,
@@ -17385,6 +17484,7 @@ chainEdges: chain ? chain.edges : null,
 chainDim: Boolean(chain) && cardPinned,
 }),
 );
+stageChildren.push(h(FlowShapeLayer, { key: 'shapes', shapes: shapeChildren, stage, groupRef: shapeGroupRef, chainDim: Boolean(chain) && cardPinned }));
 }
 stageChildren.push(h('div', { key: 'world', className: 'dshcv-flowworld' + (chain && cardPinned ? ' has-chain' : ''), ref: worldRef }, worldChildren));
 stageChildren.push(h(FlowLegend, { key: 'legend', open: legendOpen }));

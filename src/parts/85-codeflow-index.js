@@ -345,7 +345,7 @@ function flowClampView(view, bounds) {
 
 // Element count a detail tier mounts for a rendered window, estimated from the counts alone so
 // the DOM budget never has to read the DOM on the interaction path.
-const FLOW_DOM_PER_NODE = { full: 7, compact: 4, block: 2, density: 0 };
+const FLOW_DOM_PER_NODE = { full: 5, compact: 3, block: 2, density: 0 };
 const FLOW_DOM_PER_EDGE = { full: 3, compact: 2, block: 0, density: 0 };
 const FLOW_DOM_PER_GROUP = 4;
 const FLOW_DOM_BASE = 40;

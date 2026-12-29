@@ -266,7 +266,7 @@ const lightDom = api.flowDomEstimate({ nodes: limits.maxVisibleNodes, edges: lim
 check(api.flowBudgetCheck({ domElements: heavyDom }).reasons.indexOf('dom') >= 0, '全细节档的估算触发 DOM 预算');
 check(api.flowBudgetCheck({ domElements: lightDom }).ok === true, '色块档的估算在预算内');
 check(api.flowLodForBudget('full', api.flowBudgetCheck({ domElements: heavyDom })) === 'compact', 'DOM 超预算降一档');
-check(api.flowDomEstimate({ nodes: 10, edges: 10, groups: 1, lod: 'compact' }) === 40 + 4 + 40 + 20, '估算按档位与数量累加');
+check(api.flowDomEstimate({ nodes: 10, edges: 10, groups: 1, lod: 'compact' }) === 40 + 4 + 30 + 20, '估算按档位与数量累加');
 
 // 17) 降级顺序：先取消预取带，再降一档，仍超出则只画色块
 check(api.flowBudgetHeavy(api.flowBudgetCheck({})) === false, '预算内不算重负载');

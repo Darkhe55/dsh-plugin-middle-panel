@@ -3781,7 +3781,7 @@ x: clampAxis(view.x, stage.w - (rect.x + rect.w + slackX) * zoom, (slackX - rect
 y: clampAxis(view.y, stage.h - (rect.y + rect.h + slackY) * zoom, (slackY - rect.y) * zoom),
 };
 }
-const FLOW_DOM_PER_NODE = { full: 7, compact: 4, block: 2, density: 0 };
+const FLOW_DOM_PER_NODE = { full: 5, compact: 3, block: 2, density: 0 };
 const FLOW_DOM_PER_EDGE = { full: 3, compact: 2, block: 0, density: 0 };
 const FLOW_DOM_PER_GROUP = 4;
 const FLOW_DOM_BASE = 40;

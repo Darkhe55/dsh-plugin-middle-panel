@@ -346,6 +346,8 @@ function flowApplyViewDom(refs, view) {
   if (world) world.style.transform = transform;
   if (back) back.style.transform = transform;
   if (edgeGroup) edgeGroup.setAttribute('transform', 'translate(' + view.x + ' ' + view.y + ') scale(' + view.zoom + ')');
+  const shapeGroup = refs.shapeGroup && refs.shapeGroup.current;
+  if (shapeGroup) shapeGroup.setAttribute('transform', 'translate(' + view.x + ' ' + view.y + ') scale(' + view.zoom + ')');
   const coarseGrid = refs.gridCoarse && refs.gridCoarse.current;
   if (grid || coarseGrid) {
     // Two layers cross-fade: the fine dots disappear below ~9 px and a four times coarser layer

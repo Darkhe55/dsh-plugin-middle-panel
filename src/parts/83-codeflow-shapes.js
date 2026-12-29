@@ -125,6 +125,87 @@ function flowShapeElement(node, keyPrefix) {
   );
 }
 
+// The same geometry as flowShapeElement, flattened into world coordinates for the shared shape
+// layer: a node costs one path (the function rules ride along in it) instead of an SVG of its own,
+// so the node's own DOM holds text and the hit area only.
+function flowShapePathData(node) {
+  const x = node.x || 0;
+  const y = node.y || 0;
+  const w = node.w;
+  const h = node.h;
+  const point = (px, py) => x + px + ',' + (y + py);
+  const polygon = (points) => 'M' + points.map(([px, py]) => point(px, py)).join(' L') + ' Z';
+  const roundedRect = (radius) => {
+    const left = x + 0.75;
+    const top = y + 0.75;
+    const width = Math.max(1, w - 1.5);
+    const height = Math.max(1, h - 1.5);
+    const right = left + width;
+    const bottom = top + height;
+    const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+    return (
+      'M' + (left + r) + ',' + top +
+      ' H' + (right - r) +
+      ' A' + r + ',' + r + ' 0 0 1 ' + right + ',' + (top + r) +
+      ' V' + (bottom - r) +
+      ' A' + r + ',' + r + ' 0 0 1 ' + (right - r) + ',' + bottom +
+      ' H' + (left + r) +
+      ' A' + r + ',' + r + ' 0 0 1 ' + left + ',' + (bottom - r) +
+      ' V' + (top + r) +
+      ' A' + r + ',' + r + ' 0 0 1 ' + (left + r) + ',' + top +
+      ' Z'
+    );
+  };
+  const kind = node.kind;
+  let shape;
+  if (kind === 'decision') {
+    shape = polygon([[w / 2, 0], [w, h / 2], [w / 2, h], [0, h / 2]]);
+  } else if (kind === 'io') {
+    const skew = Math.min(20, w * 0.08);
+    shape = polygon([[skew, 0], [w, 0], [w - skew, h], [0, h]]);
+  } else if (flowIsTerminalKind(kind)) {
+    shape = roundedRect(Math.min(h / 2, 24));
+  } else if (kind === 'jump') {
+    const notch = Math.min(14, Math.max(6, w * 0.1));
+    shape = polygon([[notch, 0], [w, 0], [w, h], [notch, h], [0, h / 2]]);
+  } else if (kind === 'guard') {
+    const tip = Math.min(16, Math.max(8, w * 0.08));
+    shape = polygon([[tip, 0], [w - tip, 0], [w, h / 2], [w - tip, h], [tip, h], [0, h / 2]]);
+  } else if (kind === 'connector') {
+    const half = Math.min(w, h) / 2;
+    const cx = w / 2;
+    const cy = h / 2;
+    shape = polygon([[cx, cy - half], [cx + half, cy], [cx, cy + half], [cx - half, cy]]);
+  } else {
+    shape = roundedRect(kind === 'module' ? 10 : kind === 'jump' ? 8 : 12);
+    if (flowIsFunctionKind(kind)) {
+      // The double rule of a function node rides along in the same path: a vertical segment has
+      // no area, so the fill never shows it.
+      const bottom = Math.max(9, h - 9);
+      shape += ' M' + point(11, 9) + ' V' + (y + bottom) + ' M' + point(Math.max(11, w - 11), 9) + ' V' + (y + bottom);
+    }
+  }
+  const tab = kind === 'module' ? 'M' + point(12, 1) + ' H' + (x + Math.min(84, w - 14)) + ' V' + (y + 9) + ' H' + (x + 12) + ' Z' : '';
+  return { shape, tab };
+}
+
+// The path elements of one node for the shared shape layer, carrying the state classes the
+// stylesheet keys on.
+function flowShapePaths(node, state) {
+  const flags = state || {};
+  const parts = flowShapePathData(node);
+  const suffix =
+    ' kind-' + node.kind +
+    (flags.hovered ? ' is-hovered' : '') +
+    (flags.pinned ? ' is-pinned' : '') +
+    (flags.markHot ? ' is-mark-hot' : '') +
+    (flags.focused ? ' is-focus' : '') +
+    (flags.chained ? ' is-chain' : '');
+  const out = [h('path', { key: node.id + ':shape', className: 'dshcv-flowshape' + suffix, d: parts.shape })];
+  if (parts.tab) out.push(h('path', { key: node.id + ':tab', className: 'dshcv-flowtabshape' + suffix, d: parts.tab }));
+  return out;
+}
+
 function FlowCodePreview(props) {
   const code = String(props.code || '');
   const startLine = Number(props.startLine) || 1;

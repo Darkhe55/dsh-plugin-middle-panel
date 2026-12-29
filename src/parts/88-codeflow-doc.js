@@ -39,11 +39,12 @@ function CodeFlowDoc(props) {
   const gridCoarseRef = React.useRef(null);
   const edgeGroupRef = React.useRef(null);
   const defsRef = React.useRef(null);
+  const shapeGroupRef = React.useRef(null);
   const zoomLabelRef = React.useRef(null);
   const densityRef = React.useRef(null);
   const minimapStateRef = React.useRef(null);
   const domRefs = React.useMemo(
-    () => ({ world: worldRef, worldBack: worldBackRef, grid: gridRef, gridCoarse: gridCoarseRef, edgeGroup: edgeGroupRef, defs: defsRef, zoomLabel: zoomLabelRef, minimap: minimapStateRef }),
+    () => ({ world: worldRef, worldBack: worldBackRef, grid: gridRef, gridCoarse: gridCoarseRef, edgeGroup: edgeGroupRef, defs: defsRef, shapeGroup: shapeGroupRef, zoomLabel: zoomLabelRef, minimap: minimapStateRef }),
     [],
   );
   const lodRef = React.useRef('full');
@@ -273,7 +274,7 @@ function CodeFlowDoc(props) {
   );
 
   // Groups and class frames stay behind the edge layer; nodes stay in front of it.
-  const { backChildren, worldChildren } = flowWorldChildren(layout, visible, {
+  const { backChildren, worldChildren, shapeChildren } = flowWorldChildren(layout, visible, {
     currentPath: doc.path,
     marks: store.marks,
     hoverMark,
@@ -328,6 +329,7 @@ function CodeFlowDoc(props) {
         chainDim: Boolean(chain) && cardPinned,
       }),
     );
+        stageChildren.push(h(FlowShapeLayer, { key: 'shapes', shapes: shapeChildren, stage, groupRef: shapeGroupRef, chainDim: Boolean(chain) && cardPinned }));
   }
   stageChildren.push(h('div', { key: 'world', className: 'dshcv-flowworld' + (chain && cardPinned ? ' has-chain' : ''), ref: worldRef }, worldChildren));
   stageChildren.push(h(FlowLegend, { key: 'legend', open: legendOpen }));
