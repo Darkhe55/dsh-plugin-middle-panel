@@ -240,12 +240,14 @@ function useFlowHover(pinnedRef) {
       enterTimer.current = 0;
       if (pinnedRef.current === nodeId || hoverRef.current.id === nodeId) return;
       openHoverNode(nodeId);
-    }, 300);
+    }, 800);
   };
+  // Leaving the node closes the card at once: the hover card is a preview, not a place to work in.
   const leaveHoverNode = (nodeId) => {
     clearEnterTimer();
+    clearCloseTimer();
     if (hoverRef.current.id !== nodeId) return;
-    closeHoverAfterDelay(nodeId);
+    commitHover(flowEmptyHover());
   };
   // The hover card is interactive: once the pointer reaches it, cancel the leave animation
   // and keep it open so its scrollbar and code area can be used.

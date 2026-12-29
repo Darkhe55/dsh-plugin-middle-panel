@@ -103,8 +103,10 @@ function CodeFlowDoc(props) {
   });
   // Fit, reset and a layout switch glide to their view instead of jumping.
   const tween = useFlowViewTween(applyView, viewRef);
-  const { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen } =
-    useFlowHover(pinnedRef);
+  // The node actions need the hook's interface object, not the hover state: passing `hover` here
+  // made every enter, leave and pin throw, so no card ever opened.
+  const hoverApi = useFlowHover(pinnedRef);
+  const { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen } = hoverApi;
   useFlowWheel(stageRef, viewRef, applyView);
   const layout = model.layout;
   // A large layout paints its frames and shapes first; the labels arrive on the next frame.
@@ -138,7 +140,7 @@ function CodeFlowDoc(props) {
     setPinnedId,
     setCollapsedClasses,
     setCollapsedGroups,
-    hover,
+    hover: hoverApi,
     keyPinRef,
   });
   // Zoom and fit anchor on the stage centre, so the toolbar buttons and the keyboard agree.

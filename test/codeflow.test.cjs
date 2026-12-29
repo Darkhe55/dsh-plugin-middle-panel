@@ -880,7 +880,7 @@ check(src.includes('flowLangByExt') && src.includes('sniffedLang') && src.includ
 
 // —— integration contracts: flow view, hover timing, annotation bridge and 0.4 APIs ——
 check(viewSource.includes('function CodeFlowDoc') && built.includes('function CodeFlowDoc'), '构建产物包含 CodeFlowDoc');
-check(viewSource.includes('}, 300);') && viewSource.includes('}, 180);'), '悬停等待 0.3 秒，移开触发 0.18 秒退场');
+check(viewSource.includes('}, 800);') && viewSource.includes('悬停 0.8 秒显示代码'), '悬停等待 0.8 秒，底部提示同步');
 check(viewSource.includes('onPointerEnter') && viewSource.includes('onPointerLeave') && viewSource.includes('maybeOpenHover') && viewSource.includes('leaveHoverNode'), '节点绑定悬停进入/离开');
 check(viewSource.includes('onHoverEnter') && viewSource.includes('holdHoverOpen') && viewSource.includes('onPinFromCard'), '悬停代码卡可进入、保持并可固定');
 check(viewSource.includes("addMark({") && viewSource.includes("flowLevel: props.granularity") && viewSource.includes('setMarkNote'), '流程节点复用原有标注存储');
@@ -1159,6 +1159,10 @@ check(modulePath.tab.indexOf('M12,1') >= 0, '模块页签单独一条路径', mo
 check(src.includes("className: 'dshcv-flowshapes'") && src.includes('h(FlowShapeLayer,') && src.includes('groupRef: shapeGroupRef'), '形状层挂在舞台层并跟随视口');
 check(!src.includes('dshcv-flowtextwrap'), '节点不再包一层文本容器');
 check(src.includes("const FLOW_DOM_PER_NODE = { full: 5, compact: 3, block: 3, density: 1 };"), '节点 DOM 估算计入各可读档位的标签与密度档命中区');
+check(
+  src.includes('const hoverApi = useFlowHover(pinnedRef);') && src.includes('hover: hoverApi,'),
+  '流程图把悬停接口对象（不是悬停状态）交给节点动作',
+);
 
 if (failures) {
   console.log('失败 ' + failures + ' 项');

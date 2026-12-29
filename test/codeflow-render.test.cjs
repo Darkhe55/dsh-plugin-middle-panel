@@ -12,7 +12,7 @@ if (!source.includes(exportAnchor)) {
 }
 source = source.replace(
   exportAnchor,
-  'return {\nCodeFlowDoc, FlowToolbar, FlowCard, FlowCodePreview, flowShapeElement, flowNodeSubtitle, flowInitialView, flowFitView, useFlowMinimap, FlowMinimapDock, flowWorldChildren,\ninject:',
+  'return {\nCodeFlowDoc, FlowToolbar, FlowCard, FlowCodePreview, flowShapeElement, flowNodeSubtitle, flowInitialView, flowFitView, useFlowMinimap, FlowMinimapDock, flowWorldChildren, useFlowHover, useFlowNodeActions,\ninject:',
 );
 
 const noop = () => {};
@@ -329,6 +329,52 @@ const fullWorld = exported.flowWorldChildren(densityLayout, { nodes: densityLayo
 const fullElement = fullWorld.worldChildren[0];
 const fullDiv = fullElement && typeof fullElement.type === 'function' ? fullElement.type(fullElement.props) : null;
 check(Boolean(fullDiv && Array.isArray(fullDiv.props.children) && fullDiv.props.children.length > 0), '可读档位仍然带标签');
+
+// —— 节点动作拿到的是悬停接口对象：传成悬停状态会让进入、离开与点击固定全部抛错，卡片永远不会出现 ——
+const hoverApiForActions = exported.useFlowHover({ current: null });
+check(
+  ['maybeOpenHover', 'leaveHoverNode', 'holdHoverOpen', 'hideHoverNow', 'clearEnterTimer', 'clearCloseTimer'].every(
+    (name) => typeof hoverApiForActions[name] === 'function',
+  ),
+  '悬停接口对象提供节点动作需要的全部方法',
+);
+const nodeActions = exported.useFlowNodeActions({
+  layout: { nodes: [{ id: 'fn:1:f', kind: 'function', label: 'f', interactive: true, synthetic: false }] },
+  docPath: 'demo/app.js',
+  pinnedRef: { current: null },
+  setPinnedId: noop,
+  setCollapsedClasses: noop,
+  setCollapsedGroups: noop,
+  hover: hoverApiForActions,
+  keyPinRef: { current: false },
+});
+let actionError = '';
+try {
+  nodeActions.handlers.onEnter('fn:1:f');
+  nodeActions.handlers.onLeave('fn:1:f');
+  nodeActions.pinNode('fn:1:f');
+} catch (error) {
+  actionError = error && error.message ? error.message : String(error);
+}
+hoverApiForActions.clearEnterTimer();
+hoverApiForActions.clearCloseTimer();
+check(actionError === '', '节点动作的悬停回调与点击固定不抛错', actionError);
+
+// —— 悬停时序：等待 0.8 秒，离开节点立即收起 ——
+const realSetTimeout = global.setTimeout;
+let scheduled = null;
+global.setTimeout = (fn, ms) => { scheduled = { fn, ms }; return 0; };
+const hoverTiming = exported.useFlowHover({ current: null });
+hoverTiming.maybeOpenHover('fn:1:f');
+const hoverDelay = scheduled ? scheduled.ms : 0;
+if (scheduled) scheduled.fn();
+hoverTiming.leaveHoverNode('fn:1:f');
+scheduled = null;
+hoverTiming.maybeOpenHover('fn:1:f');
+const reopened = scheduled !== null;
+global.setTimeout = realSetTimeout;
+check(hoverDelay === 800, '悬停等待 0.8 秒', String(hoverDelay));
+check(reopened, '离开节点后卡片立即收起，再次进入要重新等待');
 
 if (failures) {
   console.log('失败 ' + failures + ' 项');

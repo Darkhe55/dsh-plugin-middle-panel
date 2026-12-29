@@ -5732,7 +5732,7 @@ Object.assign(CANVAS_DICTS.en, {
 "选择流程图样式": "Choose a flowchart style",
 "样式": "Style",
 "{nodes} 个节点 · {edges} 条连线": "{nodes} nodes · {edges} edges",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.3 秒显示代码 · 点击节点固定并标注": "Drag to pan · Ctrl+wheel to zoom · hover 0.3 s to show code · click a node to pin it and annotate",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Drag to pan · Ctrl+wheel to zoom · hover 0.8 s to show code · click a node to pin it and annotate",
 "已读取 {lines} 行": "{lines} lines read",
 "添加并发送": "Add & send",
 "更新并发送": "Update & send",
@@ -6277,7 +6277,7 @@ Object.assign(CANVAS_DICTS.ja, {
 "选择流程图样式": "フローチャートのスタイルを選択",
 "样式": "スタイル",
 "{nodes} 个节点 · {edges} 条连线": "{nodes} 個のノード · {edges} 本の線",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.3 秒显示代码 · 点击节点固定并标注": "ドラッグで移動 · Ctrl+ホイールでズーム · 0.3 秒ホバーでコードを表示 · ノードをクリックで固定して注釈",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "ドラッグで移動 · Ctrl+ホイールでズーム · 0.8 秒ホバーでコードを表示 · ノードをクリックで固定して注釈",
 "已读取 {lines} 行": "{lines} 行を読み込み済み",
 "添加并发送": "追加して送信",
 "更新并发送": "更新して送信",
@@ -6822,7 +6822,7 @@ Object.assign(CANVAS_DICTS.es, {
 "选择流程图样式": "Elegir el estilo del diagrama",
 "样式": "Estilo",
 "{nodes} 个节点 · {edges} 条连线": "{nodes} nodos · {edges} conexiones",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.3 秒显示代码 · 点击节点固定并标注": "Arrastra para desplazar · Ctrl+rueda para zoom · pasa el cursor 0,3 s para ver el código · haz clic en un nodo para fijarlo y anotarlo",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Arrastra para desplazar · Ctrl+rueda para zoom · pasa el cursor 0,8 s para ver el código · haz clic en un nodo para fijarlo y anotarlo",
 "已读取 {lines} 行": "{lines} líneas leídas",
 "添加并发送": "Añadir y enviar",
 "更新并发送": "Actualizar y enviar",
@@ -7367,7 +7367,7 @@ Object.assign(CANVAS_DICTS.fr, {
 "选择流程图样式": "Choisir le style de l'organigramme",
 "样式": "Style",
 "{nodes} 个节点 · {edges} 条连线": "{nodes} nœuds · {edges} liaisons",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.3 秒显示代码 · 点击节点固定并标注": "Faites glisser pour déplacer · Ctrl+molette pour zoomer · survolez 0,3 s pour voir le code · cliquez sur un nœud pour l'épingler et l'annoter",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Faites glisser pour déplacer · Ctrl+molette pour zoomer · survolez 0,8 s pour voir le code · cliquez sur un nœud pour l'épingler et l'annoter",
 "已读取 {lines} 行": "{lines} lignes lues",
 "添加并发送": "Ajouter et envoyer",
 "更新并发送": "Mettre à jour et envoyer",
@@ -7912,7 +7912,7 @@ Object.assign(CANVAS_DICTS.de, {
 "选择流程图样式": "Stil des Flussdiagramms wählen",
 "样式": "Stil",
 "{nodes} 个节点 · {edges} 条连线": "{nodes} Knoten · {edges} Verbindungen",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.3 秒显示代码 · 点击节点固定并标注": "Ziehen zum Verschieben · Strg+Mausrad zum Zoomen · 0,3 s verweilen für Code · Knoten anklicken zum Fixieren und Anmerken",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Ziehen zum Verschieben · Strg+Mausrad zum Zoomen · 0,8 s verweilen für Code · Knoten anklicken zum Fixieren und Anmerken",
 "已读取 {lines} 行": "{lines} Zeilen gelesen",
 "添加并发送": "Hinzufügen und senden",
 "更新并发送": "Aktualisieren und senden",
@@ -8457,7 +8457,7 @@ Object.assign(CANVAS_DICTS.ru, {
 "选择流程图样式": "Выберите стиль блок-схемы",
 "样式": "Стиль",
 "{nodes} 个节点 · {edges} 条连线": "Узлов: {nodes} · связей: {edges}",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.3 秒显示代码 · 点击节点固定并标注": "Перетаскивайте для перемещения · Ctrl+колесо для масштаба · наведите на 0,3 с, чтобы увидеть код · нажмите на узел, чтобы закрепить и добавить аннотацию",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Перетаскивайте для перемещения · Ctrl+колесо для масштаба · наведите на 0,8 с, чтобы увидеть код · нажмите на узел, чтобы закрепить и добавить аннотацию",
 "已读取 {lines} 行": "Прочитано строк: {lines}",
 "添加并发送": "Добавить и отправить",
 "更新并发送": "Обновить и отправить",
@@ -9002,7 +9002,7 @@ Object.assign(CANVAS_DICTS.pt, {
 "选择流程图样式": "Escolher o estilo do fluxograma",
 "样式": "Estilo",
 "{nodes} 个节点 · {edges} 条连线": "{nodes} nós · {edges} ligações",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.3 秒显示代码 · 点击节点固定并标注": "Arraste para mover · Ctrl+roda para zoom · passe o mouse por 0,3 s para ver o código · clique em um nó para fixar e anotar",
+"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Arraste para mover · Ctrl+roda para zoom · passe o mouse por 0,8 s para ver o código · clique em um nó para fixar e anotar",
 "已读取 {lines} 行": "{lines} linhas lidas",
 "添加并发送": "Adicionar e enviar",
 "更新并发送": "Atualizar e enviar",
@@ -15979,12 +15979,13 @@ enterTimer.current = setTimeout(() => {
 enterTimer.current = 0;
 if (pinnedRef.current === nodeId || hoverRef.current.id === nodeId) return;
 openHoverNode(nodeId);
-}, 300);
+}, 800);
 };
 const leaveHoverNode = (nodeId) => {
 clearEnterTimer();
+clearCloseTimer();
 if (hoverRef.current.id !== nodeId) return;
-closeHoverAfterDelay(nodeId);
+commitHover(flowEmptyHover());
 };
 const holdHoverOpen = (nodeId) => {
 if (pinnedRef.current === nodeId) return;
@@ -16771,7 +16772,7 @@ function FlowFoot(props) {
 return h(
 'div',
 { className: 'dshcv-flowfoot' },
-h('span', null, t('拖动平移 · Ctrl+滚轮缩放 · 悬停 0.3 秒显示代码 · 点击节点固定并标注')),
+h('span', null, t('拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注')),
 h(
 'span',
 { className: 'dshcv-flowfootright' },
@@ -17461,8 +17462,8 @@ frameWatch();
 },
 });
 const tween = useFlowViewTween(applyView, viewRef);
-const { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen } =
-useFlowHover(pinnedRef);
+const hoverApi = useFlowHover(pinnedRef);
+const { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen } = hoverApi;
 useFlowWheel(stageRef, viewRef, applyView);
 const layout = model.layout;
 const textReady = useFlowFirstPaint(layout);
@@ -17487,7 +17488,7 @@ pinnedRef,
 setPinnedId,
 setCollapsedClasses,
 setCollapsedGroups,
-hover,
+hover: hoverApi,
 keyPinRef,
 });
 const zoomBy = (factor) => applyView(flowZoomAtPoint(viewRef.current, viewRef.current.zoom * factor, stage.w / 2, stage.h / 2), true);

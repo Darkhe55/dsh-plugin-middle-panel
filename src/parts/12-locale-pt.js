@@ -487,7 +487,7 @@ Object.assign(CANVAS_DICTS.pt, {
   "选择流程图样式": "Escolher o estilo do fluxograma",
   "样式": "Estilo",
   "{nodes} 个节点 · {edges} 条连线": "{nodes} nós · {edges} ligações",
-  "拖动平移 · Ctrl+滚轮缩放 · 悬停 0.3 秒显示代码 · 点击节点固定并标注": "Arraste para mover · Ctrl+roda para zoom · passe o mouse por 0,3 s para ver o código · clique em um nó para fixar e anotar",
+  "拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Arraste para mover · Ctrl+roda para zoom · passe o mouse por 0,8 s para ver o código · clique em um nó para fixar e anotar",
   "已读取 {lines} 行": "{lines} linhas lidas",
   "添加并发送": "Adicionar e enviar",
   "更新并发送": "Atualizar e enviar",
