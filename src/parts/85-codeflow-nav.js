@@ -107,6 +107,22 @@ function flowAnchorNode(layout, anchor) {
   return null;
 }
 
+// A view part-way between two views: the zoom moves geometrically, so a zoom step looks even, and
+// the offset moves linearly. The ease in and out keeps the motion from starting or stopping
+// abruptly; at 0 and 1 it is exactly the start and the target view.
+function flowTweenView(from, to, progress) {
+  if (!from || !to) return to || from || { zoom: 1, x: 0, y: 0 };
+  const value = Math.max(0, Math.min(1, Number(progress) || 0));
+  const eased = value < 0.5 ? 2 * value * value : 1 - Math.pow(-2 * value + 2, 2) / 2;
+  const fromZoom = from.zoom > 0 ? from.zoom : 1;
+  const toZoom = to.zoom > 0 ? to.zoom : fromZoom;
+  return {
+    zoom: fromZoom * Math.pow(toZoom / fromZoom, eased),
+    x: from.x + (to.x - from.x) * eased,
+    y: from.y + (to.y - from.y) * eased,
+  };
+}
+
 const FLOW_CHAIN_LIMIT = 60;
 
 // Outgoing edges by node id, so a chain can be walked without scanning the edge list again.

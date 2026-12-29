@@ -8,6 +8,54 @@ function flowLineLabel(text, max) {
   return clean.slice(0, Math.max(1, limit - 1)) + '…';
 }
 
+// Nesting depth of every statement, ranked by distinct indent: a file written with two spaces and
+// one written with four get the same levels.
+function flowLineDepths(real) {
+  const indents = [...new Set(real.map((node) => flowIndentOf(node.code)))].sort((left, right) => left - right);
+  const levelOf = new Map(indents.map((value, index) => [value, index]));
+  for (const node of real) node.depth = levelOf.get(flowIndentOf(node.code)) || 0;
+}
+
+// The one placeholder a collapsed group keeps, so the layout still gives it a frame of its own.
+function flowCollapsedGroupNode(group, path) {
+  return {
+    id: 'flow:group:' + group.id,
+    kind: 'group',
+    label: group.title,
+    path,
+    group: group.id,
+    synthetic: true,
+    interactive: false,
+    terminal: false,
+    collapsed: true,
+    line: group.startLine,
+    startLine: group.startLine,
+    endLine: group.endLine,
+    depth: 0,
+  };
+}
+
+// Depth rails of an indentation-family group: one thin vertical line per nesting level, drawn in
+// the group's left gutter, spanning the statements that sit at that depth or deeper.
+function flowDepthRails(group, nodes) {
+  if (!group || !Array.isArray(nodes)) return [];
+  const inside = nodes.filter((node) => node.group === group.id && !node.synthetic && node.depth > 0);
+  if (!inside.length) return [];
+  const firstX = inside.reduce((min, node) => Math.min(min, node.x), Infinity);
+  const maxDepth = inside.reduce((max, node) => Math.max(max, node.depth), 0);
+  const rails = [];
+  for (let depth = 1; depth <= maxDepth; depth += 1) {
+    const x = group.x + 6 + (depth - 1) * 5;
+    // The gutter is only as wide as the space in front of the first statement.
+    if (x > firstX - 6) break;
+    const atDepth = inside.filter((node) => node.depth >= depth);
+    const top = atDepth.reduce((min, node) => Math.min(min, node.y), Infinity);
+    const bottom = atDepth.reduce((max, node) => Math.max(max, node.y + node.h), -Infinity);
+    rails.push({ depth, x, y: top, h: Math.max(1, bottom - top) });
+  }
+  return rails;
+}
+
 function flowLineGroups(real, lines, lang, labels, path) {
   const units = flowAnalyzeFunctions(lines, lang, labels, path).nodes
     .filter((node) => node.kind !== 'top' && !node.synthetic)

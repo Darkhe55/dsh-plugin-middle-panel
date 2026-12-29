@@ -176,7 +176,11 @@ function flowLineGroupEdges(groupNodes, blocks, labels, startNode, endNode) {
           if (trueEdge) trueEdge.kind = 'true';
         }
         if (falseTarget && falseTarget.id !== headerNode.id && falseTarget.id !== bodyStart.id) {
-          addEdge(headerNode.id, falseTarget.id, 'false', isGuard ? labels.errorLabel || 'error' : labels.falseLabel || 'no');
+          // An elif chain says where the "no" path leads: the next clause, in the source's own
+          // wording (`elif`, `elsif`, `elseif`, `else if`).
+          const clause = nextBranch && nextBranch.kind === 'elif' ? flowClauseWord(nextBranch) : '';
+          const base = isGuard ? labels.errorLabel || 'error' : labels.falseLabel || 'no';
+          addEdge(headerNode.id, falseTarget.id, 'false', clause ? base + ' → ' + clause : base);
         }
       }
       const boundaryLine = nextBranch ? nextBranch.headerLine : (chainEndLine || 0);
@@ -293,7 +297,9 @@ function flowLineGroupEdges(groupNodes, blocks, labels, startNode, endNode) {
   return [...edgeMap.values()];
 }
 
-function flowLineFlow(lines, lang, labels, path) {
+function flowLineFlowParts(lines, lang, labels, path, options) {
+  const opts = options || {};
+  const collapsedGroups = new Set(opts.collapsedGroups || []);
   const masked = flowMaskedLines(lines, lang);
   const codeOnly = flowCommentMaskedLines(lines, lang);
   const profile = flowLangProfile(lang);
@@ -337,14 +343,22 @@ function flowLineFlow(lines, lang, labels, path) {
     });
     notes.length = 0;
   }
-  if (!real.length) return { nodes: [], edges: [], groups: [] };
+  if (!real.length) return { steps: [], result: () => ({ nodes: [], edges: [], groups: [] }) };
+  flowLineDepths(real);
   const allByLine = new Map(real.map((node) => [node.line, node]));
   const blocks = flowLineBlocks(lines, masked, lang, allByLine);
   const groups = flowLineGroups(real, lines, lang, labels, path);
   const multi = groups.length > 1;
   const nodes = [];
   const edges = [];
-  groups.forEach((group, groupIndex) => {
+  // One step per function group: the main-thread fallback runs them in slices instead of in one
+  // blocking pass.
+  const steps = groups.map((group, groupIndex) => () => {
+    // A collapsed group keeps one placeholder, so the layout still gives it a frame of its own.
+    if (collapsedGroups.has(group.id)) {
+      nodes.push(flowCollapsedGroupNode(group, path));
+      return;
+    }
     const startNode = {
       id: multi ? 'flow:start:' + (groupIndex + 1) : 'flow:start',
       kind: 'start',
@@ -370,14 +384,27 @@ function flowLineFlow(lines, lang, labels, path) {
     edges.push(...flowLineGroupEdges(groupNodes, blocks, labels, startNode, endNode));
   });
   return {
-    nodes,
-    edges,
-    groups: groups.map((group) => ({
-      id: group.id,
-      title: group.title,
-      startLine: group.startLine,
-      endLine: group.endLine,
-      nodeCount: group.nodes.length,
-    })),
+    steps,
+    result: () => ({
+      nodes,
+      edges,
+      groups: groups.map((group) => ({
+        id: group.id,
+        title: group.title,
+        startLine: group.startLine,
+        endLine: group.endLine,
+        nodeCount: group.nodes.length,
+        collapsed: collapsedGroups.has(group.id),
+      })),
+      // Only the indentation family shows depth rails; a brace language has no depth to show.
+      depthRails: lang === 'py',
+    }),
   };
+}
+
+// The whole line flow in one call: what the worker and the tests use.
+function flowLineFlow(lines, lang, labels, path, options) {
+  const job = flowLineFlowParts(lines, lang, labels, path, options);
+  for (const step of job.steps) step();
+  return job.result();
 }

@@ -37,12 +37,22 @@ function flowLodTier(zoom, previous) {
   return value < FLOW_LOD_ZOOM[natural] + FLOW_LOD_HYSTERESIS ? previous : natural;
 }
 
-// A viewport that is over budget drops one tier; nothing else about the view changes.
-function flowLodForBudget(lod, budget) {
-  if (!budget || budget.ok) return lod;
-  const heavy = budget.reasons.indexOf('nodes') >= 0 || budget.reasons.indexOf('edges') >= 0 || budget.reasons.indexOf('dom') >= 0;
-  if (!heavy) return lod;
-  return FLOW_LOD_TIERS[Math.min(FLOW_LOD_TIERS.length - 1, flowLodRank(lod) + 1)];
+// Whether a budget verdict costs rendering work. A truncation reason (too many line nodes, too
+// many module files) has its own hint and never drops detail.
+function flowBudgetHeavy(budget) {
+  if (!budget || budget.ok) return false;
+  const reasons = budget.reasons || [];
+  return reasons.indexOf('nodes') >= 0 || reasons.indexOf('edges') >= 0 || reasons.indexOf('dom') >= 0;
+}
+
+// A viewport that is over budget drops one tier; nothing else about the view changes. Once the
+// pre-rendered band is gone and one tier was not enough (`settled`), every node is drawn as a
+// bare colour block instead.
+function flowLodForBudget(lod, budget, settled) {
+  if (!flowBudgetHeavy(budget)) return lod;
+  const rank = flowLodRank(lod);
+  if (settled) return FLOW_LOD_TIERS[Math.max(rank, flowLodRank('block'))];
+  return FLOW_LOD_TIERS[Math.min(FLOW_LOD_TIERS.length - 1, rank + 1)];
 }
 
 // World-space grid used to answer "what is near this rectangle" without touching every node.

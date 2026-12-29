@@ -537,5 +537,8 @@ Object.assign(CANVAS_DICTS.en, {
   "小地图": "Minimap",
   "逐行模式有 {nodes} 个节点，超过 {limit} 个，已折叠为函数分组": "Line mode has {nodes} nodes, over the limit of {limit}; folded into function groups",
   "仍然逐行显示": "Show line by line anyway",
-  "模块文件 {total} 个，超过 {limit} 个，仅显示当前文件与直接依赖（{kept} 个）": "{total} module files, over the limit of {limit}; showing only the current file and its direct imports ({kept})"
+  "模块文件 {total} 个，超过 {limit} 个，仅显示当前文件与直接依赖（{kept} 个）": "{total} module files, over the limit of {limit}; showing only the current file and its direct imports ({kept})",
+  "展开分组 {name}": "Expand group {name}",
+  "折叠分组 {name}": "Collapse group {name}",
+  "{count} 个节点": "{count} nodes",
 });

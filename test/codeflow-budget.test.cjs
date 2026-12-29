@@ -19,7 +19,7 @@ globalThis.localStorage = {
 
 const api = new Function(
   source +
-    '\nreturn { FLOW_BUDGET, flowBudgetCheck, flowVisibleGraph, flowVisibleInRect, flowReadLangOverride, flowWriteLangOverride, flowDebugOn, flowApplyViewDom, flowWorldRect, flowViewportRect, flowRectContains, flowLodTier, flowLodForBudget, flowSpatialIndex, flowEdgeLook, flowMergeEdges, flowLayoutEffort, flowDensityGrid, flowDrawDensity, flowContentRect, flowMinZoom, flowClampView, flowDomEstimate, flowLodStep, flowGridLayers };',
+    '\nreturn { FLOW_BUDGET, flowBudgetCheck, flowVisibleGraph, flowVisibleInRect, flowReadLangOverride, flowWriteLangOverride, flowDebugOn, flowApplyViewDom, flowWorldRect, flowViewportRect, flowRectContains, flowLodTier, flowLodForBudget, flowSpatialIndex, flowEdgeLook, flowMergeEdges, flowLayoutEffort, flowDensityGrid, flowDrawDensity, flowContentRect, flowMinZoom, flowClampView, flowDomEstimate, flowLodStep, flowGridLayers, flowBudgetHeavy, flowEdgeWeight, flowCardLink, flowTweenView };',
 )();
 
 let failures = 0;
@@ -85,15 +85,29 @@ const nearAtZoomOut = api.flowVisibleGraph(probe, stage, { zoom: 0.5, x: 0, y: 0
 check(farAtZoomIn.nodes.length === 0, '放大时视口外 200 世界像素（400 屏幕像素）的节点不渲染');
 check(nearAtZoomOut.nodes.length === 1, '缩小时视口外 200 世界像素（100 屏幕像素）的节点被预取');
 
-// 5) 连线上限：保留包围盒最小的边，并保持原有顺序
+// 5) 连线上限：保留最重要的边（同类里保留较长的），并保持原有顺序
 const manyEdges = [];
 for (let index = 0; index < 2000; index += 1) {
   const size = 10 + index;
-  manyEdges.push({ id: 'e' + index, bbox: [0, 0, size, 10] });
+  manyEdges.push({ id: 'e' + index, kind: 'flow', bbox: [0, 0, size, 10] });
 }
 const cappedEdges = api.flowVisibleGraph({ nodes: [], edges: manyEdges }, stage, { zoom: 1, x: 0, y: 0 });
 check(cappedEdges.edges.length === limits.maxVisibleEdges, '可见连线数被裁到预算内', String(cappedEdges.edges.length));
-check(cappedEdges.edges[0].id === 'e0' && cappedEdges.edges[cappedEdges.edges.length - 1].id === 'e' + (limits.maxVisibleEdges - 1), '保留的是包围盒最小的边且顺序不变', cappedEdges.edges[0].id + ' … ' + cappedEdges.edges[cappedEdges.edges.length - 1].id);
+check(
+  cappedEdges.edges[0].id === 'e' + (2000 - limits.maxVisibleEdges) && cappedEdges.edges[cappedEdges.edges.length - 1].id === 'e1999',
+  '同类边里保留较长的且顺序不变',
+  cappedEdges.edges[0].id + ' … ' + cappedEdges.edges[cappedEdges.edges.length - 1].id,
+);
+const rankedEdges = [];
+for (let index = 0; index < limits.maxVisibleEdges; index += 1) rankedEdges.push({ id: 'flow' + index, kind: 'flow', bbox: [0, 0, 500, 10] });
+rankedEdges.push({ id: 'loop-edge', kind: 'loop', bbox: [0, 0, 20, 10] });
+rankedEdges.push({ id: 'jump-edge', kind: 'jump', bbox: [0, 0, 20, 10] });
+const keptRanked = api.flowVisibleInRect({ nodes: [], edges: rankedEdges }, { x: 0, y: 0, w: 2000, h: 2000 });
+check(
+  keptRanked.edges.length === limits.maxVisibleEdges && keptRanked.edges.some((edge) => edge.id === 'loop-edge') && keptRanked.edges.some((edge) => edge.id === 'jump-edge'),
+  '语义边优先于顺序边保留',
+  keptRanked.edges.length + ' / ' + keptRanked.edges.filter((edge) => edge.kind !== 'flow').length,
+);
 
 // 6) 语言覆盖按路径持久化，非法值不被记住
 check(api.flowReadLangOverride('src/a.c') === '', '没有覆盖时返回空');
@@ -253,6 +267,31 @@ check(api.flowBudgetCheck({ domElements: heavyDom }).reasons.indexOf('dom') >= 0
 check(api.flowBudgetCheck({ domElements: lightDom }).ok === true, '色块档的估算在预算内');
 check(api.flowLodForBudget('full', api.flowBudgetCheck({ domElements: heavyDom })) === 'compact', 'DOM 超预算降一档');
 check(api.flowDomEstimate({ nodes: 10, edges: 10, groups: 1, lod: 'compact' }) === 40 + 4 + 40 + 20, '估算按档位与数量累加');
+
+// 17) 降级顺序：先取消预取带，再降一档，仍超出则只画色块
+check(api.flowBudgetHeavy(api.flowBudgetCheck({})) === false, '预算内不算重负载');
+check(api.flowBudgetHeavy(api.flowBudgetCheck({ visibleNodes: limits.maxVisibleNodes + 1 })) === true, '节点超预算是重负载');
+check(api.flowBudgetHeavy(api.flowBudgetCheck({ lineNodes: limits.maxLineNodes + 1 })) === false, '截断类原因不触发降档');
+check(api.flowLodForBudget('full', api.flowBudgetCheck({ visibleNodes: limits.maxVisibleNodes + 1 }), true) === 'block', '降一档仍不够时只画色块');
+check(api.flowLodForBudget('density', api.flowBudgetCheck({ visibleNodes: limits.maxVisibleNodes + 1 }), true) === 'density', '已是密度档时不再回到色块档');
+check(api.flowLodForBudget('full', api.flowBudgetCheck({}), true) === 'full', '预算内不因为 settled 参数降档');
+
+// 18) 边重要性：语义边优先，同类里较长的优先
+check(api.flowEdgeWeight({ kind: 'loop', bbox: [0, 0, 10, 10] }) < api.flowEdgeWeight({ kind: 'flow', bbox: [0, 0, 1000, 1000] }), '循环边比顺序边重要');
+check(api.flowEdgeWeight({ kind: 'flow', bbox: [0, 0, 400, 0] }) < api.flowEdgeWeight({ kind: 'flow', bbox: [0, 0, 100, 0] }), '同类边里较长的更重要');
+check(api.flowEdgeWeight(null) > api.flowEdgeWeight({ kind: 'import', bbox: [0, 0, 1, 1] }), '缺少边对象时排在最后');
+
+// 19) 卡片连接线与视口补间
+const link = api.flowCardLink({ side: 'right', left: 300, top: 40, width: 360 }, { x: 100, y: 100, w: 120, h: 40 }, { zoom: 1, x: 0, y: 0 });
+check(link && link.x1 === 300 && link.x2 === 160 && link.y2 === 120, '连接线从卡片边缘指向节点中心', JSON.stringify(link));
+check(api.flowCardLink(null, null, null) === null, '缺少参数时没有连接线');
+const mid = api.flowTweenView({ zoom: 1, x: 0, y: 0 }, { zoom: 4, x: 100, y: 50 }, 0.5);
+check(mid.zoom === 2 && mid.x === 50 && mid.y === 25, '补间中点：缩放按几何、位移按线性', JSON.stringify(mid));
+check(
+  api.flowTweenView({ zoom: 1, x: 0, y: 0 }, { zoom: 4, x: 100, y: 50 }, 0).zoom === 1 &&
+    api.flowTweenView({ zoom: 1, x: 0, y: 0 }, { zoom: 4, x: 100, y: 50 }, 1).zoom === 4,
+  '补间两端等于起止视图',
+);
 
 if (failures) {
   console.log('失败 ' + failures + ' 项');

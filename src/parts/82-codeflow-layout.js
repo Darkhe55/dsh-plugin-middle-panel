@@ -332,7 +332,8 @@ function flowLayout(nodes, edges, options) {
     const padBottom = groupId ? 16 : 0;
     const boxW = result.rawMaxX - result.rawMinX + padX * 2;
     const boxH = result.rawMaxY - result.rawMinY + padTop + padBottom;
-    const frame = groupId ? { id: groupId, title: groupsMeta.get(groupId).title || groupId, x: 0, y: 0, w: boxW, h: boxH } : null;
+    const meta = groupId ? groupsMeta.get(groupId) : null;
+    const frame = meta ? { id: groupId, title: meta.title || groupId, x: 0, y: 0, w: boxW, h: boxH, collapsed: Boolean(meta.collapsed), count: meta.nodeCount || 0 } : null;
     return { result, frame, shiftX: -result.rawMinX + padX, shiftY: -result.rawMinY + padTop, boxW, boxH, packX: 0, packY: 0 };
   });
   let width = 0;

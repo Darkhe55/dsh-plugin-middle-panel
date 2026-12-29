@@ -51,6 +51,24 @@ function useFlowNodeActions(options) {
     });
   };
 
+const toggleGroup = (groupId) => {
+    const current = latestRef.current;
+    current.pinnedRef.current = null;
+    current.setPinnedId(null);
+    if (current.hover) current.hover.hideHoverNow();
+    current.setCollapsedGroups((state) => {
+      const next = Object.assign({}, state);
+      if (next[groupId]) delete next[groupId];
+      else next[groupId] = true;
+      try {
+        localStorage.setItem('dsh.canvas.flow.groups.' + current.docPath, JSON.stringify(next));
+      } catch {
+        /* storage is best effort */
+      }
+      return next;
+    });
+  };
+
   const clearPin = () => {
     const current = latestRef.current;
     if (!current.pinnedRef.current) return;
@@ -64,10 +82,11 @@ function useFlowNodeActions(options) {
       onLeave: (nodeId) => latestRef.current.hover.leaveHoverNode(nodeId),
       onPin: (nodeId, viaKey) => pinNode(nodeId, viaKey),
       onToggleClass: (classId) => toggleClass(classId),
+      onToggleGroup: (groupId) => toggleGroup(groupId),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 
-  return { pinNode, toggleClass, clearPin, handlers };
+  return { pinNode, toggleClass, toggleGroup, clearPin, handlers };
 }

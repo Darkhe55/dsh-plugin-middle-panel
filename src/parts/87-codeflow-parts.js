@@ -110,8 +110,20 @@ const FlowNodeView = React.memo(function FlowNodeView(props) {
   const tier = props.lod || 'full';
   const children = [h(React.Fragment, { key: 'shape' }, flowShapeElement(node, node.id))];
   if (tier !== 'block') {
+    // A label that starts with a keyword shows it as a chip, in the colour of that keyword's
+    // meaning; the rest of the label stays plain text.
+    const chip = flowLabelChip(node.label, props.lang);
     children.push(
-      h('div', { key: 'labelwrap', className: 'dshcv-flowtextwrap' }, h('span', { className: 'dshcv-flowlabel', title: node.label }, node.label)),
+      h(
+        'div',
+        { key: 'labelwrap', className: 'dshcv-flowtextwrap' },
+        chip
+          ? [
+              h('span', { key: 'chip', className: 'dshcv-flowchip tone-' + chip.tone }, chip.word),
+              h('span', { key: 'label', className: 'dshcv-flowlabel', title: node.label }, chip.rest.trim()),
+            ]
+          : h('span', { className: 'dshcv-flowlabel', title: node.label }, node.label),
+      ),
     );
   }
   if (tier === 'full') {
@@ -159,6 +171,49 @@ const FlowNodeView = React.memo(function FlowNodeView(props) {
   );
 });
 
+
+// A function group of the line flow: a titled frame that folds like a class container, with the
+// depth rails of an indentation language drawn in its left gutter.
+const FlowGroupFrame = React.memo(function FlowGroupFrame(props) {
+  const { group, rails, onToggle } = props;
+  const collapsed = Boolean(group.collapsed);
+  const actionLabel = collapsed ? t('展开分组 {name}', { name: group.title }) : t('折叠分组 {name}', { name: group.title });
+  return h(
+    'div',
+    {
+      className: 'dshcv-flowgroup' + (collapsed ? ' is-collapsed' : ''),
+      'data-group-state': collapsed ? 'collapsed' : 'expanded',
+      style: { left: group.x + 'px', top: group.y + 'px', width: group.w + 'px', height: group.h + 'px' },
+    },
+    (rails || []).map((rail) =>
+      h('div', {
+        key: 'rail' + rail.depth,
+        className: 'dshcv-flowrail',
+        style: { left: rail.x - group.x + 'px', top: rail.y - group.y + 'px', height: rail.h + 'px' },
+      }),
+    ),
+    h(
+      'button',
+      {
+        type: 'button',
+        className: 'dshcv-flowgrouptitle',
+        title: actionLabel,
+        'aria-label': actionLabel,
+        'aria-expanded': collapsed ? 'false' : 'true',
+        onClick: (event) => {
+          event.stopPropagation();
+          event.preventDefault();
+          if (typeof onToggle === 'function') onToggle(group.id);
+        },
+      },
+      h('span', { className: 'dshcv-flowgroupchev', 'aria-hidden': 'true' }, collapsed ? '\u25b8' : '\u25be'),
+      h('span', { className: 'dshcv-flowgroupdot', 'aria-hidden': 'true' }),
+      h('span', { className: 'dshcv-flowgrouptitletext', title: group.title }, group.title),
+      collapsed ? h('span', { className: 'dshcv-flowgroupcount' }, t('{count} 个节点', { count: group.count })) : null,
+    ),
+  );
+});
+
 // The hover or pinned card, positioned by the pure placement helper. The key changes with the
 // pin state so switching between hover and pin mounts a fresh card.
 function FlowDocCard(props) {
@@ -183,6 +238,24 @@ function FlowDocCard(props) {
       },
       placement,
     ),
+  );
+}
+
+// The line that ties a card to the node it describes, drawn in stage pixels above the world
+// layers and below the card.
+function flowCardLinkElement(link, stage) {
+  if (!link || !stage) return null;
+  return h(
+    'svg',
+    {
+      key: 'cardlink',
+      className: 'dshcv-flowcardlink',
+      width: Math.max(0, stage.w),
+      height: Math.max(0, stage.h),
+      'aria-hidden': 'true',
+      focusable: 'false',
+    },
+    h('path', { d: 'M' + link.x1 + ' ' + link.y1 + ' L' + link.x2 + ' ' + link.y2 }),
   );
 }
 
@@ -271,7 +344,7 @@ function FlowOverlay(props) {
 // Groups and class frames stay behind the edge layer; nodes stay in front of it. Both live in
 // world coordinates, so the viewport is a single transform per layer.
 function flowWorldChildren(layout, visible, options) {
-  const { currentPath, marks, hoverMark, pinnedId, hoverId, showNotes, handlers, lod, focusId, onFocus, chainNodes, groupOnly } = options;
+  const { currentPath, marks, hoverMark, pinnedId, hoverId, showNotes, handlers, lod, focusId, onFocus, chainNodes, groupOnly, lang } = options;
   const tier = lod || 'full';
   // Roving tabindex: exactly one node is a tab stop, the one the keyboard focus is on, or the
   // first focusable node of the rendered window when the focus is elsewhere.
@@ -284,24 +357,12 @@ function flowWorldChildren(layout, visible, options) {
   const backChildren = [];
   const worldChildren = [];
   for (const group of (layout && layout.groups) || []) {
-    backChildren.push(
-      h(
-        'div',
-        {
-          key: 'group:' + group.id,
-          className: 'dshcv-flowgroup',
-          style: { left: group.x + 'px', top: group.y + 'px', width: group.w + 'px', height: group.h + 'px' },
-        },
-        h(
-          'div',
-          { className: 'dshcv-flowgrouptitle', title: group.title },
-          h('span', { className: 'dshcv-flowgroupdot' }),
-          h('span', null, group.title),
-        ),
-      ),
-    );
+    const rails = tier === 'full' && layout && layout.depthRails ? flowDepthRails(group, visible.nodes) : null;
+    backChildren.push(h(FlowGroupFrame, { key: 'group:' + group.id, group, rails, onToggle: handlers.onToggleGroup }));
   }
   for (const node of visible.nodes) {
+    // A collapsed group keeps one placeholder node so the layout can frame it; the frame draws it.
+    if (node.kind === 'group') continue;
     if (node.kind === 'class' && node.classInfo) {
       backChildren.push(h(FlowClassFrame, { key: node.id, node, onToggle: handlers.onToggleClass }));
       continue;
@@ -314,6 +375,7 @@ function flowWorldChildren(layout, visible, options) {
         key: node.id,
         node,
         lod: tier,
+        lang,
         showNotes,
         currentPath,
         marks,

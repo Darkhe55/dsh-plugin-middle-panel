@@ -589,6 +589,77 @@ if (kind === 'catch' || kind === 'except' || kind === 'rescue') return next === 
 return false;
 }
 const FLOW_CHAIN_TAIL_KINDS = new Set(['else', 'catch', 'except', 'rescue', 'finally', 'ensure']);
+const FLOW_CHIP_FAMILY = {
+js: 'brace',
+ts: 'brace',
+c: 'brace',
+java: 'brace',
+php: 'brace',
+go: 'brace',
+rs: 'brace',
+py: 'py',
+rb: 'rb',
+lua: 'lua',
+sh: 'sh',
+};
+const FLOW_CHIP_WORDS = {
+brace: [
+'else if', 'elseif', 'elif', 'if', 'else', 'switch', 'case', 'default', 'match', 'select',
+'for', 'foreach', 'while', 'do', 'try', 'catch', 'finally', 'defer', 'go',
+'return', 'throw', 'raise', 'panic', 'break', 'continue', 'goto',
+'import', 'from', 'require', 'include', 'using', 'namespace', 'package',
+'function', 'func', 'fn', 'class', 'interface', 'struct', 'impl', 'trait', 'enum', 'record',
+],
+py: [
+'async def', 'if', 'elif', 'else', 'match', 'case', 'for', 'while', 'try', 'except',
+'finally', 'with', 'raise', 'return', 'break', 'continue', 'pass', 'yield', 'assert',
+'import', 'from', 'def', 'class', 'lambda', 'global', 'nonlocal', 'del',
+],
+rb: [
+'if', 'elsif', 'else', 'unless', 'case', 'when', 'while', 'until', 'for', 'each', 'begin',
+'rescue', 'ensure', 'raise', 'return', 'break', 'next', 'redo', 'retry', 'yield',
+'require', 'require_relative', 'include', 'def', 'class', 'module',
+],
+lua: [
+'local function', 'if', 'elseif', 'else', 'for', 'while', 'repeat', 'until', 'do', 'function',
+'local', 'return', 'break', 'require', 'error',
+],
+sh: [
+'if', 'elif', 'else', 'case', 'for', 'while', 'until', 'function', 'return', 'exit', 'break',
+'continue', 'trap', 'source', 'export', 'local', 'set', 'echo',
+],
+};
+const flowChipRegexCache = new Map();
+function flowChipRegex(family) {
+if (flowChipRegexCache.has(family)) return flowChipRegexCache.get(family);
+const words = (FLOW_CHIP_WORDS[family] || []).slice().sort((left, right) => right.length - left.length);
+const regex = words.length ? new RegExp('^(' + words.join('|') + ')(?=\\s|[(:{]|$)') : null;
+flowChipRegexCache.set(family, regex);
+return regex;
+}
+function flowChipTone(word, lang) {
+const profile = flowLangProfile(lang);
+const probe = word + ' ';
+if (profile.branch && profile.branch.test(probe)) return 'branch';
+if (profile.loop && profile.loop.test(probe)) return 'loop';
+if (profile.guard && profile.guard.test(probe)) return 'guard';
+if (profile.exit && profile.exit.test(probe)) return 'exit';
+if ((profile.jumpBreak && profile.jumpBreak.test(probe)) || (profile.jumpContinue && profile.jumpContinue.test(probe))) return 'jump';
+if (profile.declare && profile.declare.test(probe)) return 'declare';
+if (profile.io && profile.io.test(probe)) return 'io';
+if (profile.subroutine && profile.subroutine.test(probe)) return 'subroutine';
+return 'plain';
+}
+function flowLabelChip(label, lang) {
+const text = String(label || '');
+if (!text) return null;
+const regex = flowChipRegex(FLOW_CHIP_FAMILY[lang] || 'brace');
+if (!regex) return null;
+const core = text.replace(/^[}{)\]\s]+/, '');
+const match = regex.exec(core);
+if (!match) return null;
+return { word: match[1], rest: core.slice(match[1].length), tone: flowChipTone(match[1], lang) };
+}
 function flowBraceScan(maskedLines) {
 const before = new Array(maskedLines.length).fill(0);
 const after = new Array(maskedLines.length).fill(0);
@@ -1613,7 +1684,9 @@ const trueEdge = addEdge(headerNode.id, bodyStart.id, 'flow', isGuard ? '' : lab
 if (trueEdge) trueEdge.kind = 'true';
 }
 if (falseTarget && falseTarget.id !== headerNode.id && falseTarget.id !== bodyStart.id) {
-addEdge(headerNode.id, falseTarget.id, 'false', isGuard ? labels.errorLabel || 'error' : labels.falseLabel || 'no');
+const clause = nextBranch && nextBranch.kind === 'elif' ? flowClauseWord(nextBranch) : '';
+const base = isGuard ? labels.errorLabel || 'error' : labels.falseLabel || 'no';
+addEdge(headerNode.id, falseTarget.id, 'false', clause ? base + ' → ' + clause : base);
 }
 }
 const boundaryLine = nextBranch ? nextBranch.headerLine : (chainEndLine || 0);
@@ -1719,7 +1792,9 @@ if (!hasOut) addEdge(node.id, endNode.id, 'flow');
 }
 return [...edgeMap.values()];
 }
-function flowLineFlow(lines, lang, labels, path) {
+function flowLineFlowParts(lines, lang, labels, path, options) {
+const opts = options || {};
+const collapsedGroups = new Set(opts.collapsedGroups || []);
 const masked = flowMaskedLines(lines, lang);
 const codeOnly = flowCommentMaskedLines(lines, lang);
 const profile = flowLangProfile(lang);
@@ -1761,14 +1836,19 @@ synthetic: false,
 });
 notes.length = 0;
 }
-if (!real.length) return { nodes: [], edges: [], groups: [] };
+if (!real.length) return { steps: [], result: () => ({ nodes: [], edges: [], groups: [] }) };
+flowLineDepths(real);
 const allByLine = new Map(real.map((node) => [node.line, node]));
 const blocks = flowLineBlocks(lines, masked, lang, allByLine);
 const groups = flowLineGroups(real, lines, lang, labels, path);
 const multi = groups.length > 1;
 const nodes = [];
 const edges = [];
-groups.forEach((group, groupIndex) => {
+const steps = groups.map((group, groupIndex) => () => {
+if (collapsedGroups.has(group.id)) {
+nodes.push(flowCollapsedGroupNode(group, path));
+return;
+}
 const startNode = {
 id: multi ? 'flow:start:' + (groupIndex + 1) : 'flow:start',
 kind: 'start',
@@ -1794,6 +1874,8 @@ nodes.push(startNode, ...groupNodes, endNode);
 edges.push(...flowLineGroupEdges(groupNodes, blocks, labels, startNode, endNode));
 });
 return {
+steps,
+result: () => ({
 nodes,
 edges,
 groups: groups.map((group) => ({
@@ -1802,14 +1884,61 @@ title: group.title,
 startLine: group.startLine,
 endLine: group.endLine,
 nodeCount: group.nodes.length,
+collapsed: collapsedGroups.has(group.id),
 })),
+depthRails: lang === 'py',
+}),
 };
+}
+function flowLineFlow(lines, lang, labels, path, options) {
+const job = flowLineFlowParts(lines, lang, labels, path, options);
+for (const step of job.steps) step();
+return job.result();
 }
 function flowLineLabel(text, max) {
 const clean = String(text || '').trim();
 const limit = max || 120;
 if (clean.length <= limit) return clean;
 return clean.slice(0, Math.max(1, limit - 1)) + '…';
+}
+function flowLineDepths(real) {
+const indents = [...new Set(real.map((node) => flowIndentOf(node.code)))].sort((left, right) => left - right);
+const levelOf = new Map(indents.map((value, index) => [value, index]));
+for (const node of real) node.depth = levelOf.get(flowIndentOf(node.code)) || 0;
+}
+function flowCollapsedGroupNode(group, path) {
+return {
+id: 'flow:group:' + group.id,
+kind: 'group',
+label: group.title,
+path,
+group: group.id,
+synthetic: true,
+interactive: false,
+terminal: false,
+collapsed: true,
+line: group.startLine,
+startLine: group.startLine,
+endLine: group.endLine,
+depth: 0,
+};
+}
+function flowDepthRails(group, nodes) {
+if (!group || !Array.isArray(nodes)) return [];
+const inside = nodes.filter((node) => node.group === group.id && !node.synthetic && node.depth > 0);
+if (!inside.length) return [];
+const firstX = inside.reduce((min, node) => Math.min(min, node.x), Infinity);
+const maxDepth = inside.reduce((max, node) => Math.max(max, node.depth), 0);
+const rails = [];
+for (let depth = 1; depth <= maxDepth; depth += 1) {
+const x = group.x + 6 + (depth - 1) * 5;
+if (x > firstX - 6) break;
+const atDepth = inside.filter((node) => node.depth >= depth);
+const top = atDepth.reduce((min, node) => Math.min(min, node.y), Infinity);
+const bottom = atDepth.reduce((max, node) => Math.max(max, node.y + node.h), -Infinity);
+rails.push({ depth, x, y: top, h: Math.max(1, bottom - top) });
+}
+return rails;
 }
 function flowLineGroups(real, lines, lang, labels, path) {
 const units = flowAnalyzeFunctions(lines, lang, labels, path).nodes
@@ -1851,6 +1980,16 @@ function flowPatternText(text) {
 const value = String(text || '').trim();
 const unquoted = value.replace(/^(['"`])([\s\S]*)\1$/, '$2').trim();
 return (unquoted || value).slice(0, 24);
+}
+function flowClauseWord(block) {
+if (!block) return '';
+const match = /^[A-Za-z_][\w]*(?:\s+[A-Za-z_][\w]*)?/.exec(String(block.text || '').trim());
+if (match) {
+const words = match[0].split(/\s+/);
+if (words[0] === 'else' && words[1] === 'if') return 'else if';
+return words[0];
+}
+return block.kind === 'elif' ? 'elif' : '';
 }
 function flowBlockRoot(block) {
 return block.parentId || block.id;
@@ -3044,7 +3183,8 @@ const padTop = groupId ? 32 : 0;
 const padBottom = groupId ? 16 : 0;
 const boxW = result.rawMaxX - result.rawMinX + padX * 2;
 const boxH = result.rawMaxY - result.rawMinY + padTop + padBottom;
-const frame = groupId ? { id: groupId, title: groupsMeta.get(groupId).title || groupId, x: 0, y: 0, w: boxW, h: boxH } : null;
+const meta = groupId ? groupsMeta.get(groupId) : null;
+const frame = meta ? { id: groupId, title: meta.title || groupId, x: 0, y: 0, w: boxW, h: boxH, collapsed: Boolean(meta.collapsed), count: meta.nodeCount || 0 } : null;
 return { result, frame, shiftX: -result.rawMinX + padX, shiftY: -result.rawMinY + padTop, boxW, boxH, packX: 0, packY: 0 };
 });
 let width = 0;
@@ -3281,24 +3421,48 @@ return flowBuildClassLayout(analysis, labels, direction, opts);
 }
 const nodes = analysis.nodes.map((node) => Object.assign({}, node, { subtitle: flowNodeSubtitle(node, labels) }));
 const layout = flowLayout(nodes, analysis.edges, { direction, groups: analysis.groups || [], effort: opts.effort });
+if (analysis.depthRails) layout.depthRails = true;
 if (opts.fitKey) layout.fitKey = opts.fitKey;
 return layout;
 }
 function flowComputeLayout(task) {
-const labels = task.labels || {};
-if (task.kind === 'module') {
-const analysis = flowAnalyzeModule(task.files || [], task.docPath || '', labels);
-return flowBuildLayout(analysis, labels, 'LR', { fitKey: task.fitKey, effort: task.effort });
+const job = flowComputeLayoutSteps(task);
+for (const step of job.steps) step();
+return job.result();
 }
-const analysis =
-task.kind === 'line'
-? flowLineFlow(task.lines || [], task.lang, labels, task.docPath)
-: flowAnalyzeFunctions(task.lines || [], task.lang, labels, task.docPath);
-return flowBuildLayout(analysis, labels, task.kind === 'line' ? 'TB' : 'LR', {
-collapsed: task.collapsed || {},
-fitKey: task.fitKey,
-effort: task.effort,
-});
+function flowComputeLayoutSteps(task) {
+const labels = task.labels || {};
+let layout = null;
+if (task.kind === 'module') {
+return {
+steps: [
+() => {
+layout = flowBuildLayout(flowAnalyzeModule(task.files || [], task.docPath || '', labels), labels, 'LR', { fitKey: task.fitKey, effort: task.effort });
+},
+],
+result: () => layout,
+};
+}
+if (task.kind === 'line') {
+const job = flowLineFlowParts(task.lines || [], task.lang, labels, task.docPath, { collapsedGroups: task.collapsedGroups });
+return {
+steps: job.steps.concat([
+() => {
+layout = flowBuildLayout(job.result(), labels, 'TB', { collapsed: task.collapsed || {}, fitKey: task.fitKey, effort: task.effort });
+},
+]),
+result: () => layout,
+};
+}
+return {
+steps: [
+() => {
+const analysis = flowAnalyzeFunctions(task.lines || [], task.lang, labels, task.docPath);
+layout = flowBuildLayout(analysis, labels, 'LR', { collapsed: task.collapsed || {}, fitKey: task.fitKey, effort: task.effort });
+},
+],
+result: () => layout,
+};
 }
 const FLOW_LOD_TIERS = ['full', 'compact', 'block', 'density'];
 const FLOW_LOD_ZOOM = { full: 0.9, compact: 0.5, block: 0.2 };
@@ -3325,11 +3489,16 @@ return value >= FLOW_LOD_ZOOM[previous] - FLOW_LOD_HYSTERESIS ? previous : natur
 }
 return value < FLOW_LOD_ZOOM[natural] + FLOW_LOD_HYSTERESIS ? previous : natural;
 }
-function flowLodForBudget(lod, budget) {
-if (!budget || budget.ok) return lod;
-const heavy = budget.reasons.indexOf('nodes') >= 0 || budget.reasons.indexOf('edges') >= 0 || budget.reasons.indexOf('dom') >= 0;
-if (!heavy) return lod;
-return FLOW_LOD_TIERS[Math.min(FLOW_LOD_TIERS.length - 1, flowLodRank(lod) + 1)];
+function flowBudgetHeavy(budget) {
+if (!budget || budget.ok) return false;
+const reasons = budget.reasons || [];
+return reasons.indexOf('nodes') >= 0 || reasons.indexOf('edges') >= 0 || reasons.indexOf('dom') >= 0;
+}
+function flowLodForBudget(lod, budget, settled) {
+if (!flowBudgetHeavy(budget)) return lod;
+const rank = flowLodRank(lod);
+if (settled) return FLOW_LOD_TIERS[Math.max(rank, flowLodRank('block'))];
+return FLOW_LOD_TIERS[Math.min(FLOW_LOD_TIERS.length - 1, rank + 1)];
 }
 const FLOW_INDEX_CELL = 512;
 const FLOW_INDEX_OFFSET = 500000;

@@ -10,6 +10,19 @@ function flowPatternText(text) {
   return (unquoted || value).slice(0, 24);
 }
 
+// The keyword a clause header is written with, in the source's own wording. Indentation blocks
+// carry no text, so their kind is the fallback.
+function flowClauseWord(block) {
+  if (!block) return '';
+  const match = /^[A-Za-z_][\w]*(?:\s+[A-Za-z_][\w]*)?/.exec(String(block.text || '').trim());
+  if (match) {
+    const words = match[0].split(/\s+/);
+    if (words[0] === 'else' && words[1] === 'if') return 'else if';
+    return words[0];
+  }
+  return block.kind === 'elif' ? 'elif' : '';
+}
+
 // Every block has an id; a clause or a dispatch arm remembers the block it belongs to, so a
 // chain can be recognised from ownership instead of line adjacency alone.
 function flowBlockRoot(block) {

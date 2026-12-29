@@ -128,3 +128,88 @@ function flowChainFollows(current, candidate) {
 
 // Clause headers that continue a chain instead of starting one.
 const FLOW_CHAIN_TAIL_KINDS = new Set(['else', 'catch', 'except', 'rescue', 'finally', 'ensure']);
+
+// Leading keywords a node label shows as a chip. The lists follow the profiles above, so a chip
+// only appears for a keyword the language really writes at the start of a statement, and the
+// colour comes from the profile too, so a chip never contradicts the node's shape.
+const FLOW_CHIP_FAMILY = {
+  js: 'brace',
+  ts: 'brace',
+  c: 'brace',
+  java: 'brace',
+  php: 'brace',
+  go: 'brace',
+  rs: 'brace',
+  py: 'py',
+  rb: 'rb',
+  lua: 'lua',
+  sh: 'sh',
+};
+
+const FLOW_CHIP_WORDS = {
+  brace: [
+    'else if', 'elseif', 'elif', 'if', 'else', 'switch', 'case', 'default', 'match', 'select',
+    'for', 'foreach', 'while', 'do', 'try', 'catch', 'finally', 'defer', 'go',
+    'return', 'throw', 'raise', 'panic', 'break', 'continue', 'goto',
+    'import', 'from', 'require', 'include', 'using', 'namespace', 'package',
+    'function', 'func', 'fn', 'class', 'interface', 'struct', 'impl', 'trait', 'enum', 'record',
+  ],
+  py: [
+    'async def', 'if', 'elif', 'else', 'match', 'case', 'for', 'while', 'try', 'except',
+    'finally', 'with', 'raise', 'return', 'break', 'continue', 'pass', 'yield', 'assert',
+    'import', 'from', 'def', 'class', 'lambda', 'global', 'nonlocal', 'del',
+  ],
+  rb: [
+    'if', 'elsif', 'else', 'unless', 'case', 'when', 'while', 'until', 'for', 'each', 'begin',
+    'rescue', 'ensure', 'raise', 'return', 'break', 'next', 'redo', 'retry', 'yield',
+    'require', 'require_relative', 'include', 'def', 'class', 'module',
+  ],
+  lua: [
+    'local function', 'if', 'elseif', 'else', 'for', 'while', 'repeat', 'until', 'do', 'function',
+    'local', 'return', 'break', 'require', 'error',
+  ],
+  sh: [
+    'if', 'elif', 'else', 'case', 'for', 'while', 'until', 'function', 'return', 'exit', 'break',
+    'continue', 'trap', 'source', 'export', 'local', 'set', 'echo',
+  ],
+};
+
+const flowChipRegexCache = new Map();
+
+// Longest first, so `else if` wins over `else`. Built once per family.
+function flowChipRegex(family) {
+  if (flowChipRegexCache.has(family)) return flowChipRegexCache.get(family);
+  const words = (FLOW_CHIP_WORDS[family] || []).slice().sort((left, right) => right.length - left.length);
+  const regex = words.length ? new RegExp('^(' + words.join('|') + ')(?=\\s|[(:{]|$)') : null;
+  flowChipRegexCache.set(family, regex);
+  return regex;
+}
+
+// Which meaning the profile gives a keyword: the chip wears the colour of that meaning.
+function flowChipTone(word, lang) {
+  const profile = flowLangProfile(lang);
+  const probe = word + ' ';
+  if (profile.branch && profile.branch.test(probe)) return 'branch';
+  if (profile.loop && profile.loop.test(probe)) return 'loop';
+  if (profile.guard && profile.guard.test(probe)) return 'guard';
+  if (profile.exit && profile.exit.test(probe)) return 'exit';
+  if ((profile.jumpBreak && profile.jumpBreak.test(probe)) || (profile.jumpContinue && profile.jumpContinue.test(probe))) return 'jump';
+  if (profile.declare && profile.declare.test(probe)) return 'declare';
+  if (profile.io && profile.io.test(probe)) return 'io';
+  if (profile.subroutine && profile.subroutine.test(probe)) return 'subroutine';
+  return 'plain';
+}
+
+// The leading keyword of a node label and the rest of the label, or null when the label does not
+// start with one. Closing punctuation in front of the keyword is dropped, exactly as the line
+// classifier drops it.
+function flowLabelChip(label, lang) {
+  const text = String(label || '');
+  if (!text) return null;
+  const regex = flowChipRegex(FLOW_CHIP_FAMILY[lang] || 'brace');
+  if (!regex) return null;
+  const core = text.replace(/^[}{)\]\s]+/, '');
+  const match = regex.exec(core);
+  if (!match) return null;
+  return { word: match[1], rest: core.slice(match[1].length), tone: flowChipTone(match[1], lang) };
+}

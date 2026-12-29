@@ -2,18 +2,25 @@
 // per-file preferences, moving the focus into a keyboard-pinned card and closing the style menu
 // on an outside press.
 
+// Which groups of a file are folded, remembered under one storage key. Reading is best effort:
+// a broken or missing entry simply means nothing is folded.
+function flowReadCollapsedMap(key) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) || '{}');
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
 function useFlowDocEffects(options) {
-  const { path, stageRef, styleOpen, setStyleOpen, keyPinRef, pinnedId, setCollapsedClasses, setLangOverride } = options;
+  const { path, stageRef, styleOpen, setStyleOpen, keyPinRef, pinnedId, setCollapsedClasses, setCollapsedGroups, setLangOverride } = options;
 
   React.useEffect(() => {
-    let next = {};
-    try {
-      const raw = JSON.parse(localStorage.getItem('dsh.canvas.flow.collapsed.' + path) || '{}');
-      if (raw && typeof raw === 'object') next = raw;
-    } catch {
-      next = {};
-    }
+    const next = flowReadCollapsedMap('dsh.canvas.flow.collapsed.' + path);
     setCollapsedClasses((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
+    const nextGroups = flowReadCollapsedMap('dsh.canvas.flow.groups.' + path);
+    setCollapsedGroups((current) => (JSON.stringify(current) === JSON.stringify(nextGroups) ? current : nextGroups));
     setLangOverride(flowReadLangOverride(path));
   }, [path]);
 

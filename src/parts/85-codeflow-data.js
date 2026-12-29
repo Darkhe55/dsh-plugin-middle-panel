@@ -211,6 +211,17 @@ function flowZoomAtPoint(view, nextZoom, px, py) {
   return { zoom, x: px - worldX * zoom, y: py - worldY * zoom };
 }
 
+// The line that ties a card to the node it describes: from the card edge nearest the node to the
+// node's centre, in stage pixels. Pure, like the placement it builds on.
+function flowCardLink(placement, node, view) {
+  if (!placement || !node || !view) return null;
+  const nodeX = view.x + (node.x + node.w / 2) * view.zoom;
+  const nodeY = view.y + (node.y + node.h / 2) * view.zoom;
+  const fromX = placement.side === 'left' ? placement.left + placement.width : placement.left;
+  const fromY = Math.min(Math.max(nodeY, placement.top + 12), placement.top + 40);
+  return { x1: fromX, y1: fromY, x2: nodeX, y2: nodeY };
+}
+
 function flowCardPlacement(node, stage, view) {
   if (!node || !stage.w || !stage.h) return null;
   const screenX = view.x + node.x * view.zoom;
@@ -249,6 +260,19 @@ function flowRectContains(outer, inner) {
   return inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h;
 }
 
+// Importance of an edge when the viewport holds more edges than the budget. A semantic edge (a
+// decision, a loop, a jump, a call) carries meaning a plain sequential edge does not, and among
+// edges of the same kind the longer one is the one that keeps the structure readable. Lower is
+// more important.
+const FLOW_EDGE_RANK = { loop: 0, true: 1, false: 1, case: 1, jump: 2, early: 2, call: 2, import: 3, flow: 4 };
+
+function flowEdgeWeight(edge) {
+  if (!edge) return Number.MAX_SAFE_INTEGER;
+  const rank = FLOW_EDGE_RANK[edge.kind] === undefined ? FLOW_EDGE_RANK.flow : FLOW_EDGE_RANK[edge.kind];
+  const box = edge.bbox || [0, 0, 0, 0];
+  return rank * 1e6 - Math.hypot(box[2] - box[0], box[3] - box[1]);
+}
+
 // Nodes and edges that intersect a world rectangle, capped by the budgets. What is kept is the
 // part closest to the rectangle centre, in the original order, so a dense area stays readable.
 function flowVisibleInRect(layout, world, index) {
@@ -274,12 +298,8 @@ function flowVisibleInRect(layout, world, index) {
     nodes = ranked.slice(0, FLOW_BUDGET.maxVisibleNodes).sort((left, right) => left.order - right.order).map((entry) => entry.node);
   }
   if (edges.length > FLOW_BUDGET.maxVisibleEdges) {
-    const ranked = edges.map((edge, order) => ({
-      edge,
-      order,
-      area: (edge.bbox[2] - edge.bbox[0]) * (edge.bbox[3] - edge.bbox[1]),
-    }));
-    ranked.sort((left, right) => left.area - right.area || left.order - right.order);
+    const ranked = edges.map((edge, order) => ({ edge, order, weight: flowEdgeWeight(edge) }));
+    ranked.sort((left, right) => left.weight - right.weight || left.order - right.order);
     edges = ranked.slice(0, FLOW_BUDGET.maxVisibleEdges).sort((left, right) => left.order - right.order).map((entry) => entry.edge);
   }
   return { nodes, edges, totalNodes, totalEdges };

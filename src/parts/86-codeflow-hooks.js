@@ -45,7 +45,7 @@ function useFlowSource(sessionId, docPath, reloadKey) {
 }
 
 function useFlowModel(options) {
-  const { granularity, textState, moduleState, docPath, lang, labels, flowLocaleKey, collapsedClasses, collapsedKey, idleRef } = options;
+  const { granularity, textState, moduleState, docPath, lang, labels, flowLocaleKey, collapsedClasses, collapsedKey, collapsedGroups, groupsKey, idleRef } = options;
   const [model, setModel] = React.useState({ status: 'loading', layout: null, granularity: 'function', error: '', layoutMs: 0, via: '' });
   const keptRef = React.useRef(null);
   // A fitKey whose precise layout ran past the budget: the next time it opens with a fast pass
@@ -79,6 +79,7 @@ function useFlowModel(options) {
           labels,
           docPath,
           collapsed: collapsedClasses,
+          collapsedGroups: Object.keys(collapsedGroups || {}).filter((id) => collapsedGroups[id]),
           fitKey: [docPath, granularity, String(textState.revision), lang, flowLocaleKey].join('|'),
         };
     // The slow-layout memory ignores the file revision, so reopening the same document in the
@@ -123,14 +124,17 @@ function useFlowModel(options) {
       setModel({ status: 'ready', layout, granularity, error: '', layoutMs, via });
       if (fastFirst) scheduleRefine();
     };
+    // Without a worker the same work runs on the main thread in slices, so the panel stays
+    // responsive between steps and a cancelled job stops at the next one.
     const onMainThread = () => {
       mainTimer = setTimeout(() => {
         const started = Date.now();
-        try {
-          finish(flowComputeLayout(firstTask), Date.now() - started, 'main');
-        } catch (error) {
-          if (!cancelled) setModel({ status: 'error', layout: null, granularity, error: errText(error), layoutMs: Date.now() - started, via: 'main' });
-        }
+        flowRunSliced(firstTask, { isCancelled: () => cancelled })
+          .then((layout) => finish(layout, Date.now() - started, 'main'))
+          .catch((error) => {
+            if (cancelled) return;
+            setModel({ status: 'error', layout: null, granularity, error: errText(error), layoutMs: Date.now() - started, via: 'main' });
+          });
       }, 0);
     };
     const request = flowWorkerRun(firstTask, { timeoutMs: FLOW_BUDGET.workerMs });
@@ -160,7 +164,7 @@ function useFlowModel(options) {
       refineRef.current.request = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [granularity, textState.status, textState.revision, moduleState.status, moduleState.revision, docPath, lang, flowLocaleKey, collapsedKey]);
+  }, [granularity, textState.status, textState.revision, moduleState.status, moduleState.revision, docPath, lang, flowLocaleKey, collapsedKey, groupsKey]);
 
   return model;
 }

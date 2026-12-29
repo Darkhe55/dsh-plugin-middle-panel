@@ -29,6 +29,7 @@ function CodeFlowDoc(props) {
       return {};
     }
   });
+  const [collapsedGroups, setCollapsedGroups] = React.useState(() => flowReadCollapsedMap('dsh.canvas.flow.groups.' + doc.path));
   const pinnedRef = React.useRef(pinnedId);
   pinnedRef.current = pinnedId;
   const stageRef = React.useRef(null);
@@ -44,7 +45,6 @@ function CodeFlowDoc(props) {
     () => ({ world: worldRef, worldBack: worldBackRef, grid: gridRef, gridCoarse: gridCoarseRef, edgeGroup: edgeGroupRef, zoomLabel: zoomLabelRef, minimap: minimapStateRef }),
     [],
   );
-  const windowRef = React.useRef(null);
   const lodRef = React.useRef('full');
   const commitRef = React.useRef(null);
   const fitKeyRef = React.useRef(null);
@@ -66,6 +66,7 @@ function CodeFlowDoc(props) {
   );
   const lang = detected.lang || props.lang || 'js';
   const collapsedKey = JSON.stringify(collapsedClasses);
+  const groupsKey = JSON.stringify(collapsedGroups);
   const model = useFlowModel({
     granularity,
     textState,
@@ -76,6 +77,8 @@ function CodeFlowDoc(props) {
     flowLocaleKey,
     collapsedClasses,
     collapsedKey,
+    collapsedGroups,
+    groupsKey,
     idleRef,
   });
   const stage = useFlowStageSize(stageRef);
@@ -92,6 +95,8 @@ function CodeFlowDoc(props) {
       frameWatch();
     },
   });
+  // Fit, reset and a layout switch glide to their view instead of jumping.
+  const tween = useFlowViewTween(applyView, viewRef);
   const { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen } =
     useFlowHover(pinnedRef);
   useFlowWheel(stageRef, viewRef, applyView);
@@ -108,7 +113,7 @@ function CodeFlowDoc(props) {
   const zoomLod = flowLodTier(view.zoom, lodRef.current);
   lodRef.current = zoomLod;
 
-  useFlowDocEffects({ path: doc.path, stageRef, styleOpen, setStyleOpen, keyPinRef, pinnedId, setCollapsedClasses, setLangOverride });
+  useFlowDocEffects({ path: doc.path, stageRef, styleOpen, setStyleOpen, keyPinRef, pinnedId, setCollapsedClasses, setCollapsedGroups, setLangOverride });
 
   // Keep the DOM in step with the viewport after anything remounts (new layout, resized stage).
   React.useLayoutEffect(() => {
@@ -121,13 +126,14 @@ function CodeFlowDoc(props) {
     pinnedRef,
     setPinnedId,
     setCollapsedClasses,
+    setCollapsedGroups,
     hover,
     keyPinRef,
   });
   // Zoom and fit anchor on the stage centre, so the toolbar buttons and the keyboard agree.
   const zoomBy = (factor) => applyView(flowZoomAtPoint(viewRef.current, viewRef.current.zoom * factor, stage.w / 2, stage.h / 2), true);
   const fitView = () => {
-    if (layout) applyView(flowFitView(layout, stage), true);
+    if (layout) tween.tweenTo(flowFitView(layout, stage), 260);
   };
   const closeStyle = () => {
     setStyleOpen(false);
@@ -139,7 +145,7 @@ function CodeFlowDoc(props) {
   const rememberAnchor = useFlowAnchor({ layout, stage, viewRef, applyView });
   const zoomTo100 = () => applyView(flowZoomAtPoint(viewRef.current, 1, stage.w / 2, stage.h / 2), true);
   const resetView = () => {
-    if (layout) applyView(flowInitialView(layout, stage, model.granularity), true);
+    if (layout) tween.tweenTo(flowInitialView(layout, stage, model.granularity), 260);
   };
   const stageKeys = useFlowStageKeys({
     focusId: focus.focusId,
@@ -177,40 +183,34 @@ function CodeFlowDoc(props) {
     setLodPenalty(0);
     setSlowFrame(0);
     hideHoverNow();
-    applyView(flowInitialView(layout, stage, model.granularity), true);
+    tween.tweenTo(flowInitialView(layout, stage, model.granularity), 260);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model.layout, stage.w, stage.h]);
 
   const hoverMark = store.hoverId ? store.marks.find((mark) => mark.id === store.hoverId) : null;
   useFlowFollowMark({ mark: hoverMark, layout, path: doc.path, stageRef, viewRef, applyView });
 
-  // The rendered window is the viewport plus the overscan band. It only changes once the
-  // viewport leaves it, so panning inside the band renders nothing new.
-  let windowRect = windowRef.current;
-  if (!windowRect || !flowRectContains(windowRect, flowViewportRect(view, stage))) windowRect = flowWorldRect(view, stage);
-  windowRef.current = windowRect;
-  const spatialIndex = React.useMemo(() => (layout ? flowSpatialIndex(layout) : null), [layout]);
-  const nodeMap = React.useMemo(() => (layout ? flowNodeMap(layout) : new Map()), [layout]);
-  const visible = React.useMemo(() => flowVisibleInRect(layout, windowRect, spatialIndex), [layout, windowRect, spatialIndex]);
-  const culled = Boolean(layout) && layout.nodes.length > FLOW_BUDGET.maxVisibleNodes;
-  // The DOM budget is estimated from the counts, never read from the DOM: reading it would
-  // force a layout on the interaction path.
-  const domElements = flowDomEstimate({
-    nodes: visible.nodes.length,
-    edges: visible.edges.length,
-    groups: layout ? layout.groups.length : 0,
-    lod: zoomLod,
-  });
-  const budget = flowBudgetCheck({
-    visibleNodes: visible.totalNodes,
-    visibleEdges: visible.totalEdges,
-    domElements,
-    layoutMs: model.layoutMs || 0,
-    lineNodes: model.granularity === 'line' && layout ? layout.nodes.length : 0,
+  // The rendered window, the visible set inside it and the detail tier the display budget
+  // allows: the band around the viewport, degraded in a fixed order when it holds too much.
+  const flowWindow = useFlowWindow({
+    layout,
+    stage,
+    view,
+    zoomLod,
+    lodPenalty,
+    layoutMs: model.layoutMs,
+    granularity: model.granularity,
     moduleFiles: moduleState.truncated ? moduleState.truncated.total : moduleState.total || 0,
   });
+  const windowRef = flowWindow.windowRef;
+  const spatialIndex = flowWindow.spatialIndex;
+  const nodeMap = flowWindow.nodeMap;
+  const visible = flowWindow.visible;
+  const culled = flowWindow.culled;
+  const domElements = flowWindow.domElements;
+  const budget = flowWindow.budget;
   const budgetKey = budget.level + ':' + budget.reasons.join(',');
-  const lod = flowLodStep(flowLodForBudget(zoomLod, budget), lodPenalty);
+  const lod = flowWindow.lod;
   // A line flow over the node budget folds its charts into the function groups; the hint offers
   // the way back.
   const lineOverBudget = budget.reasons.indexOf('line-nodes') >= 0 && !lineOverride;
@@ -225,25 +225,7 @@ function CodeFlowDoc(props) {
     if (!windowRef.current) return true;
     return !flowRectContains(windowRef.current, flowViewportRect(next, stage));
   };
-  React.useEffect(() => {
-    flowRecordDiag({
-      nodes: layout ? layout.nodes.length : 0,
-      edges: layout ? layout.edges.length : 0,
-      visibleNodes: visible.nodes.length,
-      visibleEdges: visible.edges.length,
-      layoutMs: model.layoutMs || 0,
-      level: budget.level,
-      reasons: budget.reasons,
-      lod,
-      lodPenalty,
-      frameFps: slowFrame,
-      domElements,
-      effort: layout ? layout.effort : 'full',
-      refined: Boolean(model.refined),
-      indexed: Boolean(spatialIndex),
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layout, visible, model.layoutMs, budgetKey, lod, lodPenalty, slowFrame]);
+  useFlowDiag({ layout, visible, model, budget, budgetKey, lod, lodPenalty, slowFrame, domElements, spatialIndex });
 
   const hints = flowDegradeHints({
     lineOverBudget,
@@ -298,6 +280,7 @@ function CodeFlowDoc(props) {
     chainNodes: chain ? chain.nodes : null,
     lod,
     groupOnly: lineOverBudget,
+    lang,
   });
 
   // The density bitmap is drawn once per layout in world coordinates, so the viewport transform
@@ -342,6 +325,8 @@ function CodeFlowDoc(props) {
   if (minimap.geometry) stageChildren.push(h(FlowMinimap, { key: 'minimap', layout, geometry: minimap.geometry, frameRef: minimap.frameRef, onJump: minimap.jump }));
   if (densityOn) stageChildren.push(h('div', { key: 'lodhint', className: 'dshcv-flowlodhint' }, t('放大查看细节')));
   stageChildren.push(h(FlowHints, { key: 'hints', hints }));
+  const cardLinkElement = flowCardLinkElement(flowCardLink(placement, cardNode, view), stage);
+  if (cardLinkElement) stageChildren.push(cardLinkElement);
   if (cardElement) stageChildren.push(cardElement);
 
   const overlay = h(FlowOverlay, {

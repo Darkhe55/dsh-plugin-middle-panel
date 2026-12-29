@@ -26,7 +26,7 @@ const api = new Function(
     layoutSource +
     '\n' +
     dataSource +
-    '\nreturn { flowDetectLang, flowLangOf, flowAnalyzeFunctions, flowLineFlow, flowAnalyzeModule, flowLayout, flowImportSpecifiers, flowNodeBox, flowBuildLayout, flowCardPlacement, flowVisibleGraph, flowZoomAtPoint, flowNearestNodeInDirection, flowPinchView, flowPinchDistance, flowAdjacency, flowChainFrom, flowSearchNodes, flowMinimapGeometry, flowMinimapGrid, flowAnchorNode, flowFitView, flowContentRect, flowMinZoom, flowClampView, flowDomEstimate, flowLodStep, flowGridLayers, flowLayoutEffort, flowModuleSubset };',
+    '\nreturn { flowDetectLang, flowLangOf, flowAnalyzeFunctions, flowLineFlow, flowAnalyzeModule, flowLayout, flowImportSpecifiers, flowNodeBox, flowBuildLayout, flowCardPlacement, flowVisibleGraph, flowZoomAtPoint, flowNearestNodeInDirection, flowPinchView, flowPinchDistance, flowAdjacency, flowChainFrom, flowSearchNodes, flowMinimapGeometry, flowMinimapGrid, flowAnchorNode, flowFitView, flowContentRect, flowMinZoom, flowClampView, flowDomEstimate, flowLodStep, flowGridLayers, flowLayoutEffort, flowModuleSubset, flowLabelChip, flowClauseWord, flowDepthRails, flowComputeLayoutSteps };',
 )();
 
 let failures = 0;
@@ -886,6 +886,40 @@ check(pkg.engines.dsh === '^0.4.0-rc.1', '声明运行中的 DSH 0.4 兼容范�
 check(src.includes("inject: ['slots', 'remote', 'remote:workspaceFiles', 'locale']"), '客户端注入 remote:workspaceFiles（0.4 服务键）');
 check(src.includes("ctx.get('remote:workspaceFiles')") && src.includes('workspaceLocation('), 'workspaceFiles 使用绝对 WorkspaceLocation');
 check(fs.readFileSync(path.join(root, 'index.js'), 'utf8').includes("path: '/dsh-canvas/root'"), '宿主提供会话工作区根路径路由');
+// —— keyword chips, elif wording, depth rails and folded groups ——
+check(api.flowLabelChip('if (total > 10) {', 'js').word === 'if', '节点标签首部关键字被识别为芯片');
+check(api.flowLabelChip('if (total > 10) {', 'js').tone === 'branch', '芯片颜色跟随关键字语义');
+check(api.flowLabelChip('return total', 'js').tone === 'exit', 'return 芯片用出口色');
+check(api.flowLabelChip('} else {', 'js').word === 'else', '芯片忽略行首的收尾括号');
+check(api.flowLabelChip('elif ok:', 'py').word === 'elif' && api.flowLabelChip('elsif ok', 'rb').word === 'elsif', '芯片用各语言自己的关键字');
+check(api.flowLabelChip('total += x', 'js') === null, '普通语句没有芯片');
+check(api.flowClauseWord({ kind: 'elif' }) === 'elif' && api.flowClauseWord({ kind: 'elif', text: 'elsif ok' }) === 'elsif', '分支用词取源码写法');
+
+const elifEdges = api
+  .flowLineFlow(['if a:', '    one()', 'elif b:', '    two()', 'else:', '    three()', 'done()'].join('\n').split('\n'), 'py', labels, 'e2.py')
+  .edges.map((edge) => edge.from + '>' + edge.to + '[' + (edge.label || edge.kind) + ']')
+  .join(' | ');
+check(elifEdges.includes('ln:1>ln:3[NO \u2192 elif]'), 'elif 链的否分支标出下一个分支', elifEdges);
+
+const foldedId = multiLineFlow.groups[0].id;
+const foldedFlow = api.flowLineFlow(multiLineSample.split('\n'), 'js', labels, 'multi.js', { collapsedGroups: [foldedId] });
+const foldedNodes = foldedFlow.nodes.filter((node) => node.group === foldedId);
+check(foldedNodes.length === 1 && foldedNodes[0].kind === 'group', '折叠的分组只留一个占位节点', JSON.stringify(foldedNodes.map((node) => node.kind)));
+check(foldedFlow.groups.find((group) => group.id === foldedId).collapsed === true, '分组元数据标记为已折叠');
+check(foldedFlow.nodes.length < multiLineFlow.nodes.length, '折叠后节点更少', foldedFlow.nodes.length + ' < ' + multiLineFlow.nodes.length);
+check(foldedFlow.edges.every((edge) => foldedFlow.nodes.some((node) => node.id === edge.from) && foldedFlow.nodes.some((node) => node.id === edge.to)), '折叠后没有指向已隐藏节点的边');
+
+const pyLayout = api.flowBuildLayout(pyMultiFlow, labels, 'TB');
+const pyGroup = pyLayout.groups[0];
+const pyRails = api.flowDepthRails(pyGroup, pyLayout.nodes);
+check(pyLayout.depthRails === true, '缩进家族标记深度轨');
+check(pyRails.length >= 1 && pyRails.every((rail) => rail.x >= pyGroup.x && rail.x < pyGroup.x + pyGroup.w && rail.h > 0), '深度轨落在分组框左侧内', JSON.stringify(pyRails));
+check(api.flowDepthRails(pyGroup, []) .length === 0, '没有节点时没有深度轨');
+
+const stepJob = api.flowComputeLayoutSteps({ kind: 'line', lines: multiLineSample.split('\n'), lang: 'js', labels, docPath: 'multi.js' });
+for (const step of stepJob.steps) step();
+check(stepJob.result().nodes.length === multiLineLayout.nodes.length, '分片执行与一次性执行给出同样的节点数', String(stepJob.result().nodes.length));
+
 const largestFlowPart = flowParts
   .map((name) => ({ name, lines: fs.readFileSync(path.join(partsDir, name), 'utf8').split('\n').length - 1 }))
   .sort((left, right) => right.lines - left.lines)[0];

@@ -536,5 +536,8 @@ Object.assign(CANVAS_DICTS.fr, {
   "小地图": "Mini-carte",
   "逐行模式有 {nodes} 个节点，超过 {limit} 个，已折叠为函数分组": "Le mode ligne a {nodes} nœuds, au-delà de la limite de {limit} ; replié en groupes de fonctions",
   "仍然逐行显示": "Afficher quand même par lignes",
-  "模块文件 {total} 个，超过 {limit} 个，仅显示当前文件与直接依赖（{kept} 个）": "{total} fichiers de module, au-delà de la limite de {limit} ; seuls le fichier actuel et ses dépendances directes sont affichés ({kept})"
+  "模块文件 {total} 个，超过 {limit} 个，仅显示当前文件与直接依赖（{kept} 个）": "{total} fichiers de module, au-delà de la limite de {limit} ; seuls le fichier actuel et ses dépendances directes sont affichés ({kept})",
+  "展开分组 {name}": "Développer le groupe {name}",
+  "折叠分组 {name}": "Réduire le groupe {name}",
+  "{count} 个节点": "{count} nœuds",
 });

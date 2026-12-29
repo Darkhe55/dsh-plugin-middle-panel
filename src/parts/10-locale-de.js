@@ -536,5 +536,8 @@ Object.assign(CANVAS_DICTS.de, {
   "小地图": "Minimap",
   "逐行模式有 {nodes} 个节点，超过 {limit} 个，已折叠为函数分组": "Der Zeilenmodus hat {nodes} Knoten, über dem Limit von {limit}; in Funktionsgruppen eingeklappt",
   "仍然逐行显示": "Trotzdem zeilenweise anzeigen",
-  "模块文件 {total} 个，超过 {limit} 个，仅显示当前文件与直接依赖（{kept} 个）": "{total} Moduldateien, über dem Limit von {limit}; nur die aktuelle Datei und ihre direkten Abhängigkeiten werden angezeigt ({kept})"
+  "模块文件 {total} 个，超过 {limit} 个，仅显示当前文件与直接依赖（{kept} 个）": "{total} Moduldateien, über dem Limit von {limit}; nur die aktuelle Datei und ihre direkten Abhängigkeiten werden angezeigt ({kept})",
+  "展开分组 {name}": "Gruppe {name} ausklappen",
+  "折叠分组 {name}": "Gruppe {name} einklappen",
+  "{count} 个节点": "{count} Knoten",
 });
