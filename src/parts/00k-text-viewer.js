@@ -392,7 +392,7 @@
           h('span', null, props.title || t('差异')),
           h('span', { className: 'dshcv-msg' }, '+' + diff.added + ' / -' + diff.removed),
           h('span', { className: 'dshcv-spacer' }),
-          h('button', { type: 'button', className: 'dshcv-btn', onClick: props.onClose }, t('关闭')),
+          viewerButton( { onClick: props.onClose }, t('关闭')),
         ),
         diff.rows.length
           ? h(
@@ -626,29 +626,27 @@
       const [searchQuery, setSearchQuery] = React.useState('');
       const [searchIndex, setSearchIndex] = React.useState(-1);
 
-      const searchHits = React.useMemo(() => {
-        const needle = searchQuery.trim().toLowerCase();
+      // One scan for both the live and the deferred query. The deferred one keeps falling
+      // back to the live hits while it has not caught up with a cleared query.
+      const findHitLines = (lines, query) => {
+        const needle = String(query || '').trim().toLowerCase();
         if (!needle) return [];
         const hits = [];
-        for (let index = 0; index < lineElements.length; index += 1) {
-          if (lineElements[index] && lineElements[index].toLowerCase().includes(needle)) hits.push(index + 1);
+        for (let index = 0; index < lines.length; index += 1) {
+          if (lines[index] && lines[index].toLowerCase().includes(needle)) hits.push(index + 1);
           if (hits.length >= 2000) break;
         }
         return hits;
-      }, [lineElements, searchQuery]);
+      };
+
+      const searchHits = React.useMemo(() => findHitLines(lineElements, searchQuery), [lineElements, searchQuery]);
 
       // Typing stays on the fast path: the query is deferred, so keystrokes are not
       // blocked by highlighting thousands of lines.
       const deferredQuery = React.useDeferredValue(searchQuery);
       const deferredHits = React.useMemo(() => {
-        const needle = deferredQuery.trim().toLowerCase();
-        if (!needle) return searchHits;
-        const hits = [];
-        for (let index = 0; index < lineElements.length; index += 1) {
-          if (lineElements[index] && lineElements[index].toLowerCase().includes(needle)) hits.push(index + 1);
-          if (hits.length >= 2000) break;
-        }
-        return hits;
+        if (!deferredQuery.trim()) return searchHits;
+        return findHitLines(lineElements, deferredQuery);
       }, [lineElements, deferredQuery, searchHits]);
 
       const highlight = (line, query) => {
@@ -982,8 +980,8 @@
           h(
             'div',
             { style: { display: 'flex', gap: 8, marginTop: 8, justifyContent: 'center' } },
-            h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setReloadTick((value) => value + 1) }, t('重试')),
-            h('button', { type: 'button', className: 'dshcv-btn', onClick: () => closeDoc(doc.id) }, t('关闭标签')),
+            viewerButton( { onClick: () => setReloadTick((value) => value + 1) }, t('重试')),
+            viewerButton( { onClick: () => closeDoc(doc.id) }, t('关闭标签')),
           ),
         );
       }
@@ -1006,11 +1004,8 @@
               flowMode ? t('源代码') : t('流程图'),
             )
           : null,
-        h(
-          'button',
+        viewerButton(
           {
-            type: 'button',
-            className: 'dshcv-btn',
             onClick: () => {
               // Remember the reading position for both directions of the toggle.
               rememberPosition();
@@ -1021,11 +1016,8 @@
           editing ? t('退出编辑') : t('编辑'),
         ),
         isMarkdown
-          ? h(
-              'button',
+          ? viewerButton(
               {
-                type: 'button',
-                className: 'dshcv-btn',
                 title: rendered ? t('显示 Markdown 原文') : t('显示渲染结果'),
                 onMouseDown: (event) => event.preventDefault(),
                 onClick: () => {
@@ -1056,11 +1048,8 @@
                   stepSearch(event.shiftKey ? -1 : 1);
                 },
               }),
-              h(
-                'button',
+              viewerButton(
                 {
-                  type: 'button',
-                  className: 'dshcv-btn',
                   'data-kind': 'quiet',
                   'data-icon': '1',
                   disabled: !searchHits.length,
@@ -1074,11 +1063,8 @@
                 { className: 'dshcv-msg' },
                 searchHits.length ? Math.max(0, searchIndex) + 1 + '/' + searchHits.length : t('无匹配'),
               ),
-              h(
-                'button',
+              viewerButton(
                 {
-                  type: 'button',
-                  className: 'dshcv-btn',
                   'data-kind': 'quiet',
                   'data-icon': '1',
                   disabled: !searchHits.length,
@@ -1090,11 +1076,8 @@
             )
           : null,
         state.truncated
-          ? h(
-              'button',
+          ? viewerButton(
               {
-                type: 'button',
-                className: 'dshcv-btn',
                 title: t('文件超过一次读取量，点击继续加载'),
                 onClick: () => setPageBudget((value) => value + 12),
               },
@@ -1103,30 +1086,26 @@
           : null,
         message ? h('span', { className: 'dshcv-msg' }, message) : null,
         editing
-          ? h(
-              'button',
-              { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: t('回到上一个快照'), onClick: undoDraft },
+          ? viewerButton(
+              { 'data-kind': 'quiet', title: t('回到上一个快照'), onClick: undoDraft },
               t('撤销'),
             )
           : null,
         editing && draft !== baseline
-          ? h(
-              'button',
-              { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: t('丢弃修改，恢复打开时的内容'), onClick: () => setDraft(baseline) },
+          ? viewerButton(
+              { 'data-kind': 'quiet', title: t('丢弃修改，恢复打开时的内容'), onClick: () => setDraft(baseline) },
               t('回滚'),
             )
           : null,
         editing
-          ? h(
-              'button',
-              { type: 'button', className: 'dshcv-btn dshcv-opt', 'data-kind': 'quiet', title: t('与打开时的内容逐行对比'), onClick: compareWithBaseline },
+          ? viewerButton(
+              { className: 'dshcv-btn dshcv-opt', 'data-kind': 'quiet', title: t('与打开时的内容逐行对比'), onClick: compareWithBaseline },
               t('对比'),
             )
           : null,
         editing
-          ? h(
-              'button',
-              { type: 'button', className: 'dshcv-btn', 'data-kind': 'primary', disabled: saving, onClick: () => save(false)  },
+          ? viewerButton(
+              { 'data-kind': 'primary', disabled: saving, onClick: () => save(false)  },
               saving ? t('保存中…') : t('保存'),
             )
           : null,
@@ -1146,17 +1125,15 @@
                 null,
                 t('文件已被外部修改{size}，直接保存会覆盖对方的改动。', { size: conflict.size ? t('（磁盘上 {bytes} 字节）', { bytes: conflict.size.toLocaleString() }) : '' }),
               ),
-              h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'primary', disabled: saving, onClick: () => save(true) }, '仍然覆盖'),
-              h('button', { type: 'button', className: 'dshcv-btn', onClick: compareWithDisk }, t('查看差异')),
-              h('button', { type: 'button', className: 'dshcv-btn', onClick: reloadFromDisk }, t('放弃我的修改并重读')),
+              viewerButton( { 'data-kind': 'primary', disabled: saving, onClick: () => save(true) }, '仍然覆盖'),
+              viewerButton( { onClick: compareWithDisk }, t('查看差异')),
+              viewerButton( { onClick: reloadFromDisk }, t('放弃我的修改并重读')),
             ),
           )
         : toolbar;
       const pickButton = picked
-        ? h(
-            'button',
+        ? viewerButton(
             {
-              type: 'button',
               className: 'dshcv-btn dshcv-pick',
               'data-kind': 'primary',
               style: { top: picked.top, left: picked.left },

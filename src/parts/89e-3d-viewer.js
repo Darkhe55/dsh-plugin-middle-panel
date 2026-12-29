@@ -1,4 +1,7 @@
 
+    // Distance that frames a model of this radius in the default field of view.
+    const frameDistance = (radius) => radius / Math.tan(Math.PI / 8) + radius;
+
     function ModelDoc(props) {
       const { doc, sessionId } = props;
       useVersion();
@@ -47,7 +50,7 @@
             (bounds.minZ + bounds.maxZ) / 2,
           ];
           viewRef.current.radius = bounds.radius;
-          viewRef.current.distance = bounds.radius / Math.tan(Math.PI / 8) + bounds.radius;
+          viewRef.current.distance = frameDistance(bounds.radius);
           const relocate = relocateSpotMarks(doc.path, positions, bounds.radius, {
             signal: controller.signal,
             yieldTo: (run) => setTimeout(run, 0),
@@ -709,7 +712,7 @@
             view.pitch = PRESETS[event.key][1];
             view.pan = [0, 0, 0];
             
-            view.distance = view.radius / Math.tan(Math.PI / 8) + view.radius;
+            view.distance = frameDistance(view.radius);
             drawRef.current();
             return;
           }
@@ -721,7 +724,7 @@
             view.yaw = 0.72;
             view.pitch = 0.42;
           }
-          view.distance = view.radius / Math.tan(Math.PI / 8) + view.radius;
+          view.distance = frameDistance(view.radius);
           drawRef.current();
         };
         window.addEventListener('keydown', onKey, true);
@@ -760,10 +763,8 @@
                 }),
               )
             : null,
-h(
-            'button',
+viewerButton(
             {
-              type: 'button',
               className: 'dshcv-btn dshcv-more',
               title: t('显示全部工具'),
               onClick: (event) => {
@@ -842,11 +843,8 @@ h(
               )
             : null,
           measure.points.length
-            ? h(
-                'button',
+            ? viewerButton(
                 {
-                  type: 'button',
-                  className: 'dshcv-btn',
                   onClick: () =>
                     addMark({
                       kind: 'spot',
@@ -859,7 +857,7 @@ h(
               )
             : null,
           measure.points.length
-            ? h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', onClick: () => setMeasure({ mode: measure.mode, points: [], result: '' }) }, '清除测量')
+            ? viewerButton( { 'data-kind': 'quiet', onClick: () => setMeasure({ mode: measure.mode, points: [], result: '' }) }, '清除测量')
             : null,
           h('button', { type: 'button', className: 'dshcv-toggle dshcv-opt', 'aria-pressed': options.normals ? 'true' : 'false', title: t('按法线方向着色'), onClick: () => toggle('normals') }, t('法线')),
           h('button', { type: 'button', className: 'dshcv-toggle dshcv-opt', 'aria-pressed': options.fog ? 'true' : 'false', title: t('远近雾化'), onClick: () => toggle('fog') }, t('雾')),

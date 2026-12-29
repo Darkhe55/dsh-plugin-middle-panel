@@ -2634,6 +2634,10 @@ const shown = React.useMemo(
 );
 return h('div', { className: 'dshcv-md' }, shown);
 };
+const viewerButton = (props, ...children) =>
+h('button', { type: 'button', className: 'dshcv-btn', ...props }, ...children);
+const viewerMenuItem = (onClick, children, extra) =>
+h('button', { type: 'button', className: 'dshcv-menuitem', onClick, ...extra }, ...children);
 const SAVE_PATH = '/dsh-canvas/save';
 const saveUrl = () => SAVE_PATH;
 const fileUrl = () => '/dsh-canvas/file';
@@ -2961,7 +2965,7 @@ h(
 h('span', null, props.title || t('差异')),
 h('span', { className: 'dshcv-msg' }, '+' + diff.added + ' / -' + diff.removed),
 h('span', { className: 'dshcv-spacer' }),
-h('button', { type: 'button', className: 'dshcv-btn', onClick: props.onClose }, t('关闭')),
+viewerButton( { onClick: props.onClose }, t('关闭')),
 ),
 diff.rows.length
 ? h(
@@ -3168,26 +3172,21 @@ return state.text.split('\n');
 const [searchOpen, setSearchOpen] = React.useState(false);
 const [searchQuery, setSearchQuery] = React.useState('');
 const [searchIndex, setSearchIndex] = React.useState(-1);
-const searchHits = React.useMemo(() => {
-const needle = searchQuery.trim().toLowerCase();
+const findHitLines = (lines, query) => {
+const needle = String(query || '').trim().toLowerCase();
 if (!needle) return [];
 const hits = [];
-for (let index = 0; index < lineElements.length; index += 1) {
-if (lineElements[index] && lineElements[index].toLowerCase().includes(needle)) hits.push(index + 1);
+for (let index = 0; index < lines.length; index += 1) {
+if (lines[index] && lines[index].toLowerCase().includes(needle)) hits.push(index + 1);
 if (hits.length >= 2000) break;
 }
 return hits;
-}, [lineElements, searchQuery]);
+};
+const searchHits = React.useMemo(() => findHitLines(lineElements, searchQuery), [lineElements, searchQuery]);
 const deferredQuery = React.useDeferredValue(searchQuery);
 const deferredHits = React.useMemo(() => {
-const needle = deferredQuery.trim().toLowerCase();
-if (!needle) return searchHits;
-const hits = [];
-for (let index = 0; index < lineElements.length; index += 1) {
-if (lineElements[index] && lineElements[index].toLowerCase().includes(needle)) hits.push(index + 1);
-if (hits.length >= 2000) break;
-}
-return hits;
+if (!deferredQuery.trim()) return searchHits;
+return findHitLines(lineElements, deferredQuery);
 }, [lineElements, deferredQuery, searchHits]);
 const highlight = (line, query) => {
 const needle = String(query || '').trim();
@@ -3483,8 +3482,8 @@ missing ? h('div', null, t('标签还指向旧位置；把它关掉即可，不�
 h(
 'div',
 { style: { display: 'flex', gap: 8, marginTop: 8, justifyContent: 'center' } },
-h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setReloadTick((value) => value + 1) }, t('重试')),
-h('button', { type: 'button', className: 'dshcv-btn', onClick: () => closeDoc(doc.id) }, t('关闭标签')),
+viewerButton( { onClick: () => setReloadTick((value) => value + 1) }, t('重试')),
+viewerButton( { onClick: () => closeDoc(doc.id) }, t('关闭标签')),
 ),
 );
 }
@@ -3506,11 +3505,8 @@ onClick: () => switchFlowMode(!flowMode),
 flowMode ? t('源代码') : t('流程图'),
 )
 : null,
-h(
-'button',
+viewerButton(
 {
-type: 'button',
-className: 'dshcv-btn',
 onClick: () => {
 rememberPosition();
 if (editing) cancelEdit();
@@ -3520,11 +3516,8 @@ else beginEdit();
 editing ? t('退出编辑') : t('编辑'),
 ),
 isMarkdown
-? h(
-'button',
+? viewerButton(
 {
-type: 'button',
-className: 'dshcv-btn',
 title: rendered ? t('显示 Markdown 原文') : t('显示渲染结果'),
 onMouseDown: (event) => event.preventDefault(),
 onClick: () => {
@@ -3555,11 +3548,8 @@ event.preventDefault();
 stepSearch(event.shiftKey ? -1 : 1);
 },
 }),
-h(
-'button',
+viewerButton(
 {
-type: 'button',
-className: 'dshcv-btn',
 'data-kind': 'quiet',
 'data-icon': '1',
 disabled: !searchHits.length,
@@ -3573,11 +3563,8 @@ h(
 { className: 'dshcv-msg' },
 searchHits.length ? Math.max(0, searchIndex) + 1 + '/' + searchHits.length : t('无匹配'),
 ),
-h(
-'button',
+viewerButton(
 {
-type: 'button',
-className: 'dshcv-btn',
 'data-kind': 'quiet',
 'data-icon': '1',
 disabled: !searchHits.length,
@@ -3589,11 +3576,8 @@ onClick: () => stepSearch(1),
 )
 : null,
 state.truncated
-? h(
-'button',
+? viewerButton(
 {
-type: 'button',
-className: 'dshcv-btn',
 title: t('文件超过一次读取量，点击继续加载'),
 onClick: () => setPageBudget((value) => value + 12),
 },
@@ -3602,30 +3586,26 @@ t('已截断 · 继续加载'),
 : null,
 message ? h('span', { className: 'dshcv-msg' }, message) : null,
 editing
-? h(
-'button',
-{ type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: t('回到上一个快照'), onClick: undoDraft },
+? viewerButton(
+{ 'data-kind': 'quiet', title: t('回到上一个快照'), onClick: undoDraft },
 t('撤销'),
 )
 : null,
 editing && draft !== baseline
-? h(
-'button',
-{ type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: t('丢弃修改，恢复打开时的内容'), onClick: () => setDraft(baseline) },
+? viewerButton(
+{ 'data-kind': 'quiet', title: t('丢弃修改，恢复打开时的内容'), onClick: () => setDraft(baseline) },
 t('回滚'),
 )
 : null,
 editing
-? h(
-'button',
-{ type: 'button', className: 'dshcv-btn dshcv-opt', 'data-kind': 'quiet', title: t('与打开时的内容逐行对比'), onClick: compareWithBaseline },
+? viewerButton(
+{ className: 'dshcv-btn dshcv-opt', 'data-kind': 'quiet', title: t('与打开时的内容逐行对比'), onClick: compareWithBaseline },
 t('对比'),
 )
 : null,
 editing
-? h(
-'button',
-{ type: 'button', className: 'dshcv-btn', 'data-kind': 'primary', disabled: saving, onClick: () => save(false)  },
+? viewerButton(
+{ 'data-kind': 'primary', disabled: saving, onClick: () => save(false)  },
 saving ? t('保存中…') : t('保存'),
 )
 : null,
@@ -3643,17 +3623,15 @@ h(
 null,
 t('文件已被外部修改{size}，直接保存会覆盖对方的改动。', { size: conflict.size ? t('（磁盘上 {bytes} 字节）', { bytes: conflict.size.toLocaleString() }) : '' }),
 ),
-h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'primary', disabled: saving, onClick: () => save(true) }, '仍然覆盖'),
-h('button', { type: 'button', className: 'dshcv-btn', onClick: compareWithDisk }, t('查看差异')),
-h('button', { type: 'button', className: 'dshcv-btn', onClick: reloadFromDisk }, t('放弃我的修改并重读')),
+viewerButton( { 'data-kind': 'primary', disabled: saving, onClick: () => save(true) }, '仍然覆盖'),
+viewerButton( { onClick: compareWithDisk }, t('查看差异')),
+viewerButton( { onClick: reloadFromDisk }, t('放弃我的修改并重读')),
 ),
 )
 : toolbar;
 const pickButton = picked
-? h(
-'button',
+? viewerButton(
 {
-type: 'button',
 className: 'dshcv-btn dshcv-pick',
 'data-kind': 'primary',
 style: { top: picked.top, left: picked.left },
@@ -18137,6 +18115,7 @@ return t('夹角 {value}°', { value: (Math.acos(cosine) * 180 / Math.PI).toFixe
 }
 return '';
 };
+const frameDistance = (radius) => radius / Math.tan(Math.PI / 8) + radius;
 function ModelDoc(props) {
 const { doc, sessionId } = props;
 useVersion();
@@ -18182,7 +18161,7 @@ viewRef.current.center = [
 (bounds.minZ + bounds.maxZ) / 2,
 ];
 viewRef.current.radius = bounds.radius;
-viewRef.current.distance = bounds.radius / Math.tan(Math.PI / 8) + bounds.radius;
+viewRef.current.distance = frameDistance(bounds.radius);
 const relocate = relocateSpotMarks(doc.path, positions, bounds.radius, {
 signal: controller.signal,
 yieldTo: (run) => setTimeout(run, 0),
@@ -18767,7 +18746,7 @@ event.preventDefault();
 view.yaw = PRESETS[event.key][0];
 view.pitch = PRESETS[event.key][1];
 view.pan = [0, 0, 0];
-view.distance = view.radius / Math.tan(Math.PI / 8) + view.radius;
+view.distance = frameDistance(view.radius);
 drawRef.current();
 return;
 }
@@ -18778,7 +18757,7 @@ if (event.shiftKey) {
 view.yaw = 0.72;
 view.pitch = 0.42;
 }
-view.distance = view.radius / Math.tan(Math.PI / 8) + view.radius;
+view.distance = frameDistance(view.radius);
 drawRef.current();
 };
 window.addEventListener('keydown', onKey, true);
@@ -18812,10 +18791,8 @@ vertices: stats.vertices.toLocaleString(),
 }),
 )
 : null,
-h(
-'button',
+viewerButton(
 {
-type: 'button',
 className: 'dshcv-btn dshcv-more',
 title: t('显示全部工具'),
 onClick: (event) => {
@@ -18893,11 +18870,8 @@ measure.result,
 )
 : null,
 measure.points.length
-? h(
-'button',
+? viewerButton(
 {
-type: 'button',
-className: 'dshcv-btn',
 onClick: () =>
 addMark({
 kind: 'spot',
@@ -18910,7 +18884,7 @@ t('标注测量'),
 )
 : null,
 measure.points.length
-? h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', onClick: () => setMeasure({ mode: measure.mode, points: [], result: '' }) }, '清除测量')
+? viewerButton( { 'data-kind': 'quiet', onClick: () => setMeasure({ mode: measure.mode, points: [], result: '' }) }, '清除测量')
 : null,
 h('button', { type: 'button', className: 'dshcv-toggle dshcv-opt', 'aria-pressed': options.normals ? 'true' : 'false', title: t('按法线方向着色'), onClick: () => toggle('normals') }, t('法线')),
 h('button', { type: 'button', className: 'dshcv-toggle dshcv-opt', 'aria-pressed': options.fog ? 'true' : 'false', title: t('远近雾化'), onClick: () => toggle('fog') }, t('雾')),
@@ -21097,10 +21071,10 @@ height: Math.abs(marquee.y1 - marquee.y0) * 100 + '%',
 h(
 'div',
 { className: 'dshcv-videobar' },
-h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'primary', onClick: play }, info.playing ? '暂停' : '播放'),
-h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: t('后退一帧（←）'), onClick: () => step(-1) }, '−1f'),
-h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: t('前进一帧（→）'), onClick: () => step(1) }, '+1f'),
-h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', title: t('播放速度'), onClick: cycleRate }, info.rate + '×'),
+viewerButton( { 'data-kind': 'primary', onClick: play }, info.playing ? '暂停' : '播放'),
+viewerButton( { 'data-kind': 'quiet', title: t('后退一帧（←）'), onClick: () => step(-1) }, '−1f'),
+viewerButton( { 'data-kind': 'quiet', title: t('前进一帧（→）'), onClick: () => step(1) }, '+1f'),
+viewerButton( { 'data-kind': 'quiet', title: t('播放速度'), onClick: cycleRate }, info.rate + '×'),
 h('input', {
 type: 'text',
 className: 'dshcv-timeinput',
@@ -21174,11 +21148,8 @@ setBoxing((value) => !value);
 },
 t('框选画面'),
 ),
-h(
-'button',
+viewerButton(
 {
-type: 'button',
-className: 'dshcv-btn',
 'data-kind': hasRange ? 'primary' : 'default',
 title: hasRange ? t('用入点与出点生成区间标注') : hasIn ? t('在入点处打点') : hasOut ? t('在出点处打点') : t('在当前位置打点'),
 onClick: markButton,
@@ -21272,44 +21243,29 @@ menuAt
 className: 'dshcv-videomenu',
 style: { left: menuAt.x + 'px', top: menuAt.y + 'px' },
 },
-h(
-'button',
-{
-type: 'button',
-className: 'dshcv-menuitem',
-onClick: () => {
+viewerMenuItem(
+() => {
 putIn(info.current);
 setMenuAt(null);
 },
-},
-t('插入入点（{time}）', { time: formatTime(info.current) }),
+[t('插入入点（{time}）', { time: formatTime(info.current) })],
 ),
-h(
-'button',
-{
-type: 'button',
-className: 'dshcv-menuitem',
-onClick: () => {
+viewerMenuItem(
+() => {
 putOut(info.current);
 setMenuAt(null);
 },
-},
-t('插入出点（{time}）', { time: formatTime(info.current) }),
+[t('插入出点（{time}）', { time: formatTime(info.current) })],
 ),
 h('div', { className: 'dshcv-menurule' }),
-h(
-'button',
-{
-type: 'button',
-className: 'dshcv-menuitem',
-disabled: !hasIn && !hasOut,
-onClick: () => {
+viewerMenuItem(
+() => {
 setInPoint(null);
 setOutPoint(null);
 setMenuAt(null);
 },
-},
-t('清除入出点'),
+[t('清除入出点')],
+{ disabled: !hasIn && !hasOut },
 ),
 )
 : null,
@@ -21582,10 +21538,8 @@ h(
 h('span', { className: 'dshcv-title' }, t('画布')),
 h('span', { className: 'dshcv-path' }, active ? active.path : t('未打开交付物')),
 h('span', { className: 'dshcv-spacer' }),
-h(
-'button',
+viewerButton(
 {
-type: 'button',
 className: 'dshcv-btn dshcv-more',
 title: t('更多操作'),
 'aria-haspopup': 'menu',
@@ -21599,123 +21553,82 @@ menuOpen
 ? h(
 'div',
 { className: 'dshcv-headmenu', role: 'menu' },
-h(
-'button',
-{
-type: 'button',
-role: 'menuitem',
-className: 'dshcv-menuitem',
-onClick: () => {
+viewerMenuItem(
+() => {
 setMenuOpen(false);
 setPickerOpen(true);
 },
-},
-t('打开工作区文件'),
-h('span', { className: 'dshcv-menukey' }, ''),
+[t('打开工作区文件'), h('span', { className: 'dshcv-menukey' }, '')],
+{ role: 'menuitem' },
 ),
 store.marks.length
-? h(
-'button',
-{
-type: 'button',
-role: 'menuitem',
-className: 'dshcv-menuitem',
-onClick: () => {
+? viewerMenuItem(
+() => {
 setMenuOpen(false);
 send();
 },
-},
-t('发送标注 ({count})', { count: pendingMarks().length }),
+[t('发送标注 ({count})', { count: pendingMarks().length })],
+{ role: 'menuitem' },
 )
 : null,
 store.marks.length
-? h(
-'button',
-{
-type: 'button',
-role: 'menuitem',
-className: 'dshcv-menuitem',
-onClick: () => {
+? viewerMenuItem(
+() => {
 setMenuOpen(false);
 exportMarks();
 },
-},
-t('导出标注 JSON'),
+[t('导出标注 JSON')],
+{ role: 'menuitem' },
 )
 : null,
-h(
-'button',
-{
-type: 'button',
-role: 'menuitem',
-className: 'dshcv-menuitem',
-onClick: () => {
+viewerMenuItem(
+() => {
 setMenuOpen(false);
 if (importInputRef.current) importInputRef.current.click();
 },
-},
-t('导入标注 JSON'),
+[t('导入标注 JSON')],
+{ role: 'menuitem' },
 ),
 store.marks.length
-? h(
-'button',
-{
-type: 'button',
-role: 'menuitem',
-className: 'dshcv-menuitem',
-onClick: () => {
+? viewerMenuItem(
+() => {
 setMenuOpen(false);
 setFollowHover(!followHover.on);
 },
-},
-t('{state}悬停跟随', { state: followHover.on ? t('关闭') : t('开启') }),
+[t('{state}悬停跟随', { state: followHover.on ? t('关闭') : t('开启') })],
+{ role: 'menuitem' },
 )
 : null,
 store.marks.length
-? h(
-'button',
-{
-type: 'button',
-role: 'menuitem',
-className: 'dshcv-menuitem',
-onClick: () => {
+? viewerMenuItem(
+() => {
 setMenuOpen(false);
 clearMarks();
 },
-},
-t('清空标注'),
+[t('清空标注')],
+{ role: 'menuitem' },
 )
 : null,
 h('div', { className: 'dshcv-menurule' }),
-h(
-'button',
-{
-type: 'button',
-role: 'menuitem',
-className: 'dshcv-menuitem',
-onClick: () => {
+viewerMenuItem(
+() => {
 setMenuOpen(false);
 setHelpOpen(true);
 },
-},
-t('帮助与键位'),
+[t('帮助与键位')],
+{ role: 'menuitem' },
 ),
-h(
-'button',
-{
-type: 'button',
-role: 'menuitem',
-className: 'dshcv-menuitem',
-onClick: () => {
+viewerMenuItem(
+() => {
 setMenuOpen(false);
 closePanel.current();
 },
-},
-t('回到对话'),
+[t('回到对话')],
+{ role: 'menuitem' },
 ),
 )
 : null,
-h('button', { type: 'button', className: 'dshcv-btn', onClick: () => setPickerOpen(!pickerOpen) }, t('打开')),
+viewerButton( { onClick: () => setPickerOpen(!pickerOpen) }, t('打开')),
 store.marks.length
 ? h(
 'button',
@@ -21730,11 +21643,8 @@ t('跟随'),
 )
 : null,
 store.marks.length
-? h(
-'button',
+? viewerButton(
 {
-type: 'button',
-className: 'dshcv-btn',
 'data-kind': 'primary',
 onClick: send,
 title:
@@ -21759,19 +21669,16 @@ t('另有 {count} 条在另一侧', { count: otherPaneMarks }),
 )
 : null,
 store.marks.length
-? h('button', { type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', onClick: clearMarks }, '清空')
+? viewerButton( { 'data-kind': 'quiet', onClick: clearMarks }, '清空')
 : null,
 store.marks.length
-? h(
-'button',
-{ type: 'button', className: 'dshcv-btn dshcv-opt', 'data-kind': 'quiet', title: t('导出标注为 JSON'), onClick: () => exportMarks() },
+? viewerButton(
+{ className: 'dshcv-btn dshcv-opt', 'data-kind': 'quiet', title: t('导出标注为 JSON'), onClick: () => exportMarks() },
 t('导出'),
 )
 : null,
-h(
-'button',
+viewerButton(
 {
-type: 'button',
 className: 'dshcv-btn dshcv-opt',
 'data-kind': 'quiet',
 title: t('导入标注 JSON（相同位置复用原编号）'),
@@ -21811,7 +21718,7 @@ onClick: toggleAutoClear,
 t('发后清空'),
 )
 : null,
-h('button', { type: 'button', className: 'dshcv-btn', onClick: () => closePanel.current() }, t('回到对话')),
+viewerButton( { onClick: () => closePanel.current() }, t('回到对话')),
 ),
 h(
 'div',
@@ -21835,11 +21742,8 @@ store.storageIssue
 'div',
 { className: 'dshcv-notice', key: 'storage-issue', role: 'status' },
 h('span', null, store.storageIssue),
-h(
-'button',
+viewerButton(
 {
-type: 'button',
-className: 'dshcv-btn',
 'data-kind': 'quiet',
 onClick: () => mutate({ storageIssue: '' }),
 },
@@ -21890,10 +21794,8 @@ basename(doc.path),
 splitState().on && doc.id === splitState().secondId
 ? h('span', { className: 'dshcv-dtab-badge', title: t('在第二窗格') }, '2')
 : null,
-h(
-'button',
+viewerButton(
 {
-type: 'button',
 className: 'dshcv-dtab-x',
 title: t('关闭该交付物'),
 'aria-label': t('关闭 {name}', { name: basename(doc.path) }),
@@ -21918,11 +21820,8 @@ onClick: toggleSplit,
 '⧉',
 ),
 splitReady
-? h(
-'button',
+? viewerButton(
 {
-type: 'button',
-className: 'dshcv-btn',
 'data-kind': 'quiet',
 title: splitDir === 'column' ? t('改为左右并排') : t('改为上下并排'),
 onClick: () => setSplit({ dir: splitDir === 'column' ? 'row' : 'column' }),
@@ -21997,9 +21896,8 @@ t('在这里预览文件并逐处标注；每条标注自动编号，可一次�
 h(
 'div',
 { className: 'dshcv-guideactions' },
-h(
-'button',
-{ type: 'button', className: 'dshcv-btn', 'data-kind': 'primary', onClick: () => setPickerOpen(true)  },
+viewerButton(
+{ 'data-kind': 'primary', onClick: () => setPickerOpen(true)  },
 t('打开工作区文件'),
 ),
 h(
@@ -22112,11 +22010,8 @@ h(
 'div',
 { className: 'dshcv-helphead' },
 h('span', null, helpTab === 'settings' ? t('帮助 · 设置') : t('帮助 · 快捷键')),
-h(
-'button',
+viewerButton(
 {
-type: 'button',
-className: 'dshcv-btn',
 'data-kind': 'quiet',
 title: t('关闭帮助（Esc 或 ?）'),
 'aria-label': t('关闭帮助'),
@@ -22208,14 +22103,12 @@ settingRow(t('诊断'), t('渲染调试计数'), debugRender(), toggleDebugRende
 h(
 'div',
 { style: { marginTop: '10px', display: 'flex', gap: '8px' } },
-h(
-'button',
-{ type: 'button', className: 'dshcv-btn', onClick: () => copyDiagnostics(setFlash) },
+viewerButton(
+{ onClick: () => copyDiagnostics(setFlash) },
 t('复制诊断信息'),
 ),
-h(
-'button',
-{ type: 'button', className: 'dshcv-btn', 'data-kind': 'quiet', onClick: () => setHelpTab('keys') },
+viewerButton(
+{ 'data-kind': 'quiet', onClick: () => setHelpTab('keys') },
 t('看快捷键'),
 ),
 ),
