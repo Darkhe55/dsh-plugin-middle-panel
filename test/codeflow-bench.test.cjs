@@ -8,13 +8,13 @@ const { FLOW_BENCH_SIZES, flowBenchGraph } = require('./_codeflow-bench.cjs');
 const partsDir = path.join(__dirname, '..', 'src', 'parts');
 const source = fs
   .readdirSync(partsDir)
-  .filter((name) => /^(75|77|85)-codeflow-.*\.js$/.test(name) || name === '86-codeflow-density.js')
+  .filter((name) => /^(75|77|85)-codeflow-.*\.js$/.test(name) || name === '83-codeflow-shapes.js')
   .sort()
   .map((name) => fs.readFileSync(path.join(partsDir, name), 'utf8'))
   .join('\n');
 const api = new Function(
   source +
-    '\nreturn { FLOW_BUDGET, flowBudgetCheck, flowVisibleInRect, flowSpatialIndex, flowIndexQuery, flowBoxHitsWorld, flowDomEstimate, flowLodForBudget, flowLayoutEffort, flowMergeEdges, flowDensityGrid, flowMinimapGeometry, flowMinimapGrid };',
+    '\nreturn { FLOW_BUDGET, flowBudgetCheck, flowVisibleInRect, flowSpatialIndex, flowIndexQuery, flowBoxHitsWorld, flowDomEstimate, flowLodForBudget, flowLayoutEffort, flowMergeEdges, flowMinimapGeometry, flowOverviewShapes, flowOverviewEdges };',
 )();
 
 const limits = api.FLOW_BUDGET;
@@ -71,11 +71,16 @@ for (const size of FLOW_BENCH_SIZES) {
   );
   const merged = api.flowMergeEdges(whole.edges, new Map(layout.nodes.map((node) => [node.id, node])));
   check(merged.length > 0 && merged.length <= 8, tag + '色块档把边合并成不超过 8 条路径', String(merged.length));
-  const grid = api.flowDensityGrid(layout);
-  check(grid && grid.cols <= 1024 && grid.rows <= 1024, tag + '密度网格不超过 1024×1024', grid ? grid.cols + '×' + grid.rows : 'null');
   const minimap = api.flowMinimapGeometry(layout, 180, 120);
   check(minimap && minimap.width <= 180 + 1e-6 && minimap.height <= 120 + 1e-6, tag + '小地图几何落在给定盒内');
-  check(api.flowMinimapGrid(layout, minimap).counts.length > 0, tag + '小地图位图有内容');
+  const overview = api.flowOverviewShapes(layout);
+  check(
+    overview.length > 0 && overview.reduce((sum, group) => sum + group.count, 0) === layout.nodes.length,
+    tag + '小地图语义缩略图覆盖全部节点',
+    String(overview.reduce((sum, group) => sum + group.count, 0)),
+  );
+  const overviewEdges = api.flowOverviewEdges(layout);
+  check(overviewEdges.length > 0 && overviewEdges.length <= 8, tag + '小地图连线合并为不超过 8 条路径', String(overviewEdges.length));
 
   // 5) 建索引耗时有界（宽松上限，慢机器不误报）
   check(indexMs < 3000, tag + '建索引耗时在宽松上限内', indexMs + ' ms');

@@ -1,8 +1,8 @@
 // Presentational pieces of the code-flow view: edge layer, node element, class frame and status
 // overlay. They receive state and callbacks from CodeFlowDoc and never mutate shared state.
 
-// The tier a render actually uses: before the text is ready a large graph drops to the block tier
-// (shapes only), and the density tier is never raised.
+// The tier a render actually uses: before the text is ready a large graph drops to the block tier,
+// where the node views omit their labels for one frame; the density tier is never raised.
 function flowFirstPaintTier(lod, textReady) {
   const base = lod || 'full';
   if (textReady !== false) return base;
@@ -117,12 +117,13 @@ const FlowNodeView = React.memo(function FlowNodeView(props) {
     width: node.w + 'px',
     height: node.h + 'px',
   };
-  // Detail tiers: the full tier draws everything, the compact tier keeps the label only, and the
-  // block tier is a bare shape.
+  // Detail tiers: the full tier draws everything; compact and block keep a readable label
+  // (styled in screen pixels by the stylesheet) and drop the secondary information. The very
+  // first paint of a large graph passes showLabel=false so shapes can appear before text.
   const tier = props.lod || 'full';
   // The shape lives in the shared shape layer, so this element is the hit area and the text.
   const children = [];
-  if (tier !== 'block') {
+  if (props.showLabel !== false) {
     // A label that starts with a keyword shows it as a chip, in the colour of that keyword's
     // meaning; the rest of the label stays plain text.
     const chip = flowLabelChip(node.label, props.lang);
@@ -355,6 +356,7 @@ function FlowOverlay(props) {
 function flowWorldChildren(layout, visible, options) {
   const { currentPath, marks, hoverMark, pinnedId, hoverId, showNotes, handlers, lod, focusId, onFocus, chainNodes, groupOnly, lang } = options;
   const tier = flowFirstPaintTier(lod, options.textReady);
+  const showLabel = options.textReady !== false;
   // Roving tabindex: exactly one node is a tab stop, the one the keyboard focus is on, or the
   // first focusable node of the rendered window when the focus is elsewhere.
   let rovingId = '';
@@ -374,6 +376,9 @@ function flowWorldChildren(layout, visible, options) {
     // A collapsed group keeps one placeholder node so the layout can frame it; the frame draws it.
     if (node.kind === 'group') continue;
     if (node.kind === 'class' && node.classInfo) {
+      // At the overview tier the class silhouette carries the container; its DOM frame and
+      // header would be too small to read and would duplicate the silhouette.
+      if (tier === 'density') continue;
       backChildren.push(h(FlowClassFrame, { key: node.id, node, onToggle: handlers.onToggleClass }));
       continue;
     }
@@ -391,6 +396,7 @@ function flowWorldChildren(layout, visible, options) {
         key: node.id,
         node,
         lod: tier,
+        showLabel,
         lang,
         showNotes,
         currentPath,
@@ -407,5 +413,8 @@ function flowWorldChildren(layout, visible, options) {
       }),
     );
   }
+  // The coarsest tier paints the whole layout as semantic silhouettes instead of gray cells:
+  // paths grouped by node kind and edge style keep the overview cheap and readable.
+  if (tier === 'density') shapeChildren.push(...flowOverviewChildren(layout));
   return { backChildren, worldChildren, shapeChildren };
 }

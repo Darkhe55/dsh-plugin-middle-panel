@@ -3500,7 +3500,7 @@ result: () => layout,
 };
 }
 const FLOW_LOD_TIERS = ['full', 'compact', 'block', 'density'];
-const FLOW_LOD_ZOOM = { full: 0.9, compact: 0.5, block: 0.2 };
+const FLOW_LOD_ZOOM = { full: 0.9, compact: 0.5, block: 0.3 };
 const FLOW_LOD_HYSTERESIS = 0.05;
 function flowLodRank(tier) {
 const rank = FLOW_LOD_TIERS.indexOf(tier);
@@ -3680,37 +3680,6 @@ groups.set(key, { key, line: look.line, d: segment, count: 1 });
 }
 return [...groups.values()];
 }
-const FLOW_DENSITY_CELL = 128;
-const FLOW_DENSITY_MAX = 1024;
-function flowDensityGrid(layout) {
-const nodes = (layout && layout.nodes) || [];
-if (!nodes.length) return null;
-let minX = Infinity;
-let minY = Infinity;
-let maxX = -Infinity;
-let maxY = -Infinity;
-for (const node of nodes) {
-minX = Math.min(minX, node.x);
-minY = Math.min(minY, node.y);
-maxX = Math.max(maxX, node.x + node.w);
-maxY = Math.max(maxY, node.y + node.h);
-}
-const spanX = Math.max(1, maxX - minX);
-const spanY = Math.max(1, maxY - minY);
-const cell = Math.max(FLOW_DENSITY_CELL, Math.ceil(Math.max(spanX, spanY) / FLOW_DENSITY_MAX));
-const cols = Math.max(1, Math.ceil(spanX / cell));
-const rows = Math.max(1, Math.ceil(spanY / cell));
-const counts = new Uint16Array(cols * rows);
-let peak = 0;
-for (const node of nodes) {
-const cx = Math.min(cols - 1, Math.max(0, Math.floor((node.x + node.w / 2 - minX) / cell)));
-const cy = Math.min(rows - 1, Math.max(0, Math.floor((node.y + node.h / 2 - minY) / cell)));
-const at = cy * cols + cx;
-counts[at] = Math.min(65535, counts[at] + 1);
-if (counts[at] > peak) peak = counts[at];
-}
-return { cell, cols, rows, x: minX, y: minY, counts, peak };
-}
 function flowMinimapGeometry(layout, boxW, boxH) {
 const nodes = (layout && layout.nodes) || [];
 if (!nodes.length) return null;
@@ -3729,21 +3698,6 @@ const w = Math.max(1, maxX - minX + pad * 2);
 const h = Math.max(1, maxY - minY + pad * 2);
 const scale = Math.min(boxW / w, boxH / h);
 return { x: minX - pad, y: minY - pad, w, h, scale, width: w * scale, height: h * scale };
-}
-function flowMinimapGrid(layout, geometry) {
-const nodes = (layout && layout.nodes) || [];
-const cols = Math.max(1, Math.round(geometry.width));
-const rows = Math.max(1, Math.round(geometry.height));
-const counts = new Uint16Array(cols * rows);
-let peak = 0;
-for (const node of nodes) {
-const cx = Math.min(cols - 1, Math.max(0, Math.floor(((node.x + node.w / 2 - geometry.x) / geometry.w) * cols)));
-const cy = Math.min(rows - 1, Math.max(0, Math.floor(((node.y + node.h / 2 - geometry.y) / geometry.h) * rows)));
-const at = cy * cols + cx;
-counts[at] = Math.min(65535, counts[at] + 1);
-if (counts[at] > peak) peak = counts[at];
-}
-return { cols, rows, counts, peak };
 }
 function flowContentRect(layout) {
 const nodes = (layout && layout.nodes) || [];
@@ -3781,7 +3735,7 @@ x: clampAxis(view.x, stage.w - (rect.x + rect.w + slackX) * zoom, (slackX - rect
 y: clampAxis(view.y, stage.h - (rect.y + rect.h + slackY) * zoom, (slackY - rect.y) * zoom),
 };
 }
-const FLOW_DOM_PER_NODE = { full: 5, compact: 3, block: 2, density: 0 };
+const FLOW_DOM_PER_NODE = { full: 5, compact: 3, block: 3, density: 0 };
 const FLOW_DOM_PER_EDGE = { full: 3, compact: 2, block: 0, density: 0 };
 const FLOW_DOM_PER_GROUP = 4;
 const FLOW_DOM_BASE = 40;
@@ -3798,6 +3752,11 @@ function flowLodStep(lod, steps) {
 const total = Number(steps) || 0;
 const rank = flowLodRank(lod) + (total > 0 ? Math.round(total) : 0);
 return FLOW_LOD_TIERS[Math.max(0, Math.min(FLOW_LOD_TIERS.length - 1, rank))];
+}
+const FLOW_LOD_FRAME_PENALTY = 1;
+function flowFramePenalty(previous) {
+const value = Number(previous) || 0;
+return Math.min(FLOW_LOD_FRAME_PENALTY, Math.max(0, value + 1));
 }
 const FLOW_GRID_BASE = 26;
 function flowGridLayers(zoom) {

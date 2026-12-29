@@ -41,7 +41,6 @@ function CodeFlowDoc(props) {
   const defsRef = React.useRef(null);
   const shapeGroupRef = React.useRef(null);
   const zoomLabelRef = React.useRef(null);
-  const densityRef = React.useRef(null);
   const minimapStateRef = React.useRef(null);
   const domRefs = React.useMemo(
     () => ({ world: worldRef, worldBack: worldBackRef, grid: gridRef, gridCoarse: gridCoarseRef, edgeGroup: edgeGroupRef, defs: defsRef, shapeGroup: shapeGroupRef, zoomLabel: zoomLabelRef, minimap: minimapStateRef }),
@@ -86,10 +85,15 @@ function CodeFlowDoc(props) {
   const stage = useFlowStageSize(stageRef);
   // A one-second window below 40 fps during panning or zooming costs one detail tier.
   const onSlowFrame = (fps) => {
-    setLodPenalty((value) => Math.min(3, value + 1));
+    setLodPenalty((value) => flowFramePenalty(value));
     setSlowFrame(fps);
   };
-  const frameWatch = useFlowFrameWatch(onSlowFrame);
+  // The drop is a loan for the duration of the gesture, never a permanent sentence.
+  const resetFrameGuard = () => {
+    setLodPenalty(0);
+    setSlowFrame(0);
+  };
+  const frameWatch = useFlowFrameWatch(onSlowFrame, resetFrameGuard);
   const { view, viewRef, applyView } = useFlowViewport(stageRef, domRefs, commitRef, {
     clampRef,
     onWrite: () => {
@@ -221,8 +225,6 @@ function CodeFlowDoc(props) {
   // the way back.
   const lineOverBudget = budget.reasons.indexOf('line-nodes') >= 0 && !lineOverride;
   const densityOn = lod === 'density';
-  const densityGrid = React.useMemo(() => (densityOn ? flowDensityGrid(layout) : null), [layout, densityOn]);
-  useFlowDensity(densityRef, densityGrid, densityOn);
   // Panning writes the DOM only. React hears about a new view when the render window, the detail
   // tier or an open card depends on it.
   commitRef.current = (next) => {
@@ -291,26 +293,10 @@ function CodeFlowDoc(props) {
     lang,
   });
 
-  // The density bitmap is drawn once per layout in world coordinates, so the viewport transform
-  // moves it like everything else in the world layer.
-  const densityCanvas = densityGrid
-    ? h('canvas', {
-        key: 'density',
-        className: 'dshcv-flowdensity',
-        ref: densityRef,
-        'aria-hidden': 'true',
-        style: {
-          left: densityGrid.x + 'px',
-          top: densityGrid.y + 'px',
-          width: densityGrid.cols * densityGrid.cell + 'px',
-          height: densityGrid.rows * densityGrid.cell + 'px',
-        },
-      })
-    : null;
   const stageChildren = [
     h('div', { key: 'grid', className: 'dshcv-flowgrid', ref: gridRef }),
     h('div', { key: 'grid-coarse', className: 'dshcv-flowgrid is-coarse', ref: gridCoarseRef }),
-    h('div', { key: 'world-back', className: 'dshcv-flowworld is-back', ref: worldBackRef }, densityCanvas, backChildren),
+    h('div', { key: 'world-back', className: 'dshcv-flowworld is-back', ref: worldBackRef }, backChildren),
   ];
   if (layout) {
     stageChildren.push(

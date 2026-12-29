@@ -26,7 +26,7 @@ const api = new Function(
     layoutSource +
     '\n' +
     dataSource +
-    '\nreturn { flowDetectLang, flowLangOf, flowAnalyzeFunctions, flowLineFlow, flowAnalyzeModule, flowLayout, flowImportSpecifiers, flowNodeBox, flowBuildLayout, flowCardPlacement, flowVisibleGraph, flowZoomAtPoint, flowNearestNodeInDirection, flowPinchView, flowPinchDistance, flowAdjacency, flowChainFrom, flowSearchNodes, flowMinimapGeometry, flowMinimapGrid, flowAnchorNode, flowFitView, flowContentRect, flowMinZoom, flowClampView, flowDomEstimate, flowLodStep, flowGridLayers, flowLayoutEffort, flowModuleSubset, flowLabelChip, flowClauseWord, flowDepthRails, flowComputeLayoutSteps, flowShapePathData };',
+    '\nreturn { flowDetectLang, flowLangOf, flowAnalyzeFunctions, flowLineFlow, flowAnalyzeModule, flowLayout, flowImportSpecifiers, flowNodeBox, flowBuildLayout, flowCardPlacement, flowVisibleGraph, flowZoomAtPoint, flowNearestNodeInDirection, flowPinchView, flowPinchDistance, flowAdjacency, flowChainFrom, flowSearchNodes, flowMinimapGeometry, flowAnchorNode, flowFitView, flowContentRect, flowMinZoom, flowClampView, flowDomEstimate, flowLodStep, flowFramePenalty, flowGridLayers, flowLayoutEffort, flowModuleSubset, flowLabelChip, flowClauseWord, flowDepthRails, flowComputeLayoutSteps, flowShapePathData, flowOverviewShapes, flowOverviewEdges };',
 )();
 
 let failures = 0;
@@ -805,6 +805,17 @@ check(src.includes('flowLang') && src.includes("flowMode ? t('源代码') : t('�
 check(src.includes('onBackToSource: () => switchFlowMode(false)') && viewSource.includes('props.onBackToSource'), '流程图工具栏复用同一返回源码入口');
 check(viewSource.includes('if (node.line)') && viewSource.includes("className: 'dshcv-flowlinenum'"), '逐行节点显示源码行号');
 check(viewSource.includes("data-style") && src.includes('data-style="blueprint"') && src.includes('data-style="neon"'), '内置多种流程图样式');
+check(
+  viewSource.includes('if (props.showLabel !== false)') && viewSource.includes('const showLabel = options.textReady !== false'),
+  '大图首帧只画形状，节点标签由 showLabel 延后到下一帧',
+);
+check(
+  viewSource.includes('data-lod="compact"] .dshcv-flowlabel') &&
+    viewSource.includes('data-lod="block"] .dshcv-flowlabel') &&
+    viewSource.includes('data-lod="compact"] .dshcv-flowgrouptitle') &&
+    viewSource.includes('data-lod="block"] .dshcv-flowclasshead'),
+  '精简、色块与概览档的主标签、分组标题和类标题保持屏幕可读字号',
+);
 check(viewSource.includes("flowReadWhole") && viewSource.includes('result.eof') && !viewSource.includes('maxPages') && viewSource.includes('flowReadWhole(sessionId, docPath'), '流程图读取完整文件，不受预览分页上限限制');
 check(!viewSource.includes("addEventListener('keydown'") && !viewSource.includes('addEventListener("keydown"'), '流程图不新增全局键盘快捷键');
 check(viewSource.includes('useFlowStageKeys') && viewSource.includes("key === 'Escape'") && viewSource.includes('flowNearestNodeInDirection'), '舞台元素自带键盘处理：方向键、Esc、缩放');
@@ -814,7 +825,14 @@ check(viewSource.includes('flowStyleMenuKey') && viewSource.includes('onCloseSty
 check(viewSource.includes('flowChainFrom') && viewSource.includes('is-chain') && viewSource.includes('has-chain'), '沿控制流路径高亮');
 check(viewSource.includes('flowSearchNodes') && viewSource.includes('dshcv-flowsearch') && viewSource.includes('useFlowSearch'), '工具栏提供按名称或行号搜索定位');
 check(viewSource.includes('onZoom100') && viewSource.includes('onResetView'), '工具栏提供实际大小与回到初始视图');
-check(viewSource.includes('FlowMinimap') && viewSource.includes('dshcv-flowminimapframe'), '小地图提供密度位图与视口框');
+check(
+  viewSource.includes('FlowMinimap') &&
+    viewSource.includes('dshcv-flowminimapframe') &&
+    viewSource.includes('dshcv-flowminimapmap') &&
+    viewSource.includes('flowOverviewShapes') &&
+    !viewSource.includes('dshcv-flowminimapcanvas'),
+  '小地图用语义节点缩略图与视口框渲染，不再是灰色密度位图',
+);
 check(viewSource.includes('useFlowAnchor') && viewSource.includes('flowAnchorNode'), '粒度切换以当前节点为锚点');
 
 // —— 键盘与触控导航 ——
@@ -870,8 +888,28 @@ check(
   minimapGeometry && minimapGeometry.x === -24 && minimapGeometry.y === -24 && Math.abs(minimapGeometry.scale - Math.min(184 / minimapGeometry.w, 124 / minimapGeometry.h)) < 1e-9,
   '小地图几何按布局边界与盒子尺寸换算',
 );
-const minimapGrid = api.flowMinimapGrid({ nodes: [{ x: 0, y: 0, w: 100, h: 50 }] }, minimapGeometry);
-check(minimapGrid.cols === Math.round(minimapGeometry.width) && minimapGrid.peak === 1, '小地图位图按自身像素分辨率统计节点');
+const overviewLayout = {
+  nodes: [
+    { id: 'a', kind: 'function', x: 0, y: 0, w: 100, h: 50 },
+    { id: 'b', kind: 'decision', x: 200, y: 0, w: 80, h: 60 },
+    { id: 'c', kind: 'function', x: 400, y: 200, w: 100, h: 50 },
+  ],
+  edges: [
+    { id: 'e1', from: 'a', to: 'b', kind: 'call' },
+    { id: 'e2', from: 'b', to: 'c', kind: 'false' },
+  ],
+};
+const overviewShapes = api.flowOverviewShapes(overviewLayout);
+check(
+  overviewShapes.length === 2 &&
+    overviewShapes.every((group) => group.d && group.count > 0) &&
+    overviewShapes.reduce((sum, group) => sum + group.count, 0) === 3,
+  '小地图概览按节点类型合并路径并覆盖全部节点',
+  JSON.stringify(overviewShapes.map((group) => [group.kind, group.count])),
+);
+const overviewEdges = api.flowOverviewEdges(overviewLayout);
+check(overviewEdges.length === 2 && overviewEdges.every((group) => group.d.startsWith('M')), '小地图概览按线型合并连线路径', JSON.stringify(overviewEdges.map((group) => group.key)));
+check(api.flowFramePenalty(0) === 1 && api.flowFramePenalty(1) === 1 && api.flowFramePenalty(9) === 1, '帧率守卫的惩罚有上限，不会累计降到底');
 const anchorLayout = {
   nodes: [
     { id: 'a', label: 'parseConfig', startLine: 10, endLine: 20 },
@@ -1017,7 +1055,7 @@ const modulePath = api.flowShapePathData({ kind: 'module', x: 0, y: 0, w: 200, h
 check(modulePath.tab.indexOf('M12,1') >= 0, '模块页签单独一条路径', modulePath.tab);
 check(src.includes("className: 'dshcv-flowshapes'") && src.includes('h(FlowShapeLayer,') && src.includes('groupRef: shapeGroupRef'), '形状层挂在舞台层并跟随视口');
 check(!src.includes('dshcv-flowtextwrap'), '节点不再包一层文本容器');
-check(src.includes("const FLOW_DOM_PER_NODE = { full: 5, compact: 3, block: 2, density: 0 };"), '节点 DOM 估算随瘦身下调');
+check(src.includes("const FLOW_DOM_PER_NODE = { full: 5, compact: 3, block: 3, density: 0 };"), '节点 DOM 估算计入各可读档位的标签');
 
 if (failures) {
   console.log('失败 ' + failures + ' 项');

@@ -9799,7 +9799,9 @@ const FLOW_CSS = [
 '.dshcv-flowsearchinput:focus{outline:none;border-color:var(--dsw-alias-brand-primary)}',
 '.dshcv-flowsearchcount{color:var(--dsw-alias-label-secondary);font-size:11px;white-space:nowrap}',
 '.dshcv-flowminimap{position:absolute;right:12px;bottom:12px;z-index:15;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-bg-overlay) 88%,var(--dsw-alias-bg-base));overflow:hidden;cursor:crosshair;touch-action:none}',
-'.dshcv-flowminimapcanvas{position:absolute;left:0;top:0;display:block;image-rendering:pixelated;opacity:.75;pointer-events:none}',
+'.dshcv-flowminimapmap{position:absolute;left:0;top:0;display:block;overflow:visible;pointer-events:none}',
+'.dshcv-flowminimapmap .dshcv-flowmininode{stroke:none;fill:color-mix(in srgb,var(--node-accent) 72%,transparent);transition:none;filter:none}',
+'.dshcv-flowminimapmap .dshcv-flowmineedge{stroke-width:1px;opacity:.55;filter:none}',
 '.dshcv-flowminimapframe{position:absolute;left:0;top:0;box-sizing:border-box;border:1.5px solid var(--flow-accent);border-radius:3px;background:color-mix(in srgb,var(--flow-accent) 12%,transparent);pointer-events:none}',
 '.dshcv-flowedges.has-chain .dshcv-flowedgegroup:not(.is-chain):not(.is-hot){opacity:.32}',
 '.dshcv-flowworld.has-chain .dshcv-flownode:not(.is-chain):not(.is-pinned):not(.is-hovered){opacity:.42}',
@@ -9836,7 +9838,7 @@ const FLOW_CSS = [
 '.dshcv-flownode.kind-guard,.dshcv-flownode.kind-jump,.dshcv-flownode.kind-comment,.dshcv-flownode.kind-connector,.dshcv-flownode.kind-declare{--node-accent:var(--flow-sub)}',
 '.dshcv-flowshape{--node-accent:var(--flow-accent)}',
 '.dshcv-flowshape.kind-function,.dshcv-flowshape.kind-method,.dshcv-flowshape.kind-constructor,.dshcv-flowshape.kind-arrow,.dshcv-flowshape.kind-subroutine,.dshcv-flowshape.kind-top{--node-accent:var(--flow-function)}',
-'.dshcv-flowshape.kind-module,.dshcv-flowtabshape{--node-accent:var(--flow-module)}',
+'.dshcv-flowshape.kind-module,.dshcv-flowshape.kind-class,.dshcv-flowtabshape{--node-accent:var(--flow-module)}',
 '.dshcv-flowshape.kind-decision{--node-accent:var(--flow-decision)}',
 '.dshcv-flowshape.kind-terminal,.dshcv-flowshape.kind-start,.dshcv-flowshape.kind-end{--node-accent:var(--flow-terminal)}',
 '.dshcv-flowshape.kind-io{--node-accent:var(--flow-io)}',
@@ -9938,8 +9940,9 @@ const FLOW_CSS = [
 '.dshcv-flowlegenditem.kind-declare .dshcv-flowshape{stroke-dasharray:5 4}',
 '.dshcv-flowlegenditem.kind-connector .dshcv-flowshape{fill:transparent}',
 '.dshcv-flowlegendsvg{flex:0 0 auto;display:block}',
-'.dshcv-flow[data-lod="block"] .dshcv-flowgrouptitle,.dshcv-flow[data-lod="density"] .dshcv-flowgrouptitle{height:auto;min-height:16px;overflow:visible;font-size:calc(11px * var(--flow-inv-zoom,1));line-height:1.2}',
-'.dshcv-flowdensity{position:absolute;left:0;top:0;z-index:0;pointer-events:none;image-rendering:pixelated;opacity:.55}',
+'.dshcv-flow[data-lod="compact"] .dshcv-flowgrouptitle,.dshcv-flow[data-lod="block"] .dshcv-flowgrouptitle,.dshcv-flow[data-lod="density"] .dshcv-flowgrouptitle{height:auto;min-height:max(16px,calc(16px * var(--flow-inv-zoom,1)));overflow:visible;font-size:max(11px,calc(11px * var(--flow-inv-zoom,1)));line-height:1.2}',
+'.dshcv-flowoverviewpath{fill:color-mix(in srgb,var(--node-accent) 34%,var(--flow-node-bg));stroke:color-mix(in srgb,var(--node-accent) 85%,var(--flow-node-border));stroke-width:1.2px;transition:none}',
+'.dshcv-flowoverviewedge{stroke:var(--flow-edge-soft);opacity:.5;stroke-width:1px}',
 '.dshcv-flowlodhint{position:absolute;left:50%;bottom:14px;z-index:20;transform:translateX(-50%);padding:4px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-bg-overlay) 92%,var(--dsw-alias-bg-base));color:var(--dsw-alias-label-secondary);font-size:11px;line-height:1.4;white-space:nowrap;pointer-events:none}',
 '.dshcv-flowgroup,.dshcv-flowclass{transition:left .25s ease,top .25s ease,width .25s ease,height .25s ease}',
 '.dshcv-flowgroup .dshcv-flowgrouptitle{border:0;background:transparent;padding:0;cursor:pointer;pointer-events:auto;text-align:left}',
@@ -9957,6 +9960,20 @@ const FLOW_CSS = [
 '.dshcv-flowcardlink{position:absolute;inset:0;z-index:19;pointer-events:none;overflow:visible}',
 '.dshcv-flowcardlink path{fill:none;stroke:var(--flow-accent);stroke-width:1.4;stroke-dasharray:3 3;opacity:.75}',
 '@media (prefers-reduced-motion: reduce){.dshcv-flowgroup,.dshcv-flowclass,.dshcv-flowcardlink path{animation:none!important;transition:none!important}}',
+'.dshcv-flow[data-lod="compact"] .dshcv-flownode{padding-left:max(14px,calc(10px * var(--flow-inv-zoom,1)));padding-right:max(14px,calc(10px * var(--flow-inv-zoom,1)))}',
+'.dshcv-flow[data-lod="compact"] .dshcv-flownode.kind-decision{padding:0 15%}',
+'.dshcv-flow[data-lod="compact"] .dshcv-flowlabel{font-size:max(12px,calc(11px * var(--flow-inv-zoom,1)));line-height:1.25}',
+'.dshcv-flow[data-lod="compact"] .dshcv-flowchip{font-size:max(9.5px,calc(8.5px * var(--flow-inv-zoom,1)));padding:calc(1px * var(--flow-inv-zoom,1)) calc(4px * var(--flow-inv-zoom,1));border-radius:calc(5px * var(--flow-inv-zoom,1));margin-right:calc(4px * var(--flow-inv-zoom,1))}',
+'.dshcv-flow[data-lod="block"] .dshcv-flownode{padding-left:max(4px,calc(5px * var(--flow-inv-zoom,1)));padding-right:max(4px,calc(5px * var(--flow-inv-zoom,1)))}',
+'.dshcv-flow[data-lod="block"] .dshcv-flownode.kind-decision{padding:0 14%}',
+'.dshcv-flow[data-lod="block"] .dshcv-flowlabel{font-size:max(10px,calc(9.5px * var(--flow-inv-zoom,1)));line-height:1.05}',
+'.dshcv-flow[data-lod="block"] .dshcv-flowchip{font-size:max(8.5px,calc(8px * var(--flow-inv-zoom,1)));padding:calc(0.5px * var(--flow-inv-zoom,1)) calc(3px * var(--flow-inv-zoom,1));border-radius:calc(4px * var(--flow-inv-zoom,1));margin-right:calc(3px * var(--flow-inv-zoom,1))}',
+'.dshcv-flow[data-lod="compact"] .dshcv-flowclasshead,.dshcv-flow[data-lod="block"] .dshcv-flowclasshead{padding-left:max(8px,calc(8px * var(--flow-inv-zoom,1)));padding-right:max(8px,calc(8px * var(--flow-inv-zoom,1)));gap:max(5px,calc(6px * var(--flow-inv-zoom,1)))}',
+'.dshcv-flow[data-lod="compact"] .dshcv-flowclasstitle,.dshcv-flow[data-lod="block"] .dshcv-flowclasstitle,.dshcv-flow[data-lod="compact"] .dshcv-flowclasschev,.dshcv-flow[data-lod="block"] .dshcv-flowclasschev{font-size:max(12px,calc(11px * var(--flow-inv-zoom,1)))}',
+'.dshcv-flow[data-lod="compact"] .dshcv-flowclassbadge,.dshcv-flow[data-lod="block"] .dshcv-flowclassbadge{width:max(18px,calc(16px * var(--flow-inv-zoom,1)));height:max(18px,calc(16px * var(--flow-inv-zoom,1)));font-size:max(10px,calc(10px * var(--flow-inv-zoom,1)))}',
+'.dshcv-flow[data-lod="block"] .dshcv-flowclassbadge,.dshcv-flow[data-lod="block"] .dshcv-flowclasscount{display:none}',
+'.dshcv-flow[data-lod="compact"] .dshcv-flowgroupchev,.dshcv-flow[data-lod="block"] .dshcv-flowgroupchev,.dshcv-flow[data-lod="density"] .dshcv-flowgroupchev{width:max(10px,calc(10px * var(--flow-inv-zoom,1)));font-size:max(10px,calc(10px * var(--flow-inv-zoom,1)))}',
+'.dshcv-flow[data-lod="compact"] .dshcv-flowgroupcount,.dshcv-flow[data-lod="block"] .dshcv-flowgroupcount,.dshcv-flow[data-lod="density"] .dshcv-flowgroupcount{font-size:max(10px,calc(10px * var(--flow-inv-zoom,1)))}',
 ].join('\n');
 function flowExtOf(path) {
 const match = /\.([A-Za-z0-9]+)$/.exec(flowSlashPath(path));
@@ -14104,6 +14121,53 @@ const out = [h('path', { key: node.id + ':shape', className: 'dshcv-flowshape' +
 if (parts.tab) out.push(h('path', { key: node.id + ':tab', className: 'dshcv-flowtabshape' + suffix, d: parts.tab }));
 return out;
 }
+function flowOverviewShapes(layout) {
+const groups = new Map();
+for (const node of (layout && layout.nodes) || []) {
+if (!node || node.kind === 'group' || !(node.w > 0) || !(node.h > 0)) continue;
+const kind = String(node.kind || 'process');
+const part = flowShapePathData(node);
+if (!part || !part.shape) continue;
+const group = groups.get(kind);
+if (group) {
+group.d += part.shape;
+group.count += 1;
+} else {
+groups.set(kind, { key: kind, kind, d: part.shape, count: 1 });
+}
+}
+return [...groups.values()];
+}
+function flowOverviewEdges(layout) {
+return flowMergeEdges(layout && layout.edges, flowNodeMap(layout));
+}
+const flowOverviewChildCache = new WeakMap();
+function flowOverviewChildren(layout) {
+if (layout && typeof layout === 'object') {
+const cached = flowOverviewChildCache.get(layout);
+if (cached) return cached;
+}
+const edges = flowOverviewEdges(layout);
+const nodes = flowOverviewShapes(layout);
+const children = [
+...edges.map((group) =>
+h('path', {
+key: 'overview-edge:' + group.key,
+className: 'dshcv-flowedge dshcv-flowoverviewedge' + (group.line ? ' ' + group.line : ''),
+d: group.d,
+}),
+),
+...nodes.map((group) =>
+h('path', {
+key: 'overview-node:' + group.kind,
+className: 'dshcv-flowshape dshcv-flowoverviewpath kind-' + group.kind,
+d: group.d,
+}),
+),
+];
+if (layout && typeof layout === 'object') flowOverviewChildCache.set(layout, children);
+return children;
+}
 function FlowCodePreview(props) {
 const code = String(props.code || '');
 const startLine = Number(props.startLine) || 1;
@@ -14712,7 +14776,7 @@ window.__dshCanvasReport = wrapped;
 }
 }
 const FLOW_LOD_TIERS = ['full', 'compact', 'block', 'density'];
-const FLOW_LOD_ZOOM = { full: 0.9, compact: 0.5, block: 0.2 };
+const FLOW_LOD_ZOOM = { full: 0.9, compact: 0.5, block: 0.3 };
 const FLOW_LOD_HYSTERESIS = 0.05;
 function flowLodRank(tier) {
 const rank = FLOW_LOD_TIERS.indexOf(tier);
@@ -14892,37 +14956,6 @@ groups.set(key, { key, line: look.line, d: segment, count: 1 });
 }
 return [...groups.values()];
 }
-const FLOW_DENSITY_CELL = 128;
-const FLOW_DENSITY_MAX = 1024;
-function flowDensityGrid(layout) {
-const nodes = (layout && layout.nodes) || [];
-if (!nodes.length) return null;
-let minX = Infinity;
-let minY = Infinity;
-let maxX = -Infinity;
-let maxY = -Infinity;
-for (const node of nodes) {
-minX = Math.min(minX, node.x);
-minY = Math.min(minY, node.y);
-maxX = Math.max(maxX, node.x + node.w);
-maxY = Math.max(maxY, node.y + node.h);
-}
-const spanX = Math.max(1, maxX - minX);
-const spanY = Math.max(1, maxY - minY);
-const cell = Math.max(FLOW_DENSITY_CELL, Math.ceil(Math.max(spanX, spanY) / FLOW_DENSITY_MAX));
-const cols = Math.max(1, Math.ceil(spanX / cell));
-const rows = Math.max(1, Math.ceil(spanY / cell));
-const counts = new Uint16Array(cols * rows);
-let peak = 0;
-for (const node of nodes) {
-const cx = Math.min(cols - 1, Math.max(0, Math.floor((node.x + node.w / 2 - minX) / cell)));
-const cy = Math.min(rows - 1, Math.max(0, Math.floor((node.y + node.h / 2 - minY) / cell)));
-const at = cy * cols + cx;
-counts[at] = Math.min(65535, counts[at] + 1);
-if (counts[at] > peak) peak = counts[at];
-}
-return { cell, cols, rows, x: minX, y: minY, counts, peak };
-}
 function flowMinimapGeometry(layout, boxW, boxH) {
 const nodes = (layout && layout.nodes) || [];
 if (!nodes.length) return null;
@@ -14941,21 +14974,6 @@ const w = Math.max(1, maxX - minX + pad * 2);
 const h = Math.max(1, maxY - minY + pad * 2);
 const scale = Math.min(boxW / w, boxH / h);
 return { x: minX - pad, y: minY - pad, w, h, scale, width: w * scale, height: h * scale };
-}
-function flowMinimapGrid(layout, geometry) {
-const nodes = (layout && layout.nodes) || [];
-const cols = Math.max(1, Math.round(geometry.width));
-const rows = Math.max(1, Math.round(geometry.height));
-const counts = new Uint16Array(cols * rows);
-let peak = 0;
-for (const node of nodes) {
-const cx = Math.min(cols - 1, Math.max(0, Math.floor(((node.x + node.w / 2 - geometry.x) / geometry.w) * cols)));
-const cy = Math.min(rows - 1, Math.max(0, Math.floor(((node.y + node.h / 2 - geometry.y) / geometry.h) * rows)));
-const at = cy * cols + cx;
-counts[at] = Math.min(65535, counts[at] + 1);
-if (counts[at] > peak) peak = counts[at];
-}
-return { cols, rows, counts, peak };
 }
 function flowContentRect(layout) {
 const nodes = (layout && layout.nodes) || [];
@@ -14993,7 +15011,7 @@ x: clampAxis(view.x, stage.w - (rect.x + rect.w + slackX) * zoom, (slackX - rect
 y: clampAxis(view.y, stage.h - (rect.y + rect.h + slackY) * zoom, (slackY - rect.y) * zoom),
 };
 }
-const FLOW_DOM_PER_NODE = { full: 5, compact: 3, block: 2, density: 0 };
+const FLOW_DOM_PER_NODE = { full: 5, compact: 3, block: 3, density: 0 };
 const FLOW_DOM_PER_EDGE = { full: 3, compact: 2, block: 0, density: 0 };
 const FLOW_DOM_PER_GROUP = 4;
 const FLOW_DOM_BASE = 40;
@@ -15010,6 +15028,11 @@ function flowLodStep(lod, steps) {
 const total = Number(steps) || 0;
 const rank = flowLodRank(lod) + (total > 0 ? Math.round(total) : 0);
 return FLOW_LOD_TIERS[Math.max(0, Math.min(FLOW_LOD_TIERS.length - 1, rank))];
+}
+const FLOW_LOD_FRAME_PENALTY = 1;
+function flowFramePenalty(previous) {
+const value = Number(previous) || 0;
+return Math.min(FLOW_LOD_FRAME_PENALTY, Math.max(0, value + 1));
 }
 const FLOW_GRID_BASE = 26;
 function flowGridLayers(zoom) {
@@ -15382,30 +15405,6 @@ return (node) => {
 anchorRef.current = node ? { name: String(node.label || node.name || ''), line: node.startLine || node.line || 0 } : null;
 };
 }
-function flowDrawDensity(canvas, grid) {
-if (!canvas || !grid) return;
-canvas.width = grid.cols;
-canvas.height = grid.rows;
-const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
-if (!ctx) return;
-ctx.clearRect(0, 0, grid.cols, grid.rows);
-const peak = Math.max(1, grid.peak);
-for (let row = 0; row < grid.rows; row += 1) {
-for (let col = 0; col < grid.cols; col += 1) {
-const count = grid.counts[row * grid.cols + col];
-if (!count) continue;
-const alpha = Math.min(0.92, 0.18 + 0.74 * Math.sqrt(count / peak));
-ctx.fillStyle = 'rgba(128,128,128,' + alpha.toFixed(3) + ')';
-ctx.fillRect(col, row, 1, 1);
-}
-}
-}
-function useFlowDensity(canvasRef, grid, active) {
-React.useEffect(() => {
-if (!active || !grid) return;
-flowDrawDensity(canvasRef.current, grid);
-}, [canvasRef, grid, active]);
-}
 function useFlowStageDrag(options) {
 const { viewRef, applyView } = options;
 const dragRef = React.useRef(null);
@@ -15620,16 +15619,19 @@ true,
 const FLOW_FRAME_WINDOW_MS = 1000;
 const FLOW_FRAME_MIN_FPS = 40;
 const FLOW_FRAME_IDLE_MS = 600;
-function useFlowFrameWatch(onSlow) {
+function useFlowFrameWatch(onSlow, onIdle) {
 const stateRef = React.useRef({ raf: 0, lastWrite: 0, windowStart: 0, frames: 0 });
 const onSlowRef = React.useRef(onSlow);
 onSlowRef.current = onSlow;
+const onIdleRef = React.useRef(onIdle);
+onIdleRef.current = onIdle;
 const tick = (now) => {
 const state = stateRef.current;
 if (now - state.lastWrite > FLOW_FRAME_IDLE_MS) {
 state.raf = 0;
 state.windowStart = 0;
 state.frames = 0;
+if (typeof onIdleRef.current === 'function') onIdleRef.current();
 return;
 }
 if (!state.windowStart) state.windowStart = now;
@@ -16766,12 +16768,9 @@ return { geometry, frameRef, jump };
 }
 function FlowMinimap(props) {
 const { layout, geometry, frameRef, onJump } = props;
-const canvasRef = React.useRef(null);
 const draggingRef = React.useRef(false);
-const grid = React.useMemo(() => (geometry ? flowMinimapGrid(layout, geometry) : null), [layout, geometry]);
-React.useEffect(() => {
-if (grid) flowDrawDensity(canvasRef.current, grid);
-}, [grid]);
+const edges = React.useMemo(() => flowOverviewEdges(layout), [layout]);
+const shapes = React.useMemo(() => flowOverviewShapes(layout), [layout]);
 if (!geometry) return null;
 const jumpAt = (event) => {
 const box = event.currentTarget.getBoundingClientRect();
@@ -16803,7 +16802,34 @@ onPointerCancel: () => {
 draggingRef.current = false;
 },
 },
-h('canvas', { className: 'dshcv-flowminimapcanvas', ref: canvasRef, style: { width: geometry.width + 'px', height: geometry.height + 'px' } }),
+h(
+'svg',
+{
+className: 'dshcv-flowminimapmap',
+width: geometry.width,
+height: geometry.height,
+viewBox: geometry.x + ' ' + geometry.y + ' ' + geometry.w + ' ' + geometry.h,
+preserveAspectRatio: 'none',
+'aria-hidden': 'true',
+focusable: 'false',
+},
+[
+...edges.map((group) =>
+h('path', {
+key: 'e:' + group.key,
+className: 'dshcv-flowedge dshcv-flowmineedge' + (group.line ? ' ' + group.line : ''),
+d: group.d,
+}),
+),
+...shapes.map((group) =>
+h('path', {
+key: 'n:' + group.kind,
+className: 'dshcv-flowshape dshcv-flowmininode kind-' + group.kind,
+d: group.d,
+}),
+),
+],
+),
 h('div', { className: 'dshcv-flowminimapframe', ref: frameRef }),
 );
 }
@@ -16914,7 +16940,7 @@ height: node.h + 'px',
 };
 const tier = props.lod || 'full';
 const children = [];
-if (tier !== 'block') {
+if (props.showLabel !== false) {
 const chip = flowLabelChip(node.label, props.lang);
 if (chip) {
 children.push(h('span', { key: 'chip', className: 'dshcv-flowchip tone-' + chip.tone }, chip.word));
@@ -17127,6 +17153,7 @@ return null;
 function flowWorldChildren(layout, visible, options) {
 const { currentPath, marks, hoverMark, pinnedId, hoverId, showNotes, handlers, lod, focusId, onFocus, chainNodes, groupOnly, lang } = options;
 const tier = flowFirstPaintTier(lod, options.textReady);
+const showLabel = options.textReady !== false;
 let rovingId = '';
 if (focusId && visible.nodes.some((node) => node.id === focusId)) rovingId = focusId;
 if (!rovingId) {
@@ -17143,6 +17170,7 @@ backChildren.push(h(FlowGroupFrame, { key: 'group:' + group.id, group, rails, on
 for (const node of visible.nodes) {
 if (node.kind === 'group') continue;
 if (node.kind === 'class' && node.classInfo) {
+if (tier === 'density') continue;
 backChildren.push(h(FlowClassFrame, { key: node.id, node, onToggle: handlers.onToggleClass }));
 continue;
 }
@@ -17158,6 +17186,7 @@ h(FlowNodeView, {
 key: node.id,
 node,
 lod: tier,
+showLabel,
 lang,
 showNotes,
 currentPath,
@@ -17174,6 +17203,7 @@ tabIndex: node.id === rovingId ? 0 : -1,
 }),
 );
 }
+if (tier === 'density') shapeChildren.push(...flowOverviewChildren(layout));
 return { backChildren, worldChildren, shapeChildren };
 }
 function FlowShapeLayer(props) {
@@ -17229,7 +17259,6 @@ const edgeGroupRef = React.useRef(null);
 const defsRef = React.useRef(null);
 const shapeGroupRef = React.useRef(null);
 const zoomLabelRef = React.useRef(null);
-const densityRef = React.useRef(null);
 const minimapStateRef = React.useRef(null);
 const domRefs = React.useMemo(
 () => ({ world: worldRef, worldBack: worldBackRef, grid: gridRef, gridCoarse: gridCoarseRef, edgeGroup: edgeGroupRef, defs: defsRef, shapeGroup: shapeGroupRef, zoomLabel: zoomLabelRef, minimap: minimapStateRef }),
@@ -17270,10 +17299,14 @@ idleRef,
 });
 const stage = useFlowStageSize(stageRef);
 const onSlowFrame = (fps) => {
-setLodPenalty((value) => Math.min(3, value + 1));
+setLodPenalty((value) => flowFramePenalty(value));
 setSlowFrame(fps);
 };
-const frameWatch = useFlowFrameWatch(onSlowFrame);
+const resetFrameGuard = () => {
+setLodPenalty(0);
+setSlowFrame(0);
+};
+const frameWatch = useFlowFrameWatch(onSlowFrame, resetFrameGuard);
 const { view, viewRef, applyView } = useFlowViewport(stageRef, domRefs, commitRef, {
 clampRef,
 onWrite: () => {
@@ -17387,8 +17420,6 @@ const budgetKey = budget.level + ':' + budget.reasons.join(',');
 const lod = flowWindow.lod;
 const lineOverBudget = budget.reasons.indexOf('line-nodes') >= 0 && !lineOverride;
 const densityOn = lod === 'density';
-const densityGrid = React.useMemo(() => (densityOn ? flowDensityGrid(layout) : null), [layout, densityOn]);
-useFlowDensity(densityRef, densityGrid, densityOn);
 commitRef.current = (next) => {
 if (pinnedRef.current || hoverIdRef.current) return true;
 if (flowLodTier(next.zoom, lodRef.current) !== lodRef.current) return true;
@@ -17448,24 +17479,10 @@ textReady,
 groupOnly: lineOverBudget,
 lang,
 });
-const densityCanvas = densityGrid
-? h('canvas', {
-key: 'density',
-className: 'dshcv-flowdensity',
-ref: densityRef,
-'aria-hidden': 'true',
-style: {
-left: densityGrid.x + 'px',
-top: densityGrid.y + 'px',
-width: densityGrid.cols * densityGrid.cell + 'px',
-height: densityGrid.rows * densityGrid.cell + 'px',
-},
-})
-: null;
 const stageChildren = [
 h('div', { key: 'grid', className: 'dshcv-flowgrid', ref: gridRef }),
 h('div', { key: 'grid-coarse', className: 'dshcv-flowgrid is-coarse', ref: gridCoarseRef }),
-h('div', { key: 'world-back', className: 'dshcv-flowworld is-back', ref: worldBackRef }, densityCanvas, backChildren),
+h('div', { key: 'world-back', className: 'dshcv-flowworld is-back', ref: worldBackRef }, backChildren),
 ];
 if (layout) {
 stageChildren.push(

@@ -6,7 +6,7 @@ const path = require('path');
 const partsDir = path.join(__dirname, '..', 'src', 'parts');
 const names = fs
   .readdirSync(partsDir)
-  .filter((name) => /^(75|77|85)-codeflow-.*\.js$/.test(name) || name === '86-codeflow-density.js')
+  .filter((name) => /^(75|77|85)-codeflow-.*\.js$/.test(name))
   .sort();
 const source = names.map((name) => fs.readFileSync(path.join(partsDir, name), 'utf8')).join('\n');
 
@@ -19,7 +19,7 @@ globalThis.localStorage = {
 
 const api = new Function(
   source +
-    '\nreturn { FLOW_BUDGET, flowBudgetCheck, flowVisibleGraph, flowVisibleInRect, flowReadLangOverride, flowWriteLangOverride, flowDebugOn, flowApplyViewDom, flowWorldRect, flowViewportRect, flowRectContains, flowLodTier, flowLodForBudget, flowSpatialIndex, flowEdgeLook, flowMergeEdges, flowLayoutEffort, flowDensityGrid, flowDrawDensity, flowContentRect, flowMinZoom, flowClampView, flowDomEstimate, flowLodStep, flowGridLayers, flowBudgetHeavy, flowEdgeWeight, flowCardLink, flowTweenView, flowArrowSize, flowSizeArrowheads };',
+    '\nreturn { FLOW_BUDGET, flowBudgetCheck, flowVisibleGraph, flowVisibleInRect, flowReadLangOverride, flowWriteLangOverride, flowDebugOn, flowApplyViewDom, flowWorldRect, flowViewportRect, flowRectContains, flowLodTier, flowLodForBudget, flowSpatialIndex, flowEdgeLook, flowMergeEdges, flowLayoutEffort, flowContentRect, flowMinZoom, flowClampView, flowDomEstimate, flowLodStep, flowFramePenalty, flowGridLayers, flowBudgetHeavy, flowEdgeWeight, flowCardLink, flowTweenView, flowArrowSize, flowSizeArrowheads };',
 )();
 
 let failures = 0;
@@ -151,8 +151,10 @@ storage.delete('dsh.canvas.debug');
 const tier = api.flowLodTier;
 check(tier(1) === 'full' && tier(0.9) === 'full', 'zoom 0.9 起为全量档');
 check(tier(0.89) === 'compact' && tier(0.5) === 'compact', '0.5 到 0.9 为精简档');
-check(tier(0.49) === 'block' && tier(0.2) === 'block', '0.2 到 0.5 为色块档');
-check(tier(0.19) === 'density', '低于 0.2 为密度档');
+check(tier(0.49) === 'block' && tier(0.3) === 'block', '0.3 到 0.5 为色块档');
+check(tier(0.29) === 'density', '低于 0.3 为密度档');
+check(tier(0.26, 'block') === 'block' && tier(0.24, 'block') === 'density', '滞回：色块档在 0.25 附近稳定');
+check(tier(0.34, 'density') === 'density' && tier(0.36, 'density') === 'block', '密度档升到色块档需要越过滞回');
 check(tier(0.88, 'full') === 'full', '滞回：全量档在 0.85 以上不退回精简档');
 check(tier(0.84, 'full') === 'compact', '低于 0.85 才退回精简档');
 check(tier(0.92, 'compact') === 'compact', '滞回：精简档在 0.95 以下不升到全量档');
@@ -227,31 +229,12 @@ check(api.flowLayoutEffort(401).level === 'reduced' && api.flowLayoutEffort(401)
 check(api.flowLayoutEffort(1500).level === 'reduced', '1500 仍是降级排序');
 check(api.flowLayoutEffort(1501).level === 'minimal' && api.flowLayoutEffort(1501).sweeps === 0, '超过 1500 直接用分层顺序');
 
-// 14) 密度热区：计数、尺寸上限与一次绘制
-const denseNodes = [];
-for (let index = 0; index < 50; index += 1) denseNodes.push({ id: 'd' + index, x: index * 10, y: 0, w: 8, h: 8 });
-const denseGrid = api.flowDensityGrid({ nodes: denseNodes });
-const denseTotal = denseGrid.counts.reduce((sum, value) => sum + value, 0);
-check(denseTotal === 50, '密度网格收录全部节点', String(denseTotal));
-check(denseGrid.cols * denseGrid.rows <= 1024 * 1024, '密度位图不超过上限');
-const hugeGrid = api.flowDensityGrid({ nodes: [{ id: 'x', x: 0, y: 0, w: 10, h: 10 }, { id: 'y', x: 400000, y: 400000, w: 10, h: 10 }] });
-check(hugeGrid.cell > 128 && hugeGrid.cols <= 1024 && hugeGrid.rows <= 1024, '超大布局放大格子而不是位图', hugeGrid.cell + '/' + hugeGrid.cols + 'x' + hugeGrid.rows);
-const fills = [];
-const fakeCanvas = {
-  width: 0,
-  height: 0,
-  getContext: () => ({
-    clearRect: () => {},
-    fillRect: (x, y, w, h) => fills.push([x, y, w, h]),
-    set fillStyle(value) {
-      this.color = value;
-    },
-  }),
-};
-api.flowDrawDensity(fakeCanvas, denseGrid);
-check(fakeCanvas.width === denseGrid.cols && fakeCanvas.height === denseGrid.rows, '画布尺寸等于网格尺寸');
-check(fills.length > 0 && fills.length <= 50, '只为非空格子上色', String(fills.length));
-check(api.flowDrawDensity(null, denseGrid) === undefined, '缺少画布时不抛错');
+// 14) 帧率守卫：慢帧惩罚只降一档，连续慢帧窗口也不会累计到最低档
+check(api.flowFramePenalty(0) === 1, '首个慢帧窗口降一档', String(api.flowFramePenalty(0)));
+check(api.flowFramePenalty(1) === 1 && api.flowFramePenalty(5) === 1, '后续慢帧窗口不再继续累计');
+check(api.flowLodStep('full', api.flowFramePenalty(5)) === 'compact', '连续慢帧也只从全量降到精简');
+check(api.flowLodStep('compact', api.flowFramePenalty(5)) === 'block', '精简档慢帧只降到色块档');
+check(api.flowLodStep('compact', 0) === 'compact', '空闲恢复后档位回到自然档');
 
 // 15) 视口写入：反向缩放变量与缩放读数
 const styledLayer = { style: { transform: '', setProperty(name, value) { this[name] = value; } } };
@@ -267,6 +250,7 @@ check(api.flowBudgetCheck({ domElements: heavyDom }).reasons.indexOf('dom') >= 0
 check(api.flowBudgetCheck({ domElements: lightDom }).ok === true, '色块档的估算在预算内');
 check(api.flowLodForBudget('full', api.flowBudgetCheck({ domElements: heavyDom })) === 'compact', 'DOM 超预算降一档');
 check(api.flowDomEstimate({ nodes: 10, edges: 10, groups: 1, lod: 'compact' }) === 40 + 4 + 30 + 20, '估算按档位与数量累加');
+check(api.flowDomEstimate({ nodes: 10, edges: 0, groups: 0, lod: 'block' }) === 40 + 30, '色块档也计入每个节点的可读主标签');
 
 // 17) 降级顺序：先取消预取带，再降一档，仍超出则只画色块
 check(api.flowBudgetHeavy(api.flowBudgetCheck({})) === false, '预算内不算重负载');

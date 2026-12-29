@@ -206,6 +206,61 @@ function flowShapePaths(node, state) {
   return out;
 }
 
+// Overview silhouettes: the minimap and the zoomed-out tier draw the whole layout as one path per
+// node kind, so they keep the real shapes and semantic colours without mounting a node per item.
+function flowOverviewShapes(layout) {
+  const groups = new Map();
+  for (const node of (layout && layout.nodes) || []) {
+    if (!node || node.kind === 'group' || !(node.w > 0) || !(node.h > 0)) continue;
+    const kind = String(node.kind || 'process');
+    const part = flowShapePathData(node);
+    if (!part || !part.shape) continue;
+    const group = groups.get(kind);
+    if (group) {
+      group.d += part.shape;
+      group.count += 1;
+    } else {
+      groups.set(kind, { key: kind, kind, d: part.shape, count: 1 });
+    }
+  }
+  return [...groups.values()];
+}
+
+// The overview only needs to show where relations run, so the straight merged segments of the
+// coarsest edge layer are enough and keep thousands of edges in a handful of paths.
+function flowOverviewEdges(layout) {
+  return flowMergeEdges(layout && layout.edges, flowNodeMap(layout));
+}
+
+const flowOverviewChildCache = new WeakMap();
+
+function flowOverviewChildren(layout) {
+  if (layout && typeof layout === 'object') {
+    const cached = flowOverviewChildCache.get(layout);
+    if (cached) return cached;
+  }
+  const edges = flowOverviewEdges(layout);
+  const nodes = flowOverviewShapes(layout);
+  const children = [
+    ...edges.map((group) =>
+      h('path', {
+        key: 'overview-edge:' + group.key,
+        className: 'dshcv-flowedge dshcv-flowoverviewedge' + (group.line ? ' ' + group.line : ''),
+        d: group.d,
+      }),
+    ),
+    ...nodes.map((group) =>
+      h('path', {
+        key: 'overview-node:' + group.kind,
+        className: 'dshcv-flowshape dshcv-flowoverviewpath kind-' + group.kind,
+        d: group.d,
+      }),
+    ),
+  ];
+  if (layout && typeof layout === 'object') flowOverviewChildCache.set(layout, children);
+  return children;
+}
+
 function FlowCodePreview(props) {
   const code = String(props.code || '');
   const startLine = Number(props.startLine) || 1;

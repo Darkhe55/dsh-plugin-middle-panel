@@ -6,10 +6,12 @@ const FLOW_FRAME_WINDOW_MS = 1000;
 const FLOW_FRAME_MIN_FPS = 40;
 const FLOW_FRAME_IDLE_MS = 600;
 
-function useFlowFrameWatch(onSlow) {
+function useFlowFrameWatch(onSlow, onIdle) {
   const stateRef = React.useRef({ raf: 0, lastWrite: 0, windowStart: 0, frames: 0 });
   const onSlowRef = React.useRef(onSlow);
   onSlowRef.current = onSlow;
+  const onIdleRef = React.useRef(onIdle);
+  onIdleRef.current = onIdle;
 
   const tick = (now) => {
     const state = stateRef.current;
@@ -17,6 +19,8 @@ function useFlowFrameWatch(onSlow) {
       state.raf = 0;
       state.windowStart = 0;
       state.frames = 0;
+      // The interaction is over: give back the tier the guard borrowed.
+      if (typeof onIdleRef.current === 'function') onIdleRef.current();
       return;
     }
     if (!state.windowStart) state.windowStart = now;

@@ -1,5 +1,6 @@
-// Minimap of the flow view: a density bitmap of the whole layout plus the viewport frame. It is
-// screen-space, so the frame is written by flowApplyViewDom and a jump only moves the viewport.
+// Minimap of the flow view: a semantic silhouette of the whole layout plus the viewport frame.
+// It is screen-space, so the frame is written by flowApplyViewDom and a jump only moves the
+// viewport.
 
 const FLOW_MINIMAP_W = 184;
 const FLOW_MINIMAP_H = 124;
@@ -21,12 +22,9 @@ function useFlowMinimap(options) {
 
 function FlowMinimap(props) {
   const { layout, geometry, frameRef, onJump } = props;
-  const canvasRef = React.useRef(null);
   const draggingRef = React.useRef(false);
-  const grid = React.useMemo(() => (geometry ? flowMinimapGrid(layout, geometry) : null), [layout, geometry]);
-  React.useEffect(() => {
-    if (grid) flowDrawDensity(canvasRef.current, grid);
-  }, [grid]);
+  const edges = React.useMemo(() => flowOverviewEdges(layout), [layout]);
+  const shapes = React.useMemo(() => flowOverviewShapes(layout), [layout]);
   if (!geometry) return null;
   const jumpAt = (event) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -59,7 +57,34 @@ function FlowMinimap(props) {
         draggingRef.current = false;
       },
     },
-    h('canvas', { className: 'dshcv-flowminimapcanvas', ref: canvasRef, style: { width: geometry.width + 'px', height: geometry.height + 'px' } }),
+    h(
+      'svg',
+      {
+        className: 'dshcv-flowminimapmap',
+        width: geometry.width,
+        height: geometry.height,
+        viewBox: geometry.x + ' ' + geometry.y + ' ' + geometry.w + ' ' + geometry.h,
+        preserveAspectRatio: 'none',
+        'aria-hidden': 'true',
+        focusable: 'false',
+      },
+      [
+        ...edges.map((group) =>
+          h('path', {
+            key: 'e:' + group.key,
+            className: 'dshcv-flowedge dshcv-flowmineedge' + (group.line ? ' ' + group.line : ''),
+            d: group.d,
+          }),
+        ),
+        ...shapes.map((group) =>
+          h('path', {
+            key: 'n:' + group.kind,
+            className: 'dshcv-flowshape dshcv-flowmininode kind-' + group.kind,
+            d: group.d,
+          }),
+        ),
+      ],
+    ),
     h('div', { className: 'dshcv-flowminimapframe', ref: frameRef }),
   );
 }
