@@ -18,6 +18,21 @@ function useFlowFocusLines(options) {
   }, [lines, layout]);
 }
 
+// First paint of a large layout: frames and shapes go out first and the text arrives on the next
+// frame, so the view is interactive before hundreds of labels are laid out. A small layout paints
+// in one go, and the density tier stays what it is.
+function useFlowFirstPaint(layout) {
+  const [textLayout, setTextLayout] = React.useState(null);
+  const heavy = Boolean(layout && layout.nodes && layout.nodes.length > 200);
+  React.useEffect(() => {
+    if (!heavy || textLayout === layout) return undefined;
+    const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn) => setTimeout(fn, 0);
+    const handle = raf(() => setTextLayout(layout));
+    return () => (typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame(handle) : clearTimeout(handle));
+  }, [heavy, layout, textLayout]);
+  return !heavy || textLayout === layout;
+}
+
 function useFlowFollowMark(options) {
   const { mark, layout, path, stageRef, viewRef, applyView } = options;
   const followRef = React.useRef('');

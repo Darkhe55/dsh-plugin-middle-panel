@@ -1,6 +1,14 @@
 // Presentational pieces of the code-flow view: edge layer, node element, class frame and status
 // overlay. They receive state and callbacks from CodeFlowDoc and never mutate shared state.
 
+// The tier a render actually uses: before the text is ready a large graph drops to the block tier
+// (shapes only), and the density tier is never raised.
+function flowFirstPaintTier(lod, textReady) {
+  const base = lod || 'full';
+  if (textReady !== false) return base;
+  return base === 'full' || base === 'compact' ? 'block' : base;
+}
+
 // The edge layer is a stage-sized SVG whose group carries the viewport transform, so the strokes
 // keep their on-screen width at any zoom. The transform is written by flowApplyViewDom.
 function FlowEdgeLayer(props) {
@@ -350,7 +358,7 @@ function FlowOverlay(props) {
 // world coordinates, so the viewport is a single transform per layer.
 function flowWorldChildren(layout, visible, options) {
   const { currentPath, marks, hoverMark, pinnedId, hoverId, showNotes, handlers, lod, focusId, onFocus, chainNodes, groupOnly, lang } = options;
-  const tier = lod || 'full';
+  const tier = flowFirstPaintTier(lod, options.textReady);
   // Roving tabindex: exactly one node is a tab stop, the one the keyboard focus is on, or the
   // first focusable node of the rendered window when the focus is elsewhere.
   let rovingId = '';

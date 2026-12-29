@@ -102,6 +102,8 @@ function CodeFlowDoc(props) {
     useFlowHover(pinnedRef);
   useFlowWheel(stageRef, viewRef, applyView);
   const layout = model.layout;
+  // A large layout paints its frames and shapes first; the labels arrive on the next frame.
+  const textReady = useFlowFirstPaint(layout);
   // The zoom range and the soft pan border follow the current layout and stage size.
   const clampBounds = React.useMemo(
     () => ({ rect: flowContentRect(layout), stage, minZoom: flowMinZoom(layout, stage), maxZoom: FLOW_MAX_ZOOM }),
@@ -283,6 +285,7 @@ function CodeFlowDoc(props) {
     onFocus: focus.setFocusId,
     chainNodes: chain ? chain.nodes : null,
     lod,
+    textReady,
     groupOnly: lineOverBudget,
     lang,
   });
@@ -319,7 +322,7 @@ function CodeFlowDoc(props) {
         groupRef: edgeGroupRef,
         defsRef,
         viewRef,
-        lod,
+        lod: flowFirstPaintTier(lod, textReady),
         nodeMap,
         chainEdges: chain ? chain.edges : null,
         chainDim: Boolean(chain) && cardPinned,

@@ -968,6 +968,11 @@ check(
   String(framedEdges.length),
 );
 
+// —— 首次可交互：大图首帧只画框架与色块，文字在下一帧补上 ——
+check(src.includes('function flowFirstPaintTier(lod, textReady) {') && src.includes("return base === 'full' || base === 'compact' ? 'block' : base;"), '首帧降到只画形状的档位，密度档不抬升');
+check(src.includes('const textReady = useFlowFirstPaint(layout);') && src.includes('lod: flowFirstPaintTier(lod, textReady)'), '文档部件接上首帧两阶段渲染');
+check(src.includes('layout.nodes.length > 200'), '小图一次画完，不做两阶段');
+
 if (failures) {
   console.log('失败 ' + failures + ' 项');
   process.exit(1);

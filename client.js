@@ -15459,6 +15459,17 @@ if (typeof stop === 'function') stop();
 focusNode(node.id);
 }, [lines, layout]);
 }
+function useFlowFirstPaint(layout) {
+const [textLayout, setTextLayout] = React.useState(null);
+const heavy = Boolean(layout && layout.nodes && layout.nodes.length > 200);
+React.useEffect(() => {
+if (!heavy || textLayout === layout) return undefined;
+const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn) => setTimeout(fn, 0);
+const handle = raf(() => setTextLayout(layout));
+return () => (typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame(handle) : clearTimeout(handle));
+}, [heavy, layout, textLayout]);
+return !heavy || textLayout === layout;
+}
 function useFlowFollowMark(options) {
 const { mark, layout, path, stageRef, viewRef, applyView } = options;
 const followRef = React.useRef('');
@@ -16677,6 +16688,11 @@ h('canvas', { className: 'dshcv-flowminimapcanvas', ref: canvasRef, style: { wid
 h('div', { className: 'dshcv-flowminimapframe', ref: frameRef }),
 );
 }
+function flowFirstPaintTier(lod, textReady) {
+const base = lod || 'full';
+if (textReady !== false) return base;
+return base === 'full' || base === 'compact' ? 'block' : base;
+}
 function FlowEdgeLayer(props) {
 const { visibleEdges, stage, focusId, markerId, groupRef, defsRef, viewRef, lod, nodeMap, chainEdges } = props;
 const tier = lod || 'full';
@@ -16996,7 +17012,7 @@ return null;
 }
 function flowWorldChildren(layout, visible, options) {
 const { currentPath, marks, hoverMark, pinnedId, hoverId, showNotes, handlers, lod, focusId, onFocus, chainNodes, groupOnly, lang } = options;
-const tier = lod || 'full';
+const tier = flowFirstPaintTier(lod, options.textReady);
 let rovingId = '';
 if (focusId && visible.nodes.some((node) => node.id === focusId)) rovingId = focusId;
 if (!rovingId) {
@@ -17134,6 +17150,7 @@ const { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, l
 useFlowHover(pinnedRef);
 useFlowWheel(stageRef, viewRef, applyView);
 const layout = model.layout;
+const textReady = useFlowFirstPaint(layout);
 const clampBounds = React.useMemo(
 () => ({ rect: flowContentRect(layout), stage, minZoom: flowMinZoom(layout, stage), maxZoom: FLOW_MAX_ZOOM }),
 [layout, stage.w, stage.h],
@@ -17291,6 +17308,7 @@ focusId: focus.focusId,
 onFocus: focus.setFocusId,
 chainNodes: chain ? chain.nodes : null,
 lod,
+textReady,
 groupOnly: lineOverBudget,
 lang,
 });
@@ -17324,7 +17342,7 @@ markerId: markerRef.current,
 groupRef: edgeGroupRef,
 defsRef,
 viewRef,
-lod,
+lod: flowFirstPaintTier(lod, textReady),
 nodeMap,
 chainEdges: chain ? chain.edges : null,
 chainDim: Boolean(chain) && cardPinned,
