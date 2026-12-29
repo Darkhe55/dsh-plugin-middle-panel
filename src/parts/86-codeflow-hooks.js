@@ -216,7 +216,7 @@ function useFlowHover(pinnedRef) {
     commitHover(flowEmptyHover());
   };
   const openHoverNode = (nodeId) => {
-    if (pinnedRef.current) return;
+    if (pinnedRef.current === nodeId) return;
     commitHover({ id: nodeId, closing: false });
   };
   const closeHoverAfterDelay = (nodeId) => {
@@ -228,7 +228,7 @@ function useFlowHover(pinnedRef) {
     }, 180);
   };
   const maybeOpenHover = (nodeId) => {
-    if (pinnedRef.current) return;
+    if (pinnedRef.current === nodeId) return;
     clearEnterTimer();
     clearCloseTimer();
     if (hoverRef.current.id === nodeId) {
@@ -238,7 +238,7 @@ function useFlowHover(pinnedRef) {
     if (hoverRef.current.id) closeHoverAfterDelay(hoverRef.current.id);
     enterTimer.current = setTimeout(() => {
       enterTimer.current = 0;
-      if (pinnedRef.current || hoverRef.current.id === nodeId) return;
+      if (pinnedRef.current === nodeId || hoverRef.current.id === nodeId) return;
       openHoverNode(nodeId);
     }, 300);
   };
@@ -250,7 +250,7 @@ function useFlowHover(pinnedRef) {
   // The hover card is interactive: once the pointer reaches it, cancel the leave animation
   // and keep it open so its scrollbar and code area can be used.
   const holdHoverOpen = (nodeId) => {
-    if (pinnedRef.current) return;
+    if (pinnedRef.current === nodeId) return;
     clearEnterTimer();
     clearCloseTimer();
     if (hoverRef.current.id !== nodeId) return;

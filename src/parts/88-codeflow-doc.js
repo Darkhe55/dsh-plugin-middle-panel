@@ -246,32 +246,42 @@ function CodeFlowDoc(props) {
 
   const hoverNode = hover.id && layout ? layout.nodes.find((node) => node.id === hover.id) : null;
   const pinnedNode = pinnedId && layout ? layout.nodes.find((node) => node.id === pinnedId) : null;
-  const cardNode = pinnedNode || hoverNode;
-  const cardPinned = Boolean(pinnedNode);
-  const cardLeaving = !cardPinned && Boolean(hover.closing);
-  const placement = flowCardPlacement(cardNode, stage, view);
-  const cardElement = flowCardElement({
-    node: cardNode,
-    placement,
-    pinned: cardPinned,
-    leaving: cardLeaving,
-    currentPath: doc.path,
-    sourceLines: textState.lines,
-    lang,
-    granularity: model.granularity,
-    onClose: () => {
-      pinnedRef.current = null;
-      setPinnedId(null);
-    },
-    onHoverEnter: () => holdHoverOpen(cardNode.id),
-    onHoverLeave: () => leaveHoverNode(cardNode.id),
-    onPinFromCard: () => actions.pinNode(cardNode.id),
-    onOpenSource: props.onOpenSource,
-  });
+  // A pinned card stays where it is and a hovered node opens its own card beside it, so pinning
+  // one node never costs the reader the code preview of the nodes around it.
+  const cardElements = [];
+  const addCard = (node, pinned, leaving) => {
+    if (!node) return;
+    const placement = flowCardPlacement(node, stage, view);
+    const link = flowCardLinkElement(flowCardLink(placement, node, view), stage, 'cardlink:' + node.id);
+    if (link) cardElements.push(link);
+    cardElements.push(
+      flowCardElement({
+        key: 'card:' + node.id,
+        node,
+        placement,
+        pinned,
+        leaving,
+        currentPath: doc.path,
+        sourceLines: textState.lines,
+        lang,
+        granularity: model.granularity,
+        onClose: () => {
+          pinnedRef.current = null;
+          setPinnedId(null);
+        },
+        onHoverEnter: () => holdHoverOpen(node.id),
+        onHoverLeave: () => leaveHoverNode(node.id),
+        onPinFromCard: () => actions.pinNode(node.id),
+        onOpenSource: props.onOpenSource,
+      }),
+    );
+  };
+  addCard(pinnedNode, true, false);
+  if (hoverNode && hoverNode !== pinnedNode) addCard(hoverNode, false, Boolean(hover.closing));
 
   // The control-flow chain from the focused node: what the code can reach from here.
   const adjacency = React.useMemo(() => (layout ? flowAdjacency(layout) : null), [layout]);
-  const chainFocusId = cardPinned ? pinnedId : hover.id;
+  const chainFocusId = hover.id || pinnedId;
   const chain = React.useMemo(
     () => (adjacency && chainFocusId ? flowChainFrom(adjacency, chainFocusId, FLOW_CHAIN_LIMIT) : null),
     [adjacency, chainFocusId],
@@ -314,19 +324,17 @@ function CodeFlowDoc(props) {
         lod: flowFirstPaintTier(lod, textReady),
         nodeMap,
         chainEdges: chain ? chain.edges : null,
-        chainDim: Boolean(chain) && cardPinned,
+        chainDim: Boolean(chain) && Boolean(pinnedId),
       }),
     );
-        stageChildren.push(h(FlowShapeLayer, { key: 'shapes', shapes: shapeChildren, stage, groupRef: shapeGroupRef, chainDim: Boolean(chain) && cardPinned }));
+        stageChildren.push(h(FlowShapeLayer, { key: 'shapes', shapes: shapeChildren, stage, groupRef: shapeGroupRef, chainDim: Boolean(chain) && Boolean(pinnedId) }));
   }
-  stageChildren.push(h('div', { key: 'world', className: 'dshcv-flowworld' + (chain && cardPinned ? ' has-chain' : ''), ref: worldRef }, worldChildren));
+  stageChildren.push(h('div', { key: 'world', className: 'dshcv-flowworld' + (chain && pinnedId ? ' has-chain' : ''), ref: worldRef }, worldChildren));
   stageChildren.push(h(FlowLegend, { key: 'legend', open: legendOpen }));
   if (minimap.geometry) stageChildren.push(h(FlowMinimapDock, { key: 'minimap', layout, geometry: minimap.geometry, frameRef: minimap.frameRef, onJump: minimap.jump, expanded: minimap.expanded, onToggle: minimap.toggle }));
   if (densityOn) stageChildren.push(h('div', { key: 'lodhint', className: 'dshcv-flowlodhint' }, t('放大查看细节')));
   stageChildren.push(h(FlowHints, { key: 'hints', hints }));
-  const cardLinkElement = flowCardLinkElement(flowCardLink(placement, cardNode, view), stage);
-  if (cardLinkElement) stageChildren.push(cardLinkElement);
-  if (cardElement) stageChildren.push(cardElement);
+  for (const element of cardElements) stageChildren.push(element);
 
   const overlay = h(FlowOverlay, {
     key: 'state',

@@ -922,6 +922,14 @@ check(
 );
 check(viewSource.includes('useFlowAnchor') && viewSource.includes('flowAnchorNode'), '粒度切换以当前节点为锚点');
 check(
+  viewSource.includes('addCard(pinnedNode, true, false)') && viewSource.includes('if (hoverNode && hoverNode !== pinnedNode) addCard(hoverNode, false'),
+  '固定卡片与悬停卡片可以同时存在',
+);
+check(
+  viewSource.includes('if (pinnedRef.current === nodeId) return;') && !viewSource.includes('if (pinnedRef.current) return;'),
+  '固定一个节点不再关掉其它节点的悬停卡片',
+);
+check(
   viewSource.includes('FlowMinimapDock') &&
     viewSource.includes('dshcv-flowminimapdock') &&
     viewSource.includes('dshcv-flowminimapbtn') &&

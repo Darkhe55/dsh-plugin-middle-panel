@@ -71,16 +71,17 @@ function useFlowStageKeys(api) {
         current.closeStyle();
         return;
       }
+      // The hover card is the one on top, so it closes first and the pin survives it.
+      if (current.hoverId) {
+        event.preventDefault();
+        current.hideHoverNow();
+        return;
+      }
       const pinnedId = current.pinnedRef.current;
       if (pinnedId) {
         event.preventDefault();
         current.clearPin();
         current.focusNode(pinnedId);
-        return;
-      }
-      if (current.hoverId) {
-        event.preventDefault();
-        current.hideHoverNow();
       }
       return;
     }

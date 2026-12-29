@@ -253,12 +253,12 @@ function FlowDocCard(props) {
 
 // The line that ties a card to the node it describes, drawn in stage pixels above the world
 // layers and below the card.
-function flowCardLinkElement(link, stage) {
+function flowCardLinkElement(link, stage, linkKey) {
   if (!link || !stage) return null;
   return h(
     'svg',
     {
-      key: 'cardlink',
+      key: linkKey || 'cardlink',
       className: 'dshcv-flowcardlink',
       width: Math.max(0, stage.w),
       height: Math.max(0, stage.h),
