@@ -172,6 +172,8 @@ function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metr
     group.forEach((item, index) => centers.set(item.id, actual[index] + shift));
   }
 
+    const gapCrossings = flowGapCrossings(compEdges, edgeInfo, realItems);
+
   // Main-axis positions and layer bands.
   const bands = new Map();
   let mainCursor = 0;
@@ -189,7 +191,7 @@ function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metr
         item.y = centers.get(item.id) - item.h / 2;
       }
     }
-    mainCursor += bandSize + metrics.layerGap;
+    mainCursor += bandSize + Math.max(metrics.layerGap, ((gapCrossings.get(key) || 0) + 1) * FLOW_TRACK_GAP + 8);
   }
   for (const item of items) {
     if (item.real) {
@@ -272,11 +274,27 @@ function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metr
           return previous ? (previous.right + current.left) / 2 : current.left - metrics.layerGap / 2;
         },
       };
+  // Every forward edge gets a track of its own in each gap it crosses, so two lines never share
+  // a run. `gapSpan` gives the free space between two layer bands.
+  const gapSpan = (key) => {
+    const current = band(key);
+    const next = neighbourBand(key, 1);
+    if (!next) return null;
+    return direction === 'TB' ? { from: current.bottom, to: next.top } : { from: current.right, to: next.left };
+  };
   const ports = flowPortAssignments(compEdges, byId, layer, direction);
+  // Tracks follow the port an edge really leaves from, so the stubs inside a gap do not cross.
+  const entryCross = (edge, item) => {
+    const port = ports.get(edge.id);
+    const offset = item.real && port ? port.fromOffset : 0;
+    return direction === 'TB' ? item.x + item.w / 2 + offset : item.y + item.h / 2 + offset;
+  };
+  const edgeTracks = flowGapTracks(compEdges, edgeInfo, realItems, gapSpan, direction, entryCross);
   const routes = new Map();
   for (const edge of compEdges) {
     const info = edgeInfo.get(edge.id);
     const port = ports.get(edge.id) || { fromOffset: 0, toOffset: 0 };
+    const tracks = edgeTracks.get(edge.id);
     const route = flowRouteEdge(edge, byId.get(edge.from), byId.get(edge.to), {
       direction,
       fromOffset: port.fromOffset,
@@ -285,6 +303,7 @@ function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metr
       toLayer: realItems.get(edge.to).layer,
       dummies: info.dummies,
       gaps,
+      trackAt: (key) => (tracks && tracks.has(key) ? tracks.get(key) : direction === 'TB' ? gaps.below(key) : gaps.right(key)),
       self: info.self,
       back: info.back,
       lane: info.lane,

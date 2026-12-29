@@ -17,6 +17,9 @@ function flowEstimateTextWidth(text, size) {
   return width;
 }
 
+// Distance between two tracks in a layer gap: far enough for two parallel lines to read as two.
+const FLOW_TRACK_GAP = 7;
+
 function flowNodeBox(node) {
   if (node.kind === 'class' && node.w && node.h) return { w: Math.round(node.w), h: Math.round(node.h) };
   const lineLevel = node.line !== undefined;
@@ -69,12 +72,8 @@ function flowNodeBox(node) {
   return { w: Math.round(width), h: Math.round(height) };
 }
 
-// Decisions spread their ports too, so the taken and the skipped branch leave from different
-// points instead of stacking on one anchor.
-function flowCanSpreadAnchors(node) {
-  return !['start', 'end', 'connector', 'jump'].includes(node.kind);
-}
-
+// Every node spreads its ports, so two edges never leave from or arrive at the same point: a
+// shared anchor made two lines run on top of each other for as long as they stayed together.
 function flowAnchorOffsets(count, span) {
   if (count <= 1) return [0];
   const usable = Math.min(span * 0.5, 150);
@@ -100,7 +99,7 @@ function flowPortAssignments(edges, byId, layer, direction) {
   };
   for (const [nodeId, list] of outgoing) {
     const node = byId.get(nodeId);
-    if (!node || !flowCanSpreadAnchors(node)) continue;
+    if (!node) continue;
     const sorted = list.slice().sort((left, right) => (layer.get(left.to) || 0) - (layer.get(right.to) || 0) || left.index - right.index);
     const values = flowAnchorOffsets(sorted.length, direction === 'TB' ? node.w : node.h);
     sorted.forEach((edge, index) => {
@@ -109,7 +108,7 @@ function flowPortAssignments(edges, byId, layer, direction) {
   }
   for (const [nodeId, list] of incoming) {
     const node = byId.get(nodeId);
-    if (!node || !flowCanSpreadAnchors(node)) continue;
+    if (!node) continue;
     const sorted = list.slice().sort((left, right) => (layer.get(left.from) || 0) - (layer.get(right.from) || 0) || left.index - right.index);
     const values = flowAnchorOffsets(sorted.length, direction === 'TB' ? node.w : node.h);
     sorted.forEach((edge, index) => {
@@ -179,6 +178,56 @@ function flowRouteBounds(points, labelPoint, padding) {
   return [minX - pad, minY - pad, maxX + pad, maxY + pad];
 }
 
+// How many forward edges cross each layer gap. Every one of them gets a track of its own, so a
+// busy gap grows instead of stacking its lines on the same row.
+function flowGapCrossings(compEdges, edgeInfo, realItems) {
+  const counts = new Map();
+  for (const edge of compEdges) {
+    const info = edgeInfo.get(edge.id);
+    if (info.back || info.self) continue;
+    const chain = [realItems.get(edge.from), ...info.dummies, realItems.get(edge.to)];
+    for (let index = 0; index + 1 < chain.length; index += 1) {
+      const key = chain[index].layer;
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+  }
+  return counts;
+}
+
+// One track per crossing edge in every gap, ordered by where the edge enters the gap so the runs
+// nest instead of crossing. Without this every edge of a gap ran along its midpoint and two of
+// them could overlap for their whole length.
+function flowGapTracks(compEdges, edgeInfo, realItems, spanAt, direction, crossAt) {
+  const order = new Map();
+  for (const edge of compEdges) {
+    const info = edgeInfo.get(edge.id);
+    if (info.back || info.self) continue;
+    const chain = [realItems.get(edge.from), ...info.dummies, realItems.get(edge.to)];
+    for (let index = 0; index + 1 < chain.length; index += 1) {
+      const upper = chain[index];
+      if (!order.has(upper.layer)) order.set(upper.layer, []);
+      const cross = crossAt ? crossAt(edge, upper) : direction === 'TB' ? upper.x + upper.w / 2 : upper.y + upper.h / 2;
+      order.get(upper.layer).push({ id: edge.id, index, cross });
+    }
+  }
+  const tracks = new Map();
+  for (const [key, list] of order) {
+    const span = spanAt(key);
+    if (!span) continue;
+    const size = span.to - span.from;
+    const step = Math.min(FLOW_TRACK_GAP, size / (list.length + 1));
+    const start = span.from + (size - step * (list.length - 1)) / 2;
+    list
+      .slice()
+      .sort((left, right) => left.cross - right.cross || left.index - right.index || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0))
+      .forEach((entry, position) => {
+        if (!tracks.has(entry.id)) tracks.set(entry.id, new Map());
+        tracks.get(entry.id).set(key, start + step * position);
+      });
+  }
+  return tracks;
+}
+
 // Route one edge in component-local coordinates. `gaps` gives the midpoint between layer bands
 // on each side; `dummies` are ordered waypoints in the gaps between source and target layers.
 function flowRouteEdge(edge, from, to, options) {
@@ -222,14 +271,14 @@ function flowRouteEdge(edge, from, to, options) {
       let currentX = sourceX;
       points.push({ x: sourceX, y: sourceY });
       for (const dummy of options.dummies) {
-        const gapY = options.gaps.below(previousLayer);
+        const gapY = options.trackAt ? options.trackAt(previousLayer) : options.gaps.below(previousLayer);
         const dummyX = dummy.x + dummy.w / 2;
         const dummyY = dummy.y + dummy.h / 2;
         points.push({ x: currentX, y: gapY }, { x: dummyX, y: gapY }, { x: dummyX, y: dummyY });
         currentX = dummyX;
         previousLayer = dummy.layer;
       }
-      const endGapY = options.gaps.below(previousLayer);
+      const endGapY = options.trackAt ? options.trackAt(previousLayer) : options.gaps.below(previousLayer);
       points.push({ x: currentX, y: endGapY }, { x: targetX, y: endGapY }, { x: targetX, y: targetY });
       if (edge.label) {
         const side = Math.abs(targetX - sourceX) > 2 ? Math.sign(targetX - sourceX) : edge.kind === 'false' ? 1 : -1;
@@ -253,14 +302,14 @@ function flowRouteEdge(edge, from, to, options) {
       let currentY = sourceY;
       points.push({ x: sourceX, y: sourceY });
       for (const dummy of options.dummies) {
-        const gapX = options.gaps.right(previousLayer);
+        const gapX = options.trackAt ? options.trackAt(previousLayer) : options.gaps.right(previousLayer);
         const dummyX = dummy.x + dummy.w / 2;
         const dummyY = dummy.y + dummy.h / 2;
         points.push({ x: gapX, y: currentY }, { x: gapX, y: dummyY }, { x: dummyX, y: dummyY });
         currentY = dummyY;
         previousLayer = dummy.layer;
       }
-      const endGapX = options.gaps.right(previousLayer);
+      const endGapX = options.trackAt ? options.trackAt(previousLayer) : options.gaps.right(previousLayer);
       points.push({ x: endGapX, y: currentY }, { x: endGapX, y: targetY }, { x: targetX, y: targetY });
       if (edge.label) label = { x: sourceX + 16, y: sourceY - 10 };
     }

@@ -123,10 +123,13 @@ function CodeFlowDoc(props) {
 
   useFlowDocEffects({ path: doc.path, stageRef, styleOpen, setStyleOpen, keyPinRef, pinnedId, setCollapsedClasses, setCollapsedGroups, setLangOverride });
 
+  // Declared before the DOM effect below: the effect depends on the minimap size.
+  const minimap = useFlowMinimap({ layout, stage, viewRef, applyView, enabled: minimapOn, stateRef: minimapStateRef });
+
   // Keep the DOM in step with the viewport after anything remounts (new layout, resized stage).
   React.useLayoutEffect(() => {
     flowApplyViewDom(domRefs, viewRef.current);
-  }, [domRefs, model.layout, stage.w, stage.h, view, minimapOn]);
+  }, [domRefs, model.layout, stage.w, stage.h, view, minimapOn, minimap.expanded]);
 
   const actions = useFlowNodeActions({
     layout,
@@ -149,7 +152,6 @@ function CodeFlowDoc(props) {
   };
   const focus = useFlowNodeFocus({ stageRef, layout, stage, viewRef, applyView });
   const search = useFlowSearch(layout, focus.focusNode);
-  const minimap = useFlowMinimap({ layout, stage, viewRef, applyView, enabled: minimapOn, stateRef: minimapStateRef });
   const rememberAnchor = useFlowAnchor({ layout, stage, viewRef, applyView });
   const zoomTo100 = () => applyView(flowZoomAtPoint(viewRef.current, 1, stage.w / 2, stage.h / 2), true);
   const resetView = () => {
@@ -319,7 +321,7 @@ function CodeFlowDoc(props) {
   }
   stageChildren.push(h('div', { key: 'world', className: 'dshcv-flowworld' + (chain && cardPinned ? ' has-chain' : ''), ref: worldRef }, worldChildren));
   stageChildren.push(h(FlowLegend, { key: 'legend', open: legendOpen }));
-  if (minimap.geometry) stageChildren.push(h(FlowMinimap, { key: 'minimap', layout, geometry: minimap.geometry, frameRef: minimap.frameRef, onJump: minimap.jump }));
+  if (minimap.geometry) stageChildren.push(h(FlowMinimapDock, { key: 'minimap', layout, geometry: minimap.geometry, frameRef: minimap.frameRef, onJump: minimap.jump, expanded: minimap.expanded, onToggle: minimap.toggle }));
   if (densityOn) stageChildren.push(h('div', { key: 'lodhint', className: 'dshcv-flowlodhint' }, t('放大查看细节')));
   stageChildren.push(h(FlowHints, { key: 'hints', hints }));
   const cardLinkElement = flowCardLinkElement(flowCardLink(placement, cardNode, view), stage);

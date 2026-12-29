@@ -4,20 +4,32 @@
 
 const FLOW_MINIMAP_W = 184;
 const FLOW_MINIMAP_H = 124;
+const FLOW_MINIMAP_BIG_W = 340;
+const FLOW_MINIMAP_BIG_H = 230;
 
 function useFlowMinimap(options) {
   const { layout, stage, viewRef, applyView, enabled, stateRef } = options;
   const frameRef = React.useRef(null);
+  // A small map is unreadable on a dense graph, so the reader can enlarge it; the choice is kept.
+  const [expanded, setExpanded] = React.useState(() => flowReadPreference('minimapSize', '0') === '1');
+  // The enlarged box never grows past the stage, so a narrow panel still gets a usable map.
+  const boxW = expanded ? Math.max(FLOW_MINIMAP_W, Math.min(FLOW_MINIMAP_BIG_W, stage.w - 24)) : FLOW_MINIMAP_W;
+  const boxH = expanded ? Math.max(FLOW_MINIMAP_H, Math.min(FLOW_MINIMAP_BIG_H, stage.h - 24)) : FLOW_MINIMAP_H;
   const geometry = React.useMemo(
-    () => (layout && enabled ? flowMinimapGeometry(layout, FLOW_MINIMAP_W, FLOW_MINIMAP_H) : null),
-    [layout, enabled],
+    () => (layout && enabled ? flowMinimapGeometry(layout, boxW, boxH) : null),
+    [layout, enabled, boxW, boxH],
   );
   if (stateRef) stateRef.current = { frame: frameRef, geometry, stage };
   const jump = (worldX, worldY) => {
     const view = viewRef.current;
     applyView({ zoom: view.zoom, x: stage.w / 2 - worldX * view.zoom, y: stage.h / 2 - worldY * view.zoom }, false);
   };
-  return { geometry, frameRef, jump };
+  const toggle = () => {
+    const next = !expanded;
+    setExpanded(next);
+    flowWritePreference('minimapSize', next ? '1' : '0');
+  };
+  return { geometry, frameRef, jump, expanded, toggle };
 }
 
 function FlowMinimap(props) {
@@ -85,6 +97,30 @@ function FlowMinimap(props) {
         ),
       ],
     ),
-    h('div', { className: 'dshcv-flowminimapframe', ref: frameRef }),
+h('div', { className: 'dshcv-flowminimapframe', ref: frameRef }),
+  );
+}
+
+// The toggle lives beside the map, not inside it: a press inside the map jumps the viewport, so
+// a button there could never be reached without moving the view.
+function FlowMinimapDock(props) {
+  const { layout, geometry, frameRef, onJump, expanded, onToggle } = props;
+  const label = expanded ? t('收起小地图') : t('展开小地图');
+  return h(
+    'div',
+    { className: 'dshcv-flowminimapdock' },
+    h(FlowMinimap, { layout, geometry, frameRef, onJump }),
+    h(
+      'button',
+      {
+        type: 'button',
+        className: 'dshcv-toggle dshcv-flowminimapbtn',
+        'aria-pressed': expanded ? 'true' : 'false',
+        title: label,
+        onPointerDown: (event) => event.stopPropagation(),
+        onClick: onToggle,
+      },
+      label,
+    ),
   );
 }

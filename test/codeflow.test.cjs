@@ -568,6 +568,55 @@ check(
   lineLayout.edges.every((edge) => edge.bbox[0] >= 0 && edge.bbox[1] >= 0 && edge.bbox[2] <= lineLayout.width && edge.bbox[3] <= lineLayout.height),
   '连线包围盒包含在布局范围内（循环与侧边回路不越界）',
 );
+// —— 连线不重合：同一层间隙里的每条前向边各走一条轨道，端口也不共用锚点 ——
+const fanNodes = [
+  { id: 'a', kind: 'start', label: 'start' },
+  { id: 'b', kind: 'process', label: 'b' },
+  { id: 'c', kind: 'process', label: 'c' },
+  { id: 'd', kind: 'process', label: 'd' },
+  { id: 'e', kind: 'end', label: 'end' },
+];
+const fanEdges = [
+  { id: 'ab', from: 'a', to: 'b' },
+  { id: 'ac', from: 'a', to: 'c' },
+  { id: 'ad', from: 'a', to: 'd' },
+  { id: 'be', from: 'b', to: 'e' },
+  { id: 'ce', from: 'c', to: 'e' },
+  { id: 'de', from: 'd', to: 'e' },
+];
+// A forward edge's run along the gap axis. Two of them on the same line and overlapping in
+// length are exactly the "which line is which" problem this guards against.
+const gapRunClashes = (layout, direction) => {
+  const runs = [];
+  for (const edge of layout.edges) {
+    if (edge.back || edge.self) continue;
+    const points = edge.points || [];
+    for (let index = 0; index + 1 < points.length; index += 1) {
+      const from = points[index];
+      const to = points[index + 1];
+      const flat = direction === 'TB' ? Math.abs(from.y - to.y) < 0.01 : Math.abs(from.x - to.x) < 0.01;
+      if (!flat) continue;
+      const along = direction === 'TB' ? [from.x, to.x] : [from.y, to.y];
+      runs.push({ id: edge.id, pos: direction === 'TB' ? from.y : from.x, low: Math.min(along[0], along[1]), high: Math.max(along[0], along[1]) });
+    }
+  }
+  const clashes = [];
+  for (let left = 0; left < runs.length; left += 1) {
+    for (let right = left + 1; right < runs.length; right += 1) {
+      const one = runs[left];
+      const other = runs[right];
+      if (one.id === other.id || Math.abs(one.pos - other.pos) > 0.5) continue;
+      if (Math.min(one.high, other.high) - Math.max(one.low, other.low) > 1) clashes.push(one.id + '/' + other.id + '@' + one.pos);
+    }
+  }
+  return clashes;
+};
+const fanTB = api.flowLayout(fanNodes, fanEdges, { direction: 'TB' });
+check(gapRunClashes(fanTB, 'TB').length === 0, 'TB 布局里同一间隙的连线不共线重叠', JSON.stringify(gapRunClashes(fanTB, 'TB')));
+const fanLR = api.flowLayout(fanNodes, fanEdges, { direction: 'LR' });
+check(gapRunClashes(fanLR, 'LR').length === 0, 'LR 布局里同一间隙的连线不共线重叠', JSON.stringify(gapRunClashes(fanLR, 'LR')));
+const fanPorts = fanTB.edges.filter((edge) => edge.from === 'a').map((edge) => edge.points[0].x);
+check(new Set(fanPorts).size === 3, '起止胶囊节点也分散端口，三条出线不在同一个锚点', JSON.stringify(fanPorts));
 const cycle = api.flowAnalyzeFunctions(jsSample.split('\n'), 'js', labels, 'demo.js');
 const cycleLayout = api.flowLayout(cycle.nodes.map((node) => Object.assign({}, node, { subtitle: 'L' + node.headerLine + '-' + node.endLine })), cycle.edges, { direction: 'LR' });
 check(cycleLayout.nodes.length === cycle.nodes.length, '循环调用图仍可布局');
@@ -834,6 +883,14 @@ check(
   '小地图用语义节点缩略图与视口框渲染，不再是灰色密度位图',
 );
 check(viewSource.includes('useFlowAnchor') && viewSource.includes('flowAnchorNode'), '粒度切换以当前节点为锚点');
+check(
+  viewSource.includes('FlowMinimapDock') &&
+    viewSource.includes('dshcv-flowminimapdock') &&
+    viewSource.includes('dshcv-flowminimapbtn') &&
+    viewSource.includes('minimapSize') &&
+    viewSource.includes('FLOW_MINIMAP_BIG_W'),
+  '小地图有展开/收起按钮并记住尺寸',
+);
 
 // —— 键盘与触控导航 ——
 const navLayout = {

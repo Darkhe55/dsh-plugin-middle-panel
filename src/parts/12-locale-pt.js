@@ -541,4 +541,6 @@ Object.assign(CANVAS_DICTS.pt, {
   "折叠分组 {name}": "Recolher o grupo {name}",
   "{count} 个节点": "{count} nós",
   "在源代码中打开第 {line} 行": "Abrir a linha {line} no código-fonte",
+  "展开小地图": "Ampliar o minimapa",
+  "收起小地图": "Reduzir o minimapa",
 });

@@ -36,11 +36,15 @@ function flowBudgetCheck(stats) {
   };
 }
 
+// Every stored preference comes back, so a remembered switch survives a reload; the two
+// enumerated ones fall back when the stored value is not one of their options.
 function flowReadPreference(name, fallback) {
   try {
     const raw = localStorage.getItem('dsh.canvas.flow.' + name);
-    if (name === 'granularity' && FLOW_GRANULARITIES.includes(raw)) return raw;
-    if (name === 'style' && FLOW_STYLES.includes(raw)) return raw;
+    if (raw === null) return fallback;
+    if (name === 'granularity' && !FLOW_GRANULARITIES.includes(raw)) return fallback;
+    if (name === 'style' && !FLOW_STYLES.includes(raw)) return fallback;
+    return raw;
   } catch {
     /* storage is best effort */
   }

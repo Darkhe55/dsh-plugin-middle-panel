@@ -5786,6 +5786,8 @@ Object.assign(CANVAS_DICTS.en, {
 "折叠分组 {name}": "Collapse group {name}",
 "{count} 个节点": "{count} nodes",
 "在源代码中打开第 {line} 行": "Open line {line} in the source",
+"展开小地图": "Expand minimap",
+"收起小地图": "Collapse minimap",
 });
 Object.assign(CANVAS_DICTS.ja, {
 "中": "中央",
@@ -6329,6 +6331,8 @@ Object.assign(CANVAS_DICTS.ja, {
 "折叠分组 {name}": "グループ {name} を折りたたむ",
 "{count} 个节点": "{count} 個のノード",
 "在源代码中打开第 {line} 行": "ソースコードの {line} 行目を開く",
+"展开小地图": "ミニマップを拡大",
+"收起小地图": "ミニマップを縮小",
 });
 Object.assign(CANVAS_DICTS.es, {
 "中": "Centro",
@@ -6872,6 +6876,8 @@ Object.assign(CANVAS_DICTS.es, {
 "折叠分组 {name}": "Contraer el grupo {name}",
 "{count} 个节点": "{count} nodos",
 "在源代码中打开第 {line} 行": "Abrir la línea {line} en el código fuente",
+"展开小地图": "Ampliar el minimapa",
+"收起小地图": "Reducir el minimapa",
 });
 Object.assign(CANVAS_DICTS.fr, {
 "中": "Centre",
@@ -7415,6 +7421,8 @@ Object.assign(CANVAS_DICTS.fr, {
 "折叠分组 {name}": "Réduire le groupe {name}",
 "{count} 个节点": "{count} nœuds",
 "在源代码中打开第 {line} 行": "Ouvrir la ligne {line} dans le code source",
+"展开小地图": "Agrandir la mini-carte",
+"收起小地图": "Réduire la mini-carte",
 });
 Object.assign(CANVAS_DICTS.de, {
 "中": "Mitte",
@@ -7958,6 +7966,8 @@ Object.assign(CANVAS_DICTS.de, {
 "折叠分组 {name}": "Gruppe {name} einklappen",
 "{count} 个节点": "{count} Knoten",
 "在源代码中打开第 {line} 行": "Zeile {line} im Quellcode öffnen",
+"展开小地图": "Minimap vergrößern",
+"收起小地图": "Minimap verkleinern",
 });
 Object.assign(CANVAS_DICTS.ru, {
 "中": "Центр",
@@ -8501,6 +8511,8 @@ Object.assign(CANVAS_DICTS.ru, {
 "折叠分组 {name}": "Свернуть группу {name}",
 "{count} 个节点": "{count} узлов",
 "在源代码中打开第 {line} 行": "Открыть строку {line} в исходном коде",
+"展开小地图": "Развернуть миникарту",
+"收起小地图": "Свернуть миникарту",
 });
 Object.assign(CANVAS_DICTS.pt, {
 "中": "Centro",
@@ -9044,6 +9056,8 @@ Object.assign(CANVAS_DICTS.pt, {
 "折叠分组 {name}": "Recolher o grupo {name}",
 "{count} 个节点": "{count} nós",
 "在源代码中打开第 {line} 行": "Abrir a linha {line} no código-fonte",
+"展开小地图": "Ampliar o minimapa",
+"收起小地图": "Reduzir o minimapa",
 });
 let pdfjsPromise = null;
 const VENDOR_PREFIX = '/dsh-canvas/vendor/pdfjs/';
@@ -9798,7 +9812,9 @@ const FLOW_CSS = [
 '.dshcv-flowsearchinput{width:150px;height:24px;box-sizing:border-box;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px}',
 '.dshcv-flowsearchinput:focus{outline:none;border-color:var(--dsw-alias-brand-primary)}',
 '.dshcv-flowsearchcount{color:var(--dsw-alias-label-secondary);font-size:11px;white-space:nowrap}',
-'.dshcv-flowminimap{position:absolute;right:12px;bottom:12px;z-index:15;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-bg-overlay) 88%,var(--dsw-alias-bg-base));overflow:hidden;cursor:crosshair;touch-action:none}',
+'.dshcv-flowminimapdock{position:absolute;right:12px;bottom:12px;z-index:15;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}',
+'.dshcv-flowminimapbtn{pointer-events:auto;height:24px;padding:0 9px;font-size:11px}',
+'.dshcv-flowminimap{position:relative;box-sizing:border-box;pointer-events:auto;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-bg-overlay) 88%,var(--dsw-alias-bg-base));overflow:hidden;cursor:crosshair;touch-action:none}',
 '.dshcv-flowminimapmap{position:absolute;left:0;top:0;display:block;overflow:visible;pointer-events:none}',
 '.dshcv-flowminimapmap .dshcv-flowmininode{stroke:none;fill:color-mix(in srgb,var(--node-accent) 72%,transparent);transition:none;filter:none}',
 '.dshcv-flowminimapmap .dshcv-flowmineedge{stroke-width:1px;opacity:.55;filter:none}',
@@ -13293,6 +13309,7 @@ previousCenter = center;
 const shift = desired.reduce((sum, value, index) => sum + value - actual[index], 0) / group.length;
 group.forEach((item, index) => centers.set(item.id, actual[index] + shift));
 }
+const gapCrossings = flowGapCrossings(compEdges, edgeInfo, realItems);
 const bands = new Map();
 let mainCursor = 0;
 for (const key of layerKeys) {
@@ -13309,7 +13326,7 @@ item.x = item.main;
 item.y = centers.get(item.id) - item.h / 2;
 }
 }
-mainCursor += bandSize + metrics.layerGap;
+mainCursor += bandSize + Math.max(metrics.layerGap, ((gapCrossings.get(key) || 0) + 1) * FLOW_TRACK_GAP + 8);
 }
 for (const item of items) {
 if (item.real) {
@@ -13390,11 +13407,24 @@ const previous = neighbourBand(key, -1);
 return previous ? (previous.right + current.left) / 2 : current.left - metrics.layerGap / 2;
 },
 };
+const gapSpan = (key) => {
+const current = band(key);
+const next = neighbourBand(key, 1);
+if (!next) return null;
+return direction === 'TB' ? { from: current.bottom, to: next.top } : { from: current.right, to: next.left };
+};
 const ports = flowPortAssignments(compEdges, byId, layer, direction);
+const entryCross = (edge, item) => {
+const port = ports.get(edge.id);
+const offset = item.real && port ? port.fromOffset : 0;
+return direction === 'TB' ? item.x + item.w / 2 + offset : item.y + item.h / 2 + offset;
+};
+const edgeTracks = flowGapTracks(compEdges, edgeInfo, realItems, gapSpan, direction, entryCross);
 const routes = new Map();
 for (const edge of compEdges) {
 const info = edgeInfo.get(edge.id);
 const port = ports.get(edge.id) || { fromOffset: 0, toOffset: 0 };
+const tracks = edgeTracks.get(edge.id);
 const route = flowRouteEdge(edge, byId.get(edge.from), byId.get(edge.to), {
 direction,
 fromOffset: port.fromOffset,
@@ -13403,6 +13433,7 @@ fromLayer: realItems.get(edge.from).layer,
 toLayer: realItems.get(edge.to).layer,
 dummies: info.dummies,
 gaps,
+trackAt: (key) => (tracks && tracks.has(key) ? tracks.get(key) : direction === 'TB' ? gaps.below(key) : gaps.right(key)),
 self: info.self,
 back: info.back,
 lane: info.lane,
@@ -13564,6 +13595,7 @@ else width += fontSize * 0.6;
 }
 return width;
 }
+const FLOW_TRACK_GAP = 7;
 function flowNodeBox(node) {
 if (node.kind === 'class' && node.w && node.h) return { w: Math.round(node.w), h: Math.round(node.h) };
 const lineLevel = node.line !== undefined;
@@ -13615,9 +13647,6 @@ height = lineLevel ? 44 : subtitle ? 60 : 48;
 }
 return { w: Math.round(width), h: Math.round(height) };
 }
-function flowCanSpreadAnchors(node) {
-return !['start', 'end', 'connector', 'jump'].includes(node.kind);
-}
 function flowAnchorOffsets(count, span) {
 if (count <= 1) return [0];
 const usable = Math.min(span * 0.5, 150);
@@ -13642,7 +13671,7 @@ return offsets.get(edge.id);
 };
 for (const [nodeId, list] of outgoing) {
 const node = byId.get(nodeId);
-if (!node || !flowCanSpreadAnchors(node)) continue;
+if (!node) continue;
 const sorted = list.slice().sort((left, right) => (layer.get(left.to) || 0) - (layer.get(right.to) || 0) || left.index - right.index);
 const values = flowAnchorOffsets(sorted.length, direction === 'TB' ? node.w : node.h);
 sorted.forEach((edge, index) => {
@@ -13651,7 +13680,7 @@ slot(edge).fromOffset = values[index];
 }
 for (const [nodeId, list] of incoming) {
 const node = byId.get(nodeId);
-if (!node || !flowCanSpreadAnchors(node)) continue;
+if (!node) continue;
 const sorted = list.slice().sort((left, right) => (layer.get(left.from) || 0) - (layer.get(right.from) || 0) || left.index - right.index);
 const values = flowAnchorOffsets(sorted.length, direction === 'TB' ? node.w : node.h);
 sorted.forEach((edge, index) => {
@@ -13718,6 +13747,49 @@ maxY = Math.max(maxY, labelPoint.y + 8);
 const pad = padding === undefined ? 10 : padding;
 return [minX - pad, minY - pad, maxX + pad, maxY + pad];
 }
+function flowGapCrossings(compEdges, edgeInfo, realItems) {
+const counts = new Map();
+for (const edge of compEdges) {
+const info = edgeInfo.get(edge.id);
+if (info.back || info.self) continue;
+const chain = [realItems.get(edge.from), ...info.dummies, realItems.get(edge.to)];
+for (let index = 0; index + 1 < chain.length; index += 1) {
+const key = chain[index].layer;
+counts.set(key, (counts.get(key) || 0) + 1);
+}
+}
+return counts;
+}
+function flowGapTracks(compEdges, edgeInfo, realItems, spanAt, direction, crossAt) {
+const order = new Map();
+for (const edge of compEdges) {
+const info = edgeInfo.get(edge.id);
+if (info.back || info.self) continue;
+const chain = [realItems.get(edge.from), ...info.dummies, realItems.get(edge.to)];
+for (let index = 0; index + 1 < chain.length; index += 1) {
+const upper = chain[index];
+if (!order.has(upper.layer)) order.set(upper.layer, []);
+const cross = crossAt ? crossAt(edge, upper) : direction === 'TB' ? upper.x + upper.w / 2 : upper.y + upper.h / 2;
+order.get(upper.layer).push({ id: edge.id, index, cross });
+}
+}
+const tracks = new Map();
+for (const [key, list] of order) {
+const span = spanAt(key);
+if (!span) continue;
+const size = span.to - span.from;
+const step = Math.min(FLOW_TRACK_GAP, size / (list.length + 1));
+const start = span.from + (size - step * (list.length - 1)) / 2;
+list
+.slice()
+.sort((left, right) => left.cross - right.cross || left.index - right.index || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0))
+.forEach((entry, position) => {
+if (!tracks.has(entry.id)) tracks.set(entry.id, new Map());
+tracks.get(entry.id).set(key, start + step * position);
+});
+}
+return tracks;
+}
 function flowRouteEdge(edge, from, to, options) {
 const direction = options.direction;
 const points = [];
@@ -13759,14 +13831,14 @@ let previousLayer = options.fromLayer;
 let currentX = sourceX;
 points.push({ x: sourceX, y: sourceY });
 for (const dummy of options.dummies) {
-const gapY = options.gaps.below(previousLayer);
+const gapY = options.trackAt ? options.trackAt(previousLayer) : options.gaps.below(previousLayer);
 const dummyX = dummy.x + dummy.w / 2;
 const dummyY = dummy.y + dummy.h / 2;
 points.push({ x: currentX, y: gapY }, { x: dummyX, y: gapY }, { x: dummyX, y: dummyY });
 currentX = dummyX;
 previousLayer = dummy.layer;
 }
-const endGapY = options.gaps.below(previousLayer);
+const endGapY = options.trackAt ? options.trackAt(previousLayer) : options.gaps.below(previousLayer);
 points.push({ x: currentX, y: endGapY }, { x: targetX, y: endGapY }, { x: targetX, y: targetY });
 if (edge.label) {
 const side = Math.abs(targetX - sourceX) > 2 ? Math.sign(targetX - sourceX) : edge.kind === 'false' ? 1 : -1;
@@ -13790,14 +13862,14 @@ let previousLayer = options.fromLayer;
 let currentY = sourceY;
 points.push({ x: sourceX, y: sourceY });
 for (const dummy of options.dummies) {
-const gapX = options.gaps.right(previousLayer);
+const gapX = options.trackAt ? options.trackAt(previousLayer) : options.gaps.right(previousLayer);
 const dummyX = dummy.x + dummy.w / 2;
 const dummyY = dummy.y + dummy.h / 2;
 points.push({ x: gapX, y: currentY }, { x: gapX, y: dummyY }, { x: dummyX, y: dummyY });
 currentY = dummyY;
 previousLayer = dummy.layer;
 }
-const endGapX = options.gaps.right(previousLayer);
+const endGapX = options.trackAt ? options.trackAt(previousLayer) : options.gaps.right(previousLayer);
 points.push({ x: endGapX, y: currentY }, { x: endGapX, y: targetY }, { x: targetX, y: targetY });
 if (edge.label) label = { x: sourceX + 16, y: sourceY - 10 };
 }
@@ -14479,8 +14551,10 @@ limits: FLOW_BUDGET,
 function flowReadPreference(name, fallback) {
 try {
 const raw = localStorage.getItem('dsh.canvas.flow.' + name);
-if (name === 'granularity' && FLOW_GRANULARITIES.includes(raw)) return raw;
-if (name === 'style' && FLOW_STYLES.includes(raw)) return raw;
+if (raw === null) return fallback;
+if (name === 'granularity' && !FLOW_GRANULARITIES.includes(raw)) return fallback;
+if (name === 'style' && !FLOW_STYLES.includes(raw)) return fallback;
+return raw;
 } catch {
 }
 return fallback;
@@ -16752,19 +16826,29 @@ neon: t('霓虹'),
 }
 const FLOW_MINIMAP_W = 184;
 const FLOW_MINIMAP_H = 124;
+const FLOW_MINIMAP_BIG_W = 340;
+const FLOW_MINIMAP_BIG_H = 230;
 function useFlowMinimap(options) {
 const { layout, stage, viewRef, applyView, enabled, stateRef } = options;
 const frameRef = React.useRef(null);
+const [expanded, setExpanded] = React.useState(() => flowReadPreference('minimapSize', '0') === '1');
+const boxW = expanded ? Math.max(FLOW_MINIMAP_W, Math.min(FLOW_MINIMAP_BIG_W, stage.w - 24)) : FLOW_MINIMAP_W;
+const boxH = expanded ? Math.max(FLOW_MINIMAP_H, Math.min(FLOW_MINIMAP_BIG_H, stage.h - 24)) : FLOW_MINIMAP_H;
 const geometry = React.useMemo(
-() => (layout && enabled ? flowMinimapGeometry(layout, FLOW_MINIMAP_W, FLOW_MINIMAP_H) : null),
-[layout, enabled],
+() => (layout && enabled ? flowMinimapGeometry(layout, boxW, boxH) : null),
+[layout, enabled, boxW, boxH],
 );
 if (stateRef) stateRef.current = { frame: frameRef, geometry, stage };
 const jump = (worldX, worldY) => {
 const view = viewRef.current;
 applyView({ zoom: view.zoom, x: stage.w / 2 - worldX * view.zoom, y: stage.h / 2 - worldY * view.zoom }, false);
 };
-return { geometry, frameRef, jump };
+const toggle = () => {
+const next = !expanded;
+setExpanded(next);
+flowWritePreference('minimapSize', next ? '1' : '0');
+};
+return { geometry, frameRef, jump, expanded, toggle };
 }
 function FlowMinimap(props) {
 const { layout, geometry, frameRef, onJump } = props;
@@ -16831,6 +16915,27 @@ d: group.d,
 ],
 ),
 h('div', { className: 'dshcv-flowminimapframe', ref: frameRef }),
+);
+}
+function FlowMinimapDock(props) {
+const { layout, geometry, frameRef, onJump, expanded, onToggle } = props;
+const label = expanded ? t('收起小地图') : t('展开小地图');
+return h(
+'div',
+{ className: 'dshcv-flowminimapdock' },
+h(FlowMinimap, { layout, geometry, frameRef, onJump }),
+h(
+'button',
+{
+type: 'button',
+className: 'dshcv-toggle dshcv-flowminimapbtn',
+'aria-pressed': expanded ? 'true' : 'false',
+title: label,
+onPointerDown: (event) => event.stopPropagation(),
+onClick: onToggle,
+},
+label,
+),
 );
 }
 function flowFirstPaintTier(lod, textReady) {
@@ -17330,9 +17435,10 @@ hoverIdRef.current = hover.id;
 const zoomLod = flowLodTier(view.zoom, lodRef.current);
 lodRef.current = zoomLod;
 useFlowDocEffects({ path: doc.path, stageRef, styleOpen, setStyleOpen, keyPinRef, pinnedId, setCollapsedClasses, setCollapsedGroups, setLangOverride });
+const minimap = useFlowMinimap({ layout, stage, viewRef, applyView, enabled: minimapOn, stateRef: minimapStateRef });
 React.useLayoutEffect(() => {
 flowApplyViewDom(domRefs, viewRef.current);
-}, [domRefs, model.layout, stage.w, stage.h, view, minimapOn]);
+}, [domRefs, model.layout, stage.w, stage.h, view, minimapOn, minimap.expanded]);
 const actions = useFlowNodeActions({
 layout,
 docPath: doc.path,
@@ -17353,7 +17459,6 @@ if (styleButtonRef.current && typeof styleButtonRef.current.focus === 'function'
 };
 const focus = useFlowNodeFocus({ stageRef, layout, stage, viewRef, applyView });
 const search = useFlowSearch(layout, focus.focusNode);
-const minimap = useFlowMinimap({ layout, stage, viewRef, applyView, enabled: minimapOn, stateRef: minimapStateRef });
 const rememberAnchor = useFlowAnchor({ layout, stage, viewRef, applyView });
 const zoomTo100 = () => applyView(flowZoomAtPoint(viewRef.current, 1, stage.w / 2, stage.h / 2), true);
 const resetView = () => {
@@ -17505,7 +17610,7 @@ stageChildren.push(h(FlowShapeLayer, { key: 'shapes', shapes: shapeChildren, sta
 }
 stageChildren.push(h('div', { key: 'world', className: 'dshcv-flowworld' + (chain && cardPinned ? ' has-chain' : ''), ref: worldRef }, worldChildren));
 stageChildren.push(h(FlowLegend, { key: 'legend', open: legendOpen }));
-if (minimap.geometry) stageChildren.push(h(FlowMinimap, { key: 'minimap', layout, geometry: minimap.geometry, frameRef: minimap.frameRef, onJump: minimap.jump }));
+if (minimap.geometry) stageChildren.push(h(FlowMinimapDock, { key: 'minimap', layout, geometry: minimap.geometry, frameRef: minimap.frameRef, onJump: minimap.jump, expanded: minimap.expanded, onToggle: minimap.toggle }));
 if (densityOn) stageChildren.push(h('div', { key: 'lodhint', className: 'dshcv-flowlodhint' }, t('放大查看细节')));
 stageChildren.push(h(FlowHints, { key: 'hints', hints }));
 const cardLinkElement = flowCardLinkElement(flowCardLink(placement, cardNode, view), stage);
