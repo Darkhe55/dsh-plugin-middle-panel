@@ -81,6 +81,7 @@ const FLOW_CSS = [
   '.dshcv-flownote{position:absolute;left:-5px;bottom:-8px;z-index:4;padding:1px 5px;border:1px solid var(--flow-node-border);border-radius:6px;background:var(--flow-node-bg);color:var(--flow-sub);font:600 9px/1.2 ui-sans-serif,system-ui,sans-serif;white-space:nowrap;pointer-events:none}',
   '.dshcv-flowentry{position:absolute;right:-6px;bottom:-8px;z-index:4;padding:1px 5px;border-radius:6px;background:var(--flow-accent);color:var(--flow-mark-ink);font:700 9px/1.2 ui-sans-serif,system-ui,sans-serif;white-space:nowrap;pointer-events:none}',
   '.dshcv-flownode.is-synthetic{pointer-events:none;cursor:default}',
+  '.dshcv-flownode.is-isolated{opacity:.78}',
   '.dshcv-flownode.is-active{z-index:3}',
   '.dshcv-flownode.is-hovered,.dshcv-flownode.is-pinned{z-index:5}',
   '.dshcv-flownode.is-mark-hot{z-index:4}',

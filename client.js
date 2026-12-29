@@ -9837,6 +9837,7 @@ const FLOW_CSS = [
 '.dshcv-flownote{position:absolute;left:-5px;bottom:-8px;z-index:4;padding:1px 5px;border:1px solid var(--flow-node-border);border-radius:6px;background:var(--flow-node-bg);color:var(--flow-sub);font:600 9px/1.2 ui-sans-serif,system-ui,sans-serif;white-space:nowrap;pointer-events:none}',
 '.dshcv-flowentry{position:absolute;right:-6px;bottom:-8px;z-index:4;padding:1px 5px;border-radius:6px;background:var(--flow-accent);color:var(--flow-mark-ink);font:700 9px/1.2 ui-sans-serif,system-ui,sans-serif;white-space:nowrap;pointer-events:none}',
 '.dshcv-flownode.is-synthetic{pointer-events:none;cursor:default}',
+'.dshcv-flownode.is-isolated{opacity:.78}',
 '.dshcv-flownode.is-active{z-index:3}',
 '.dshcv-flownode.is-hovered,.dshcv-flownode.is-pinned{z-index:5}',
 '.dshcv-flownode.is-mark-hot{z-index:4}',
@@ -10962,10 +10963,27 @@ owner.methodIds.push(node.id);
 }
 return classes;
 }
+function flowMarkEntryNodes(lines, lang, nodes) {
+const profile = flowLangProfile(lang);
+for (const node of nodes) {
+if (node.kind === 'top') {
+node.entry = true;
+continue;
+}
+const header = String(lines[(node.headerLine || 1) - 1] || '').trim();
+node.entry = Boolean(
+/^(?:main|__main__|_main|Main)$/.test(String(node.name || '')) || (profile.entry && profile.entry.test(header)),
+);
+}
+return nodes;
+}
 function flowFinalizeFunctionAnalysis(lines, masked, lang, labels, path, nodes, edges, rawContainers) {
 const classes = flowBuildClassNodes(lines, lang, path, rawContainers, nodes);
-if (!nodes.length && !classes.length) return flowTopLevelResult(lines, masked, labels, path, lang);
-return { nodes, edges: edges || [], classes };
+if (!nodes.length && !classes.length) {
+const top = flowTopLevelResult(lines, masked, labels, path, lang);
+return { nodes: flowMarkEntryNodes(lines, lang, top.nodes), edges: top.edges, classes: top.classes };
+}
+return { nodes: flowMarkEntryNodes(lines, lang, nodes), edges: edges || [], classes };
 }
 function flowTopNode(lines, labels, path) {
 let last = lines.length;
@@ -13153,8 +13171,9 @@ previous = dummy;
 }
 link(previous, realItems.get(edge.to));
 }
+const entryRank = (item) => (item.real && item.node && item.node.entry ? 0 : 1);
 const positions = new Map();
-for (const key of layerKeys) layers.get(key).sort((left, right) => left.index - right.index || left.order - right.order);
+for (const key of layerKeys) layers.get(key).sort((left, right) => entryRank(left) - entryRank(right) || left.index - right.index || left.order - right.order);
 const assignPositions = () => {
 for (const key of layerKeys) layers.get(key).forEach((item, index) => positions.set(item.id, index));
 };
@@ -13174,7 +13193,7 @@ return count ? sum / count : positions.get(item.id);
 };
 const sortLayer = (key, neighbours) => {
 const group = layers.get(key).slice();
-group.sort((left, right) => barycentre(left, neighbours) - barycentre(right, neighbours) || (positions.get(left.id) || 0) - (positions.get(right.id) || 0));
+group.sort((left, right) => entryRank(left) - entryRank(right) || barycentre(left, neighbours) - barycentre(right, neighbours) || (positions.get(left.id) || 0) - (positions.get(right.id) || 0));
 layers.set(key, group);
 group.forEach((item, index) => positions.set(item.id, index));
 };
@@ -13411,6 +13430,36 @@ const meta = groupId ? groupsMeta.get(groupId) : null;
 const frame = meta ? { id: groupId, title: meta.title || groupId, x: 0, y: 0, w: boxW, h: boxH, collapsed: Boolean(meta.collapsed), count: meta.nodeCount || 0 } : null;
 return { result, frame, shiftX: -result.rawMinX + padX, shiftY: -result.rawMinY + padTop, boxW, boxH, packX: 0, packY: 0 };
 });
+const packed = flowPackItems(layoutItems, metrics, opts, useFrames);
+const width = packed.width;
+const height = packed.height;
+const placed = [];
+const layoutEdges = [];
+const groupFrames = [];
+for (const item of layoutItems) {
+const offsetX = item.packX + item.shiftX;
+const offsetY = item.packY + item.shiftY;
+for (const node of item.result.comp) {
+node.x += offsetX;
+node.y += offsetY;
+placed.push(node);
+}
+if (item.frame) {
+item.frame.x = item.packX;
+item.frame.y = item.packY;
+groupFrames.push(item.frame);
+}
+for (const edge of item.result.compEdges) {
+const geometry = flowRouteToSvg(item.result.routes.get(edge.id), offsetX, offsetY);
+layoutEdges.push(Object.assign({}, edge, geometry));
+}
+}
+layoutEdges.sort((left, right) => (left.index || 0) - (right.index || 0));
+const effortRank = { full: 0, reduced: 1, minimal: 2 };
+const effort = layoutItems.reduce((worst, item) => (effortRank[item.result.effort] > effortRank[worst] ? item.result.effort : worst), 'full');
+return { nodes: placed, edges: layoutEdges, width: Math.ceil(width), height: Math.ceil(height), direction, groups: groupFrames, effort };
+}
+function flowPackItems(layoutItems, metrics, opts, useFrames) {
 let width = 0;
 let height = 0;
 if (useFrames && layoutItems.length) {
@@ -13445,10 +13494,14 @@ width = gridWidth;
 } else {
 const gap = metrics.compGap;
 const maxRowWidth = opts.maxRowWidth || 1640;
+const isOrphan = (item) => !item.result.compEdges.length && item.result.comp.length <= 1;
+const connected = layoutItems.filter((item) => !isOrphan(item));
+const orphans = layoutItems.filter(isOrphan);
+for (const item of orphans) for (const node of item.result.comp) node.isolated = true;
 let componentX = 0;
 let componentY = 0;
 let rowHeight = 0;
-for (const item of layoutItems) {
+const place = (item) => {
 if (componentX > 0 && componentX + item.boxW > maxRowWidth) {
 componentX = 0;
 componentY += rowHeight + gap;
@@ -13460,33 +13513,16 @@ componentX += item.boxW + gap;
 rowHeight = Math.max(rowHeight, item.boxH);
 width = Math.max(width, item.packX + item.boxW);
 height = Math.max(height, item.packY + item.boxH);
+};
+for (const item of connected) place(item);
+if (orphans.length && connected.length) {
+componentX = 0;
+componentY += rowHeight + gap * 2;
+rowHeight = 0;
 }
+for (const item of orphans) place(item);
 }
-const placed = [];
-const layoutEdges = [];
-const groupFrames = [];
-for (const item of layoutItems) {
-const offsetX = item.packX + item.shiftX;
-const offsetY = item.packY + item.shiftY;
-for (const node of item.result.comp) {
-node.x += offsetX;
-node.y += offsetY;
-placed.push(node);
-}
-if (item.frame) {
-item.frame.x = item.packX;
-item.frame.y = item.packY;
-groupFrames.push(item.frame);
-}
-for (const edge of item.result.compEdges) {
-const geometry = flowRouteToSvg(item.result.routes.get(edge.id), offsetX, offsetY);
-layoutEdges.push(Object.assign({}, edge, geometry));
-}
-}
-layoutEdges.sort((left, right) => (left.index || 0) - (right.index || 0));
-const effortRank = { full: 0, reduced: 1, minimal: 2 };
-const effort = layoutItems.reduce((worst, item) => (effortRank[item.result.effort] > effortRank[worst] ? item.result.effort : worst), 'full');
-return { nodes: placed, edges: layoutEdges, width: Math.ceil(width), height: Math.ceil(height), direction, groups: groupFrames, effort };
+return { width, height };
 }
 function flowEstimateTextWidth(text, size) {
 const value = String(text || '');
@@ -16834,6 +16870,7 @@ className:
 node.kind +
 (node.active ? ' is-active' : '') +
 (node.synthetic ? ' is-synthetic' : '') +
+(node.isolated ? ' is-isolated' : '') +
 (pinned ? ' is-pinned' : '') +
 (hovered ? ' is-hovered' : '') +
 (markHot ? ' is-mark-hot' : '') +

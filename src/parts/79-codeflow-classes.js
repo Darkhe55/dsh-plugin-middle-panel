@@ -57,8 +57,28 @@ function flowBuildClassNodes(lines, lang, path, rawContainers, nodes) {
   return classes;
 }
 
+// Entry points of a file: the conventional main of the language, a declaration line the profile
+// calls an entry, and the top-level code of a script.
+function flowMarkEntryNodes(lines, lang, nodes) {
+  const profile = flowLangProfile(lang);
+  for (const node of nodes) {
+    if (node.kind === 'top') {
+      node.entry = true;
+      continue;
+    }
+    const header = String(lines[(node.headerLine || 1) - 1] || '').trim();
+    node.entry = Boolean(
+      /^(?:main|__main__|_main|Main)$/.test(String(node.name || '')) || (profile.entry && profile.entry.test(header)),
+    );
+  }
+  return nodes;
+}
+
 function flowFinalizeFunctionAnalysis(lines, masked, lang, labels, path, nodes, edges, rawContainers) {
   const classes = flowBuildClassNodes(lines, lang, path, rawContainers, nodes);
-  if (!nodes.length && !classes.length) return flowTopLevelResult(lines, masked, labels, path, lang);
-  return { nodes, edges: edges || [], classes };
+  if (!nodes.length && !classes.length) {
+    const top = flowTopLevelResult(lines, masked, labels, path, lang);
+    return { nodes: flowMarkEntryNodes(lines, lang, top.nodes), edges: top.edges, classes: top.classes };
+  }
+  return { nodes: flowMarkEntryNodes(lines, lang, nodes), edges: edges || [], classes };
 }

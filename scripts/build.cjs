@@ -35,6 +35,7 @@ const WORKER_PARTS = [
   '82-codeflow-topology.js',
   '82-codeflow-routing.js',
   '82-codeflow-layout.js',
+  '82-codeflow-pack.js',
   '82-codeflow-hierarchy.js',
   '84-codeflow-compose.js',
   '85-codeflow-index.js',

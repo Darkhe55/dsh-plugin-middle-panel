@@ -12,7 +12,7 @@ const flowSource = (pattern) =>
     .map((name) => fs.readFileSync(path.join(partsDir, name), 'utf8'))
     .join('\n');
 const coreSource = flowSource(/codeflow-(shared|language|detect|profile|syntax|classes|functions|modules|lines|groups|blocks|keywords|edges)\.js$/);
-const layoutSource = flowSource(/codeflow-(topology|layout|routing|hierarchy)\.js$/);
+const layoutSource = flowSource(/codeflow-(topology|layout|routing|pack|hierarchy)\.js$/);
 const dataSource = flowSource(/codeflow-(data|index|compose|nav)\.js$/);
 const viewSource = flowSource(/codeflow-(style|shapes|card|data|index|nav|hooks|density|follow|search|anchor|minimap|parts|chrome|labels|hints|keys|actions|drag|module|frame|effects|doc)\.js$/);
 const src = readSource();
@@ -972,6 +972,41 @@ check(
 check(src.includes('function flowFirstPaintTier(lod, textReady) {') && src.includes("return base === 'full' || base === 'compact' ? 'block' : base;"), '首帧降到只画形状的档位，密度档不抬升');
 check(src.includes('const textReady = useFlowFirstPaint(layout);') && src.includes('lod: flowFirstPaintTier(lod, textReady)'), '文档部件接上首帧两阶段渲染');
 check(src.includes('layout.nodes.length > 200'), '小图一次画完，不做两阶段');
+
+// —— 入口分层与孤立函数收纳区 ——
+const entryFnResult = api.flowAnalyzeFunctions(['function main() {', '  helper();', '}', 'function helper() {}'].join('\n').split('\n'), 'js', labels, 'm.js');
+check(
+  entryFnResult.nodes.some((node) => node.name === 'main' && node.entry === true) && entryFnResult.nodes.some((node) => node.name === 'helper' && !node.entry),
+  '函数级入口被标记',
+  JSON.stringify(entryFnResult.nodes.map((node) => [node.name, Boolean(node.entry)])),
+);
+const entryLayout = api.flowLayout(
+  [
+    { id: 'w', kind: 'function', label: 'wrapper' },
+    { id: 'h', kind: 'function', label: 'helper' },
+    { id: 'm', kind: 'function', label: 'main', entry: true },
+  ],
+  [
+    { id: 'e1', from: 'w', to: 'h', kind: 'call' },
+    { id: 'e2', from: 'w', to: 'm', kind: 'call' },
+  ],
+  { direction: 'TB' },
+);
+const entryNode = entryLayout.nodes.find((node) => node.id === 'm');
+const siblingNode = entryLayout.nodes.find((node) => node.id === 'h');
+check(entryNode.x < siblingNode.x, '入口节点排在同层最前', entryNode.x + ' < ' + siblingNode.x);
+const orphanLayout = api.flowLayout(
+  [
+    { id: 'a', kind: 'function', label: 'a' },
+    { id: 'b', kind: 'function', label: 'b' },
+    { id: 'c', kind: 'function', label: 'c' },
+  ],
+  [{ id: 'e1', from: 'a', to: 'b', kind: 'call' }],
+  { direction: 'TB' },
+);
+const orphanNode = orphanLayout.nodes.find((node) => node.id === 'c');
+const connectedBottom = Math.max(...orphanLayout.nodes.filter((node) => !node.isolated).map((node) => node.y + node.h));
+check(orphanNode.isolated === true && orphanNode.y >= connectedBottom, '孤立函数排在连通组件之后的收纳区', orphanNode.y + ' >= ' + connectedBottom);
 
 if (failures) {
   console.log('失败 ' + failures + ' 项');

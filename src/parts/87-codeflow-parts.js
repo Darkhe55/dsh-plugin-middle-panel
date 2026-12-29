@@ -163,6 +163,7 @@ const FlowNodeView = React.memo(function FlowNodeView(props) {
         node.kind +
         (node.active ? ' is-active' : '') +
         (node.synthetic ? ' is-synthetic' : '') +
+        (node.isolated ? ' is-isolated' : '') +
         (pinned ? ' is-pinned' : '') +
         (hovered ? ' is-hovered' : '') +
         (markHot ? ' is-mark-hot' : '') +

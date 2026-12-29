@@ -67,8 +67,11 @@ function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metr
   }
 
   // Barycentre sweeps reduce crossings; keep the best ordering seen across the sweeps.
+  // An entry point reads first: it keeps the head of its layer in the initial order and through
+  // every sweep.
+  const entryRank = (item) => (item.real && item.node && item.node.entry ? 0 : 1);
   const positions = new Map();
-  for (const key of layerKeys) layers.get(key).sort((left, right) => left.index - right.index || left.order - right.order);
+  for (const key of layerKeys) layers.get(key).sort((left, right) => entryRank(left) - entryRank(right) || left.index - right.index || left.order - right.order);
   const assignPositions = () => {
     for (const key of layerKeys) layers.get(key).forEach((item, index) => positions.set(item.id, index));
   };
@@ -88,7 +91,7 @@ function flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metr
   };
   const sortLayer = (key, neighbours) => {
     const group = layers.get(key).slice();
-    group.sort((left, right) => barycentre(left, neighbours) - barycentre(right, neighbours) || (positions.get(left.id) || 0) - (positions.get(right.id) || 0));
+    group.sort((left, right) => entryRank(left) - entryRank(right) || barycentre(left, neighbours) - barycentre(right, neighbours) || (positions.get(left.id) || 0) - (positions.get(right.id) || 0));
     layers.set(key, group);
     group.forEach((item, index) => positions.set(item.id, index));
   };
@@ -336,59 +339,9 @@ function flowLayout(nodes, edges, options) {
     const frame = meta ? { id: groupId, title: meta.title || groupId, x: 0, y: 0, w: boxW, h: boxH, collapsed: Boolean(meta.collapsed), count: meta.nodeCount || 0 } : null;
     return { result, frame, shiftX: -result.rawMinX + padX, shiftY: -result.rawMinY + padTop, boxW, boxH, packX: 0, packY: 0 };
   });
-  let width = 0;
-  let height = 0;
-  if (useFrames && layoutItems.length) {
-    const gap = metrics.groupGap;
-    const maxRowWidth = opts.maxRowWidth || 1640;
-    const cellWidth = Math.max(...layoutItems.map((item) => item.boxW));
-    const columnsByWidth = Math.max(1, Math.floor((maxRowWidth + gap) / (cellWidth + gap)));
-    // Two columns keep function cards close to their natural width; very small cards may use
-    // three columns so a file of one-line helpers does not become an unnecessarily tall list.
-    const maxColumns = Math.min(columnsByWidth, cellWidth <= 420 ? 3 : 2);
-    const rowCount = Math.ceil(layoutItems.length / maxColumns);
-    const base = Math.floor(layoutItems.length / rowCount);
-    const extra = layoutItems.length % rowCount;
-    const widestRow = base + (extra > 0 ? 1 : 0);
-    const gridWidth = widestRow * cellWidth + (widestRow - 1) * gap;
-    let cursorY = 0;
-    let itemIndex = 0;
-    for (let row = 0; row < rowCount; row += 1) {
-      const count = base + (row < extra ? 1 : 0);
-      const rowWidth = count * cellWidth + (count - 1) * gap;
-      const startX = (gridWidth - rowWidth) / 2;
-      let rowHeight = 0;
-      for (let column = 0; column < count; column += 1) {
-        const item = layoutItems[itemIndex];
-        itemIndex += 1;
-        item.packX = startX + column * (cellWidth + gap) + (cellWidth - item.boxW) / 2;
-        item.packY = cursorY;
-        rowHeight = Math.max(rowHeight, item.boxH);
-      }
-      cursorY += rowHeight + gap;
-      height = cursorY - gap;
-    }
-    width = gridWidth;
-  } else {
-    const gap = metrics.compGap;
-    const maxRowWidth = opts.maxRowWidth || 1640;
-    let componentX = 0;
-    let componentY = 0;
-    let rowHeight = 0;
-    for (const item of layoutItems) {
-      if (componentX > 0 && componentX + item.boxW > maxRowWidth) {
-        componentX = 0;
-        componentY += rowHeight + gap;
-        rowHeight = 0;
-      }
-      item.packX = componentX;
-      item.packY = componentY;
-      componentX += item.boxW + gap;
-      rowHeight = Math.max(rowHeight, item.boxH);
-      width = Math.max(width, item.packX + item.boxW);
-      height = Math.max(height, item.packY + item.boxH);
-    }
-  }
+  const packed = flowPackItems(layoutItems, metrics, opts, useFrames);
+  const width = packed.width;
+  const height = packed.height;
   const placed = [];
   const layoutEdges = [];
   const groupFrames = [];
