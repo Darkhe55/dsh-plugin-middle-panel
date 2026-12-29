@@ -937,6 +937,37 @@ check(src.includes('focusLines: flowLines') && src.includes('onOpenSource: (line
 check(src.includes("t('在源代码中打开第 {line} 行', { line: codeStart })"), '固定卡提供跳到源码的入口');
 check(src.includes('setFlowLine(focusLine)') && src.includes("' dshcv-flowline'"), '跳回的源码行被标记');
 
+// —— P1 易读性：箭头补偿、边标签底色、色条、对比、宽度上限与分组框内边距 ——
+check(src.includes('.dshcv-flowedgelabel{') && src.includes('stroke-width:6px'), '边标签带加粗的胶囊底色');
+check(src.includes('.dshcv-flownode::before{') && src.includes('background:var(--node-accent)'), '矩形节点带左侧色条');
+check(src.includes('.dshcv-flownode.kind-decision::before') && src.includes('content:none'), '非矩形节点不画色条');
+check(src.includes('color-mix(in srgb,var(--node-accent) 13%,var(--flow-node-bg))'), '节点填充对比提高');
+const longLabelNode = api.flowNodeBox({ kind: 'process', line: 1, label: 'const total = ' + Array.from({ length: 30 }, (_, index) => 'value' + index).join(' + ') });
+check(longLabelNode.w > 460, '长标签不再被旧的 460 宽度上限截断', String(longLabelNode.w));
+check(api.flowNodeBox({ kind: 'process', line: 1, label: 'x = 1' }).w < 200, '短标签宽度不变');
+const longSource = 'const total = ' + Array.from({ length: 30 }, (_, index) => 'value' + index).join(' + ');
+const longFlow = api.flowLineFlow(longSource.split('\n'), 'js', labels, 'long.js');
+const longLabels = longFlow.nodes.filter((node) => !node.synthetic).map((node) => node.label.length);
+check(longLabels.some((length) => length === 200), '长语句标签放宽到 200 字符', JSON.stringify(longLabels));
+const framedEdges = [];
+for (const edge of multiLineLayout.edges) {
+  const from = multiLineLayout.nodes.find((node) => node.id === edge.from);
+  const to = multiLineLayout.nodes.find((node) => node.id === edge.to);
+  if (!from || !to) continue;
+  const frame = multiLineLayout.groups.find(
+    (group) =>
+      from.x >= group.x && from.x + from.w <= group.x + group.w + 0.01 && from.y >= group.y && from.y + from.h <= group.y + group.h + 0.01 &&
+      to.x >= group.x && to.x + to.w <= group.x + group.w + 0.01 && to.y >= group.y && to.y + to.h <= group.y + group.h + 0.01,
+  );
+  if (frame) framedEdges.push([edge, frame]);
+}
+check(
+  framedEdges.length > 0 &&
+    framedEdges.every(([edge, frame]) => edge.bbox[0] >= frame.x - 0.01 && edge.bbox[1] >= frame.y - 0.01 && edge.bbox[2] <= frame.x + frame.w + 0.01 && edge.bbox[3] <= frame.y + frame.h + 0.01),
+  '分组框尺寸计入框内连线（含回边泳道）',
+  String(framedEdges.length),
+);
+
 if (failures) {
   console.log('失败 ' + failures + ' 项');
   process.exit(1);

@@ -19,7 +19,7 @@ globalThis.localStorage = {
 
 const api = new Function(
   source +
-    '\nreturn { FLOW_BUDGET, flowBudgetCheck, flowVisibleGraph, flowVisibleInRect, flowReadLangOverride, flowWriteLangOverride, flowDebugOn, flowApplyViewDom, flowWorldRect, flowViewportRect, flowRectContains, flowLodTier, flowLodForBudget, flowSpatialIndex, flowEdgeLook, flowMergeEdges, flowLayoutEffort, flowDensityGrid, flowDrawDensity, flowContentRect, flowMinZoom, flowClampView, flowDomEstimate, flowLodStep, flowGridLayers, flowBudgetHeavy, flowEdgeWeight, flowCardLink, flowTweenView };',
+    '\nreturn { FLOW_BUDGET, flowBudgetCheck, flowVisibleGraph, flowVisibleInRect, flowReadLangOverride, flowWriteLangOverride, flowDebugOn, flowApplyViewDom, flowWorldRect, flowViewportRect, flowRectContains, flowLodTier, flowLodForBudget, flowSpatialIndex, flowEdgeLook, flowMergeEdges, flowLayoutEffort, flowDensityGrid, flowDrawDensity, flowContentRect, flowMinZoom, flowClampView, flowDomEstimate, flowLodStep, flowGridLayers, flowBudgetHeavy, flowEdgeWeight, flowCardLink, flowTweenView, flowArrowSize, flowSizeArrowheads };',
 )();
 
 let failures = 0;
@@ -292,6 +292,15 @@ check(
     api.flowTweenView({ zoom: 1, x: 0, y: 0 }, { zoom: 4, x: 100, y: 50 }, 1).zoom === 4,
   '补间两端等于起止视图',
 );
+
+// 箭头尺寸反向补偿：世界单位的箭头随 zoom 缩小，低 zoom 下按 1/zoom 放大并封顶
+check(api.flowArrowSize(1) === 8 && api.flowArrowSize(2) === 8, 'zoom 不低于 1 时箭头保持设计尺寸');
+check(api.flowArrowSize(0.5) === 10 && api.flowArrowSize(0.2) === 25, '低 zoom 时箭头按 1/zoom 放大');
+check(api.flowArrowSize(0.02) === 40 && api.flowArrowSize(0) === 40, '放大有上限');
+const markerStub = { setAttribute: (name, value) => { markerStub[name] = value; } };
+api.flowSizeArrowheads({ querySelectorAll: () => [markerStub] }, 0.5);
+check(markerStub.markerWidth === '10' && markerStub.markerHeight === '10', '补偿后的尺寸写到 marker 上');
+check(api.flowSizeArrowheads(null, 1) === undefined && api.flowSizeArrowheads({}, 1) === undefined, '没有挂载 defs 时不报错');
 
 if (failures) {
   console.log('失败 ' + failures + ' 项');

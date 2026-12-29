@@ -28,42 +28,42 @@ function flowNodeBox(node) {
   let width;
   let height;
   if (kind === 'start' || kind === 'end') {
-    width = Math.min(210, Math.max(lineLevel ? 84 : 96, label + (lineLevel ? 38 : 48)));
+    width = Math.min(240, Math.max(lineLevel ? 84 : 96, label + (lineLevel ? 38 : 48)));
     height = lineLevel ? 34 : 36;
   } else if (kind === 'connector') {
     width = Math.min(180, Math.max(46, label + 30));
     height = 30;
   } else if (decision) {
-    width = lineLevel ? Math.min(420, Math.max(196, label * 1.52 + 58)) : Math.min(540, Math.max(210, label * 1.55 + 70));
+    width = lineLevel ? Math.min(480, Math.max(196, label * 1.52 + 58)) : Math.min(600, Math.max(210, label * 1.55 + 70));
     height = lineLevel ? 74 : 84;
   } else if (kind === 'terminal') {
-    width = lineLevel ? Math.min(440, Math.max(132, label + 54)) : Math.min(470, Math.max(150, label + 64));
+    width = lineLevel ? Math.min(500, Math.max(132, label + 54)) : Math.min(520, Math.max(150, label + 64));
     height = lineLevel ? 40 : 44;
   } else if (kind === 'jump') {
-    width = lineLevel ? Math.min(260, Math.max(104, label + 38)) : Math.min(300, Math.max(118, label + 46));
+    width = lineLevel ? Math.min(300, Math.max(104, label + 38)) : Math.min(340, Math.max(118, label + 46));
     height = lineLevel ? 32 : 34;
   } else if (kind === 'module') {
-    width = Math.min(380, Math.max(168, Math.max(label, subtitle) + 58));
+    width = Math.min(420, Math.max(168, Math.max(label, subtitle) + 58));
     height = 70;
   } else if (flowIsFunctionKind(kind)) {
     if (lineLevel) {
-      width = Math.min(390, Math.max(150, label + 54));
+      width = Math.min(440, Math.max(150, label + 54));
       height = 48;
     } else {
-      width = Math.min(380, Math.max(158, Math.max(label, subtitle) + 60));
+      width = Math.min(420, Math.max(158, Math.max(label, subtitle) + 60));
       height = node.subtitle ? 68 : 54;
     }
   } else if (kind === 'io') {
-    width = lineLevel ? Math.min(440, Math.max(148, label + 54)) : Math.min(470, Math.max(160, label + 64));
+    width = lineLevel ? Math.min(500, Math.max(148, label + 54)) : Math.min(520, Math.max(160, label + 64));
     height = lineLevel ? 48 : 52;
   } else if (kind === 'comment') {
-    width = lineLevel ? Math.min(460, Math.max(140, label + 42)) : Math.min(500, Math.max(150, label + 44));
+    width = lineLevel ? Math.min(520, Math.max(140, label + 42)) : Math.min(560, Math.max(150, label + 44));
     height = lineLevel ? 42 : 46;
   } else if (kind === 'guard') {
-    width = lineLevel ? Math.min(340, Math.max(116, label + 42)) : Math.min(360, Math.max(120, label + 44));
+    width = lineLevel ? Math.min(380, Math.max(116, label + 42)) : Math.min(400, Math.max(120, label + 44));
     height = lineLevel ? 38 : 40;
   } else {
-    width = lineLevel ? Math.min(460, Math.max(148, label + 42)) : Math.min(500, Math.max(156, label + 48));
+    width = lineLevel ? Math.min(540, Math.max(148, label + 42)) : Math.min(560, Math.max(156, label + 48));
     height = lineLevel ? 44 : subtitle ? 60 : 48;
   }
   return { w: Math.round(width), h: Math.round(height) };
@@ -271,7 +271,7 @@ function flowRouteEdge(edge, from, to, options) {
 const FLOW_LABEL_OFFSETS = [[0, 0], [14, 0], [-14, 0], [0, 13], [0, -13], [14, 13], [-14, 13], [28, 0], [-28, 0], [0, 26], [0, -26]];
 
 function flowLabelBox(point, text) {
-  return { x: point.x, y: point.y, w: flowEstimateTextWidth(text, 10.5) + 10, h: 13 };
+  return { x: point.x, y: point.y, w: flowEstimateTextWidth(text, 10.5) + 10, h: 15 };
 }
 
 function flowBoxesOverlap(left, right) {

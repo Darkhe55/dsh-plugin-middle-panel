@@ -313,6 +313,27 @@ function flowViewTransform(view) {
   return 'translate(' + view.x + 'px, ' + view.y + 'px) scale(' + view.zoom + ')';
 }
 
+// Arrowheads are sized in world units, so they shrink with the zoom and disappear on a large
+// graph. Below one screen pixel of growth they are compensated: the on-screen size never drops
+// under about five pixels, and the growth is capped so a very low zoom does not turn them into
+// blobs. At zoom 1 and above the size stays the designed 8.
+function flowArrowSize(zoom) {
+  const value = Number(zoom);
+  if (!Number.isFinite(value) || value <= 0) return 40;
+  return Math.round(Math.max(8, Math.min(40, 5 / value)));
+}
+
+// Size the markers of one edge layer's defs. Safe to call with nothing mounted.
+function flowSizeArrowheads(defs, zoom) {
+  if (!defs || typeof defs.querySelectorAll !== 'function') return;
+  const size = String(flowArrowSize(zoom));
+  const markers = defs.querySelectorAll('marker');
+  for (let index = 0; index < markers.length; index += 1) {
+    markers[index].setAttribute('markerWidth', size);
+    markers[index].setAttribute('markerHeight', size);
+  }
+}
+
 // Write the viewport straight to the DOM: one transform per world layer, the grid background and
 // the edge layer's group. Panning and zooming therefore repaint without a React render.
 function flowApplyViewDom(refs, view) {
@@ -342,6 +363,7 @@ function flowApplyViewDom(refs, view) {
   for (const layer of [world, back]) {
     if (layer && layer.style && typeof layer.style.setProperty === 'function') layer.style.setProperty('--flow-inv-zoom', inverse);
   }
+  flowSizeArrowheads(refs.defs && refs.defs.current, view.zoom);
   const zoomLabel = refs.zoomLabel && refs.zoomLabel.current;
   if (zoomLabel) zoomLabel.textContent = Math.round(view.zoom * 100) + '%';
   // The minimap frame is screen-space too: it follows the viewport without a React render.

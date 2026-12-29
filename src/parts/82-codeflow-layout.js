@@ -327,9 +327,9 @@ function flowLayout(nodes, edges, options) {
   const layoutItems = components.map((comp) => {
     const result = flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metrics, byId, opts.effort);
     const groupId = useFrames && comp.length && comp.every((node) => node.group && node.group === comp[0].group) && groupsMeta.has(comp[0].group) ? comp[0].group : '';
-    const padX = groupId ? 16 : 0;
-    const padTop = groupId ? 32 : 0;
-    const padBottom = groupId ? 16 : 0;
+    const padX = groupId ? 20 : 0;
+    const padTop = groupId ? 36 : 0;
+    const padBottom = groupId ? 20 : 0;
     const boxW = result.rawMaxX - result.rawMinX + padX * 2;
     const boxH = result.rawMaxY - result.rawMinY + padTop + padBottom;
     const meta = groupId ? groupsMeta.get(groupId) : null;

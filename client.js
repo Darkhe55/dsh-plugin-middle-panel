@@ -9821,7 +9821,7 @@ const FLOW_CSS = [
 '.dshcv-flowarrow{fill:var(--flow-edge)}',
 '.dshcv-flowarrow.is-soft{fill:var(--flow-edge-soft)}',
 '.dshcv-flowarrow.is-accent,.dshcv-flowarrow.is-hot{fill:var(--flow-accent)}',
-'.dshcv-flowedgelabel{font:600 10.5px/1.2 ui-sans-serif,system-ui,sans-serif;fill:var(--flow-sub);paint-order:stroke;stroke:var(--flow-canvas);stroke-width:4px;stroke-linejoin:round;user-select:none}',
+'.dshcv-flowedgelabel{font:600 10.5px/1.2 ui-sans-serif,system-ui,sans-serif;fill:var(--flow-sub);paint-order:stroke;stroke:var(--flow-canvas);stroke-width:6px;stroke-linejoin:round;stroke-linecap:round;user-select:none}',
 '.dshcv-flow[data-style="blueprint"] .dshcv-flowgrid{background-image:linear-gradient(rgba(120,170,220,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(120,170,220,.14) 1px,transparent 1px)}',
 '.dshcv-flow[data-style="neon"] .dshcv-flowedgegroup.is-hot .dshcv-flowedge{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--flow-edge) 65%,transparent))}',
 '.dshcv-flow[data-style="neon"] .dshcv-flowedge.is-call{stroke-dasharray:8 5;animation:dshcv-flowdash 1.4s linear infinite}',
@@ -9841,10 +9841,12 @@ const FLOW_CSS = [
 '.dshcv-flownode.is-hovered,.dshcv-flownode.is-pinned{z-index:5}',
 '.dshcv-flownode.is-mark-hot{z-index:4}',
 '.dshcv-flownodeshape{position:absolute;inset:0;overflow:visible;z-index:0;pointer-events:none}',
-'.dshcv-flowshape{fill:color-mix(in srgb,var(--node-accent) 7%,var(--flow-node-bg));stroke:color-mix(in srgb,var(--node-accent) 55%,var(--flow-node-border));stroke-width:1.55px;transition:stroke .16s ease,stroke-width .16s ease,fill .16s ease}',
+'.dshcv-flownode::before{content:"";position:absolute;left:3px;top:12px;bottom:12px;width:3px;border-radius:2px;background:var(--node-accent);opacity:.9;pointer-events:none;z-index:1}',
+'.dshcv-flownode.kind-decision::before,.dshcv-flownode.kind-io::before,.dshcv-flownode.kind-jump::before,.dshcv-flownode.kind-guard::before,.dshcv-flownode.kind-connector::before,.dshcv-flownode.kind-start::before,.dshcv-flownode.kind-end::before,.dshcv-flownode.kind-terminal::before{content:none}',
+'.dshcv-flowshape{fill:color-mix(in srgb,var(--node-accent) 13%,var(--flow-node-bg));stroke:color-mix(in srgb,var(--node-accent) 78%,var(--flow-node-border));stroke-width:1.7px;transition:stroke .16s ease,stroke-width .16s ease,fill .16s ease}',
 '.kind-comment .dshcv-flowshape{fill:transparent;stroke-dasharray:5 4}',
-'.dshcv-flowruleshape{fill:none;stroke:color-mix(in srgb,var(--node-accent) 55%,var(--flow-node-border));stroke-width:1.1px;opacity:.55}',
-'.dshcv-flowtabshape{fill:color-mix(in srgb,var(--node-accent) 22%,var(--flow-node-bg));stroke:color-mix(in srgb,var(--node-accent) 55%,var(--flow-node-border));stroke-width:1px}',
+'.dshcv-flowruleshape{fill:none;stroke:color-mix(in srgb,var(--node-accent) 74%,var(--flow-node-border));stroke-width:1.1px;opacity:.7}',
+'.dshcv-flowtabshape{fill:color-mix(in srgb,var(--node-accent) 30%,var(--flow-node-bg));stroke:color-mix(in srgb,var(--node-accent) 78%,var(--flow-node-border));stroke-width:1px}',
 '.dshcv-flownode.is-hovered .dshcv-flowshape,.dshcv-flownode.is-pinned .dshcv-flowshape,.dshcv-flownode:focus-visible .dshcv-flowshape{stroke:var(--node-accent);stroke-width:2.25px;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--node-accent) 46%,transparent))}',
 '.dshcv-flownode.is-mark-hot .dshcv-flowshape{stroke:var(--flow-mark);stroke-width:2.3px;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--flow-mark) 38%,transparent))}',
 '.dshcv-flow[data-style="neon"] .dshcv-flownode.is-hovered .dshcv-flowshape,.dshcv-flow[data-style="neon"] .dshcv-flownode.is-pinned .dshcv-flowshape{stroke:var(--node-accent)}',
@@ -12869,7 +12871,7 @@ id: 'ln:' + (index + 1),
 kind,
 line: index + 1,
 index,
-label: flowLineLabel(trimmed, 140),
+label: flowLineLabel(trimmed, 200),
 text: trimmed,
 code: raw,
 note: notes.join('\n'),
@@ -13400,9 +13402,9 @@ const useFrames = (opts.groups || []).length > 1 && list.some((node) => node.gro
 const layoutItems = components.map((comp) => {
 const result = flowLayoutComponent(comp, layer, validEdges, backEdges, direction, metrics, byId, opts.effort);
 const groupId = useFrames && comp.length && comp.every((node) => node.group && node.group === comp[0].group) && groupsMeta.has(comp[0].group) ? comp[0].group : '';
-const padX = groupId ? 16 : 0;
-const padTop = groupId ? 32 : 0;
-const padBottom = groupId ? 16 : 0;
+const padX = groupId ? 20 : 0;
+const padTop = groupId ? 36 : 0;
+const padBottom = groupId ? 20 : 0;
 const boxW = result.rawMaxX - result.rawMinX + padX * 2;
 const boxH = result.rawMaxY - result.rawMinY + padTop + padBottom;
 const meta = groupId ? groupsMeta.get(groupId) : null;
@@ -13511,42 +13513,42 @@ const subtitle = node.subtitle ? flowEstimateTextWidth(node.subtitle, 10) : 0;
 let width;
 let height;
 if (kind === 'start' || kind === 'end') {
-width = Math.min(210, Math.max(lineLevel ? 84 : 96, label + (lineLevel ? 38 : 48)));
+width = Math.min(240, Math.max(lineLevel ? 84 : 96, label + (lineLevel ? 38 : 48)));
 height = lineLevel ? 34 : 36;
 } else if (kind === 'connector') {
 width = Math.min(180, Math.max(46, label + 30));
 height = 30;
 } else if (decision) {
-width = lineLevel ? Math.min(420, Math.max(196, label * 1.52 + 58)) : Math.min(540, Math.max(210, label * 1.55 + 70));
+width = lineLevel ? Math.min(480, Math.max(196, label * 1.52 + 58)) : Math.min(600, Math.max(210, label * 1.55 + 70));
 height = lineLevel ? 74 : 84;
 } else if (kind === 'terminal') {
-width = lineLevel ? Math.min(440, Math.max(132, label + 54)) : Math.min(470, Math.max(150, label + 64));
+width = lineLevel ? Math.min(500, Math.max(132, label + 54)) : Math.min(520, Math.max(150, label + 64));
 height = lineLevel ? 40 : 44;
 } else if (kind === 'jump') {
-width = lineLevel ? Math.min(260, Math.max(104, label + 38)) : Math.min(300, Math.max(118, label + 46));
+width = lineLevel ? Math.min(300, Math.max(104, label + 38)) : Math.min(340, Math.max(118, label + 46));
 height = lineLevel ? 32 : 34;
 } else if (kind === 'module') {
-width = Math.min(380, Math.max(168, Math.max(label, subtitle) + 58));
+width = Math.min(420, Math.max(168, Math.max(label, subtitle) + 58));
 height = 70;
 } else if (flowIsFunctionKind(kind)) {
 if (lineLevel) {
-width = Math.min(390, Math.max(150, label + 54));
+width = Math.min(440, Math.max(150, label + 54));
 height = 48;
 } else {
-width = Math.min(380, Math.max(158, Math.max(label, subtitle) + 60));
+width = Math.min(420, Math.max(158, Math.max(label, subtitle) + 60));
 height = node.subtitle ? 68 : 54;
 }
 } else if (kind === 'io') {
-width = lineLevel ? Math.min(440, Math.max(148, label + 54)) : Math.min(470, Math.max(160, label + 64));
+width = lineLevel ? Math.min(500, Math.max(148, label + 54)) : Math.min(520, Math.max(160, label + 64));
 height = lineLevel ? 48 : 52;
 } else if (kind === 'comment') {
-width = lineLevel ? Math.min(460, Math.max(140, label + 42)) : Math.min(500, Math.max(150, label + 44));
+width = lineLevel ? Math.min(520, Math.max(140, label + 42)) : Math.min(560, Math.max(150, label + 44));
 height = lineLevel ? 42 : 46;
 } else if (kind === 'guard') {
-width = lineLevel ? Math.min(340, Math.max(116, label + 42)) : Math.min(360, Math.max(120, label + 44));
+width = lineLevel ? Math.min(380, Math.max(116, label + 42)) : Math.min(400, Math.max(120, label + 44));
 height = lineLevel ? 38 : 40;
 } else {
-width = lineLevel ? Math.min(460, Math.max(148, label + 42)) : Math.min(500, Math.max(156, label + 48));
+width = lineLevel ? Math.min(540, Math.max(148, label + 42)) : Math.min(560, Math.max(156, label + 48));
 height = lineLevel ? 44 : subtitle ? 60 : 48;
 }
 return { w: Math.round(width), h: Math.round(height) };
@@ -13742,7 +13744,7 @@ return { points, label, bbox: flowRouteBounds(points, label, 10) };
 }
 const FLOW_LABEL_OFFSETS = [[0, 0], [14, 0], [-14, 0], [0, 13], [0, -13], [14, 13], [-14, 13], [28, 0], [-28, 0], [0, 26], [0, -26]];
 function flowLabelBox(point, text) {
-return { x: point.x, y: point.y, w: flowEstimateTextWidth(text, 10.5) + 10, h: 13 };
+return { x: point.x, y: point.y, w: flowEstimateTextWidth(text, 10.5) + 10, h: 15 };
 }
 function flowBoxesOverlap(left, right) {
 return Math.abs(left.x - right.x) * 2 < left.w + right.w && Math.abs(left.y - right.y) * 2 < left.h + right.h;
@@ -14515,6 +14517,20 @@ return flowVisibleInRect(layout, flowWorldRect(view, stage), index);
 function flowViewTransform(view) {
 return 'translate(' + view.x + 'px, ' + view.y + 'px) scale(' + view.zoom + ')';
 }
+function flowArrowSize(zoom) {
+const value = Number(zoom);
+if (!Number.isFinite(value) || value <= 0) return 40;
+return Math.round(Math.max(8, Math.min(40, 5 / value)));
+}
+function flowSizeArrowheads(defs, zoom) {
+if (!defs || typeof defs.querySelectorAll !== 'function') return;
+const size = String(flowArrowSize(zoom));
+const markers = defs.querySelectorAll('marker');
+for (let index = 0; index < markers.length; index += 1) {
+markers[index].setAttribute('markerWidth', size);
+markers[index].setAttribute('markerHeight', size);
+}
+}
 function flowApplyViewDom(refs, view) {
 if (!refs || !view) return;
 const world = refs.world && refs.world.current;
@@ -14539,6 +14555,7 @@ const inverse = String(1 / view.zoom);
 for (const layer of [world, back]) {
 if (layer && layer.style && typeof layer.style.setProperty === 'function') layer.style.setProperty('--flow-inv-zoom', inverse);
 }
+flowSizeArrowheads(refs.defs && refs.defs.current, view.zoom);
 const zoomLabel = refs.zoomLabel && refs.zoomLabel.current;
 if (zoomLabel) zoomLabel.textContent = Math.round(view.zoom * 100) + '%';
 const minimap = refs.minimap && refs.minimap.current;
@@ -16661,9 +16678,12 @@ h('div', { className: 'dshcv-flowminimapframe', ref: frameRef }),
 );
 }
 function FlowEdgeLayer(props) {
-const { visibleEdges, stage, focusId, markerId, groupRef, lod, nodeMap, chainEdges } = props;
+const { visibleEdges, stage, focusId, markerId, groupRef, defsRef, viewRef, lod, nodeMap, chainEdges } = props;
 const tier = lod || 'full';
 const merged = tier === 'block' ? flowMergeEdges(visibleEdges, nodeMap) : null;
+React.useLayoutEffect(() => {
+flowSizeArrowheads(defsRef && defsRef.current, viewRef && viewRef.current ? viewRef.current.zoom : 1);
+});
 return h(
 'svg',
 {
@@ -16675,7 +16695,7 @@ focusable: 'false',
 },
 h(
 'defs',
-null,
+{ ref: defsRef },
 [
 ['', 'dshcv-flowarrow'],
 ['-soft', 'dshcv-flowarrow is-soft'],
@@ -16768,9 +16788,9 @@ h(
 chip
 ? [
 h('span', { key: 'chip', className: 'dshcv-flowchip tone-' + chip.tone }, chip.word),
-h('span', { key: 'label', className: 'dshcv-flowlabel', title: node.label }, chip.rest.trim()),
+h('span', { key: 'label', className: 'dshcv-flowlabel', title: node.text || node.label }, chip.rest.trim()),
 ]
-: h('span', { className: 'dshcv-flowlabel', title: node.label }, node.label),
+: h('span', { className: 'dshcv-flowlabel', title: node.text || node.label }, node.label),
 ),
 );
 }
@@ -17055,11 +17075,12 @@ const worldBackRef = React.useRef(null);
 const gridRef = React.useRef(null);
 const gridCoarseRef = React.useRef(null);
 const edgeGroupRef = React.useRef(null);
+const defsRef = React.useRef(null);
 const zoomLabelRef = React.useRef(null);
 const densityRef = React.useRef(null);
 const minimapStateRef = React.useRef(null);
 const domRefs = React.useMemo(
-() => ({ world: worldRef, worldBack: worldBackRef, grid: gridRef, gridCoarse: gridCoarseRef, edgeGroup: edgeGroupRef, zoomLabel: zoomLabelRef, minimap: minimapStateRef }),
+() => ({ world: worldRef, worldBack: worldBackRef, grid: gridRef, gridCoarse: gridCoarseRef, edgeGroup: edgeGroupRef, defs: defsRef, zoomLabel: zoomLabelRef, minimap: minimapStateRef }),
 [],
 );
 const lodRef = React.useRef('full');
@@ -17301,6 +17322,8 @@ stage,
 focusId: chainFocusId,
 markerId: markerRef.current,
 groupRef: edgeGroupRef,
+defsRef,
+viewRef,
 lod,
 nodeMap,
 chainEdges: chain ? chain.edges : null,

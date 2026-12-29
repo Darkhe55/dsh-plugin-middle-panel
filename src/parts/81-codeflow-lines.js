@@ -324,7 +324,7 @@ function flowLineFlowParts(lines, lang, labels, path, options) {
       kind,
       line: index + 1,
       index,
-      label: flowLineLabel(trimmed, 140),
+      label: flowLineLabel(trimmed, 200),
       text: trimmed,
       code: raw,
       note: notes.join('\n'),

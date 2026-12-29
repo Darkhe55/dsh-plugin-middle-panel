@@ -4,10 +4,14 @@
 // The edge layer is a stage-sized SVG whose group carries the viewport transform, so the strokes
 // keep their on-screen width at any zoom. The transform is written by flowApplyViewDom.
 function FlowEdgeLayer(props) {
-  const { visibleEdges, stage, focusId, markerId, groupRef, lod, nodeMap, chainEdges } = props;
+  const { visibleEdges, stage, focusId, markerId, groupRef, defsRef, viewRef, lod, nodeMap, chainEdges } = props;
   const tier = lod || 'full';
   // The density tier draws no edges; the block tier draws one straight path per style.
   const merged = tier === 'block' ? flowMergeEdges(visibleEdges, nodeMap) : null;
+  // A re-render puts the marker sizes back to their defaults, so re-apply the zoom compensation.
+  React.useLayoutEffect(() => {
+    flowSizeArrowheads(defsRef && defsRef.current, viewRef && viewRef.current ? viewRef.current.zoom : 1);
+  });
   return h(
     'svg',
     {
@@ -19,7 +23,7 @@ function FlowEdgeLayer(props) {
     },
     h(
       'defs',
-      null,
+      { ref: defsRef },
       [
         ['', 'dshcv-flowarrow'],
         ['-soft', 'dshcv-flowarrow is-soft'],
@@ -120,9 +124,9 @@ const FlowNodeView = React.memo(function FlowNodeView(props) {
         chip
           ? [
               h('span', { key: 'chip', className: 'dshcv-flowchip tone-' + chip.tone }, chip.word),
-              h('span', { key: 'label', className: 'dshcv-flowlabel', title: node.label }, chip.rest.trim()),
+              h('span', { key: 'label', className: 'dshcv-flowlabel', title: node.text || node.label }, chip.rest.trim()),
             ]
-          : h('span', { className: 'dshcv-flowlabel', title: node.label }, node.label),
+          : h('span', { className: 'dshcv-flowlabel', title: node.text || node.label }, node.label),
       ),
     );
   }

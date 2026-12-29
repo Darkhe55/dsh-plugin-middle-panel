@@ -38,11 +38,12 @@ function CodeFlowDoc(props) {
   const gridRef = React.useRef(null);
   const gridCoarseRef = React.useRef(null);
   const edgeGroupRef = React.useRef(null);
+  const defsRef = React.useRef(null);
   const zoomLabelRef = React.useRef(null);
   const densityRef = React.useRef(null);
   const minimapStateRef = React.useRef(null);
   const domRefs = React.useMemo(
-    () => ({ world: worldRef, worldBack: worldBackRef, grid: gridRef, gridCoarse: gridCoarseRef, edgeGroup: edgeGroupRef, zoomLabel: zoomLabelRef, minimap: minimapStateRef }),
+    () => ({ world: worldRef, worldBack: worldBackRef, grid: gridRef, gridCoarse: gridCoarseRef, edgeGroup: edgeGroupRef, defs: defsRef, zoomLabel: zoomLabelRef, minimap: minimapStateRef }),
     [],
   );
   const lodRef = React.useRef('full');
@@ -316,6 +317,8 @@ function CodeFlowDoc(props) {
         focusId: chainFocusId,
         markerId: markerRef.current,
         groupRef: edgeGroupRef,
+        defsRef,
+        viewRef,
         lod,
         nodeMap,
         chainEdges: chain ? chain.edges : null,
