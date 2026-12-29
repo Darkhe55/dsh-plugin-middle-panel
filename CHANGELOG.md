@@ -2,7 +2,7 @@
 
 本项目的版本按 `主.次.修订` 递增；`npm` 上已发布的版本不可撤回，修正一律走新版本。
 
-## 未发布
+## 0.7.0（2026-12-28）
 
 ### 代码流程图
 
@@ -40,6 +40,11 @@
 - 导航（批次 3 第二段）：工具栏新增搜索框，可按节点名称或行号（`120` 或 `L120`）定位，`Enter` / `Shift+Enter` 与上下按钮在匹配间跳转，目标在视口外时先平移再聚焦；新增「实际大小」与「回到初始视图」按钮。新增 `86-codeflow-search.js` 与纯函数 `flowSearchNodes`；补 7 条界面文案的七种外语翻译，`test/codeflow.test.cjs` 新增搜索断言。
 
 - 导航（批次 3 第三段）：舞台右下角新增小地图（整体密度位图 + 视口框），点击或拖拽可跳转，视口框随平移缩放直接写 DOM，不触发重渲；工具栏「小地图」按钮可开关并记住状态。切换粒度时以当前固定 / 悬停的节点为锚点，新布局里按名称、其次按覆盖的行找回并居中。新增 `87-codeflow-minimap.js`、`86-codeflow-anchor.js` 与纯函数 `flowMinimapGeometry` / `flowMinimapGrid` / `flowAnchorNode`；补 1 条界面文案的七种外语翻译。
+
+- 性能预算接线与视口边界（批次 2 收尾）：缩放下限改为「适应缩放的一半、且不低于 0.02」；平移加软边界（内容包围盒外扩一屏，超出即钳制），滚轮、拖拽、捏合、键盘、工具栏、小地图与搜索跳转统一走同一处钳制；DOM 元素预算按档位与数量估算（不读 DOM），超预算自动降一档；交互期间给世界层开 `will-change: transform`，静止约 0.22 秒后关闭，世界层文字用 `text-rendering: geometricPrecision`；低缩放下细网格淡出、四倍粗网格淡入，避免摩尔纹；平移缩放期间统计帧率，1 秒窗口低于 40 fps 自动降一档细节并记入诊断；精排超过 300 毫秒的文档下次先出快速排，视图空闲后再精排一次并原地替换（不重置视口）。新增 `86-codeflow-frame.js`（帧率守卫）、`86-codeflow-effects.js`（文档副作用）与纯函数 `flowContentRect` / `flowMinZoom` / `flowClampView` / `flowDomEstimate` / `flowLodStep` / `flowGridLayers`；`test/codeflow.test.cjs` 新增边界、DOM 估算、网格分层与 effort 覆盖断言。
+
+- 大文件降级与基准测试（批次 4）：逐行模式超过 1500 个节点时只画函数分组、折叠组内图表，并在舞台顶部提示节点数与上限，可点「仍然逐行显示」恢复；模块模式同目录代码文件超过 200 个时只读取当前文件与它直接 `import` / `require` 的文件，并提示已截断。新增 `86-codeflow-module.js`、`87-codeflow-labels.js`、`87-codeflow-hints.js` 与纯函数 `flowModuleSubset`；补 3 条界面文案的七种外语翻译。新增合成基准 `test/_codeflow-bench.cjs`（固定的 500 / 2000 / 8000 节点图）与 `test/codeflow-bench.test.cjs`（空间索引与暴力扫描一致、裁剪上限、DOM 预算、布局档位、边合并与密度网格有界），已接入 `npm test`。
+- 工具栏的缩放控件（减号、百分比、加号）归为一组，工具栏换行时不再被拆到两行。
 
 ### 对齐 DSH 0.4
 
