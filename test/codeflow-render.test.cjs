@@ -12,7 +12,7 @@ if (!source.includes(exportAnchor)) {
 }
 source = source.replace(
   exportAnchor,
-  'return {\nCodeFlowDoc, FlowToolbar, FlowCard, FlowCodePreview, flowShapeElement, flowNodeSubtitle, flowInitialView, flowFitView, useFlowMinimap, FlowMinimapDock,\ninject:',
+  'return {\nCodeFlowDoc, FlowToolbar, FlowCard, FlowCodePreview, flowShapeElement, flowNodeSubtitle, flowInitialView, flowFitView, useFlowMinimap, FlowMinimapDock, flowWorldChildren,\ninject:',
 );
 
 const noop = () => {};
@@ -289,6 +289,46 @@ const fit = exported.flowFitView(
   { w: 900, h: 600 },
 );
 check(fit.zoom > 0 && fit.zoom <= 1.2, '适应窗口视图有效');
+
+// —— 密度档：可见节点仍然产出无标签的命中区，悬停与点击都能到达 ——
+const densityLayout = {
+  nodes: [{ id: 'fn:1:f', kind: 'function', label: 'f', x: 0, y: 0, w: 160, h: 60, interactive: true, synthetic: false }],
+  edges: [],
+  groups: [],
+};
+const densityOptions = {
+  currentPath: 'demo/app.js',
+  marks: [],
+  hoverMark: null,
+  pinnedId: null,
+  hoverId: '',
+  showNotes: false,
+  handlers: { onEnter: noop, onLeave: noop, onPin: noop, onToggleClass: noop, onToggleGroup: noop },
+  lod: 'density',
+  focusId: '',
+  onFocus: noop,
+  chainNodes: null,
+  groupOnly: false,
+  lang: 'js',
+  textReady: true,
+};
+const densityWorld = exported.flowWorldChildren(densityLayout, { nodes: densityLayout.nodes, edges: [] }, densityOptions);
+check(densityWorld.worldChildren.length === 1, '密度档仍然为可见节点产出命中元素', String(densityWorld.worldChildren.length));
+const hitElement = densityWorld.worldChildren[0];
+const hitDiv = hitElement && typeof hitElement.type === 'function' ? hitElement.type(hitElement.props) : null;
+const hitProps = hitDiv && hitDiv.props ? hitDiv.props : {};
+check(hitProps['data-flow-node'] === 'fn:1:f', '密度档命中元素带节点标识（点击固定与键盘导航都靠它）', String(hitProps['data-flow-node']));
+check(typeof hitProps.onPointerEnter === 'function' && typeof hitProps.onPointerLeave === 'function', '密度档命中元素带悬停回调');
+check(!hitProps.children || (Array.isArray(hitProps.children) && hitProps.children.length === 0), '密度档命中元素不带标签', JSON.stringify(hitProps.children));
+check(densityWorld.shapeChildren.some((child) => child && child.props && String(child.props.className || '').includes('dshcv-flowoverviewpath')), '密度档仍然画概览剪影');
+check(!densityWorld.shapeChildren.some((child) => child && child.props && String(child.props.className || '').includes('is-hovered')), '密度档不为单个节点画自身形状');
+// 逐行超预算（groupOnly）什么都不画，命中区会变成看不见的陷阱，所以那里仍然不产出。
+const groupOnlyWorld = exported.flowWorldChildren(densityLayout, { nodes: densityLayout.nodes, edges: [] }, Object.assign({}, densityOptions, { groupOnly: true }));
+check(groupOnlyWorld.worldChildren.length === 0, '逐行超预算时仍然不产出节点命中区', String(groupOnlyWorld.worldChildren.length));
+const fullWorld = exported.flowWorldChildren(densityLayout, { nodes: densityLayout.nodes, edges: [] }, Object.assign({}, densityOptions, { lod: 'full' }));
+const fullElement = fullWorld.worldChildren[0];
+const fullDiv = fullElement && typeof fullElement.type === 'function' ? fullElement.type(fullElement.props) : null;
+check(Boolean(fullDiv && Array.isArray(fullDiv.props.children) && fullDiv.props.children.length > 0), '可读档位仍然带标签');
 
 if (failures) {
   console.log('失败 ' + failures + ' 项');

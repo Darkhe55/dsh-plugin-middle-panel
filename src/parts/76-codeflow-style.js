@@ -223,4 +223,8 @@ const FLOW_CSS = [
   '.dshcv-flow[data-lod="block"] .dshcv-flowclassbadge,.dshcv-flow[data-lod="block"] .dshcv-flowclasscount{display:none}',
   '.dshcv-flow[data-lod="compact"] .dshcv-flowgroupchev,.dshcv-flow[data-lod="block"] .dshcv-flowgroupchev,.dshcv-flow[data-lod="density"] .dshcv-flowgroupchev{width:max(10px,calc(10px * var(--flow-inv-zoom,1)));font-size:max(10px,calc(10px * var(--flow-inv-zoom,1)))}',
   '.dshcv-flow[data-lod="compact"] .dshcv-flowgroupcount,.dshcv-flow[data-lod="block"] .dshcv-flowgroupcount,.dshcv-flow[data-lod="density"] .dshcv-flowgroupcount{font-size:max(10px,calc(10px * var(--flow-inv-zoom,1)))}',
+  // The density tier keeps a bare hit area per node so hovering and tapping still reach it; that
+  // area must not paint the accent bar or the label paddings a readable tier uses.
+  '.dshcv-flow[data-lod="density"] .dshcv-flownode{padding:0}',
+  '.dshcv-flow[data-lod="density"] .dshcv-flownode::before{content:none}',
 ].join('\n');

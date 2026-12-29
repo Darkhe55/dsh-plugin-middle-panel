@@ -382,21 +382,21 @@ function flowWorldChildren(layout, visible, options) {
       backChildren.push(h(FlowClassFrame, { key: node.id, node, onToggle: handlers.onToggleClass }));
       continue;
     }
-    // The density tier draws no nodes at all: the heat bitmap and the frames carry the overview.
     // A line flow over the node budget keeps its function groups and folds the charts inside them.
-    if (tier === 'density' || groupOnly) continue;
+    if (groupOnly) continue;
     const markHot = Boolean(hoverMark && flowMarkHitsNode(node, hoverMark, currentPath));
     const hovered = hoverId === node.id;
     const pinned = pinnedId === node.id;
-    shapeChildren.push(
-      ...flowShapePaths(node, { hovered, pinned, markHot, focused: focusId === node.id, chained: Boolean(chainNodes && chainNodes.has(node.id)) }),
-    );
+    // The density tier draws silhouettes only: a node contributes a bare hit area, no label or shape.
+    if (tier !== 'density') {
+      shapeChildren.push(...flowShapePaths(node, { hovered, pinned, markHot, focused: focusId === node.id, chained: Boolean(chainNodes && chainNodes.has(node.id)) }));
+    }
     worldChildren.push(
       h(FlowNodeView, {
         key: node.id,
         node,
         lod: tier,
-        showLabel,
+        showLabel: tier === 'density' ? false : showLabel,
         lang,
         showNotes,
         currentPath,

@@ -9990,6 +9990,8 @@ const FLOW_CSS = [
 '.dshcv-flow[data-lod="block"] .dshcv-flowclassbadge,.dshcv-flow[data-lod="block"] .dshcv-flowclasscount{display:none}',
 '.dshcv-flow[data-lod="compact"] .dshcv-flowgroupchev,.dshcv-flow[data-lod="block"] .dshcv-flowgroupchev,.dshcv-flow[data-lod="density"] .dshcv-flowgroupchev{width:max(10px,calc(10px * var(--flow-inv-zoom,1)));font-size:max(10px,calc(10px * var(--flow-inv-zoom,1)))}',
 '.dshcv-flow[data-lod="compact"] .dshcv-flowgroupcount,.dshcv-flow[data-lod="block"] .dshcv-flowgroupcount,.dshcv-flow[data-lod="density"] .dshcv-flowgroupcount{font-size:max(10px,calc(10px * var(--flow-inv-zoom,1)))}',
+'.dshcv-flow[data-lod="density"] .dshcv-flownode{padding:0}',
+'.dshcv-flow[data-lod="density"] .dshcv-flownode::before{content:none}',
 ].join('\n');
 function flowExtOf(path) {
 const match = /\.([A-Za-z0-9]+)$/.exec(flowSlashPath(path));
@@ -15110,7 +15112,7 @@ x: clampAxis(view.x, stage.w - (rect.x + rect.w + slackX) * zoom, (slackX - rect
 y: clampAxis(view.y, stage.h - (rect.y + rect.h + slackY) * zoom, (slackY - rect.y) * zoom),
 };
 }
-const FLOW_DOM_PER_NODE = { full: 5, compact: 3, block: 3, density: 0 };
+const FLOW_DOM_PER_NODE = { full: 5, compact: 3, block: 3, density: 1 };
 const FLOW_DOM_PER_EDGE = { full: 3, compact: 2, block: 0, density: 0 };
 const FLOW_DOM_PER_GROUP = 4;
 const FLOW_DOM_BASE = 40;
@@ -17318,19 +17320,19 @@ if (tier === 'density') continue;
 backChildren.push(h(FlowClassFrame, { key: node.id, node, onToggle: handlers.onToggleClass }));
 continue;
 }
-if (tier === 'density' || groupOnly) continue;
+if (groupOnly) continue;
 const markHot = Boolean(hoverMark && flowMarkHitsNode(node, hoverMark, currentPath));
 const hovered = hoverId === node.id;
 const pinned = pinnedId === node.id;
-shapeChildren.push(
-...flowShapePaths(node, { hovered, pinned, markHot, focused: focusId === node.id, chained: Boolean(chainNodes && chainNodes.has(node.id)) }),
-);
+if (tier !== 'density') {
+shapeChildren.push(...flowShapePaths(node, { hovered, pinned, markHot, focused: focusId === node.id, chained: Boolean(chainNodes && chainNodes.has(node.id)) }));
+}
 worldChildren.push(
 h(FlowNodeView, {
 key: node.id,
 node,
 lod: tier,
-showLabel,
+showLabel: tier === 'density' ? false : showLabel,
 lang,
 showNotes,
 currentPath,
