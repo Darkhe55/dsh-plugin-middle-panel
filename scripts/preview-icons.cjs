@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Regenerate docs/internal/icons-preview.html from the icon table in src/parts/00-head.js.
+ * Regenerate docs/internal/icons-preview.html from the icon table in src/parts.
  *
  *   node scripts/preview-icons.cjs
  *
@@ -11,10 +11,19 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(__dirname, '..');
-const source = fs.readFileSync(path.join(root, 'src', 'parts', '00-head.js'), 'utf8');
+// The table used to live in 00-head.js; the panel body is now split by section, so the part
+// that declares ICON_SHAPES is looked up instead of being hard-coded.
+const partsDir = path.join(root, 'src', 'parts');
+const source = fs
+  .readdirSync(partsDir)
+  .filter((name) => name.endsWith('.js'))
+  .sort()
+  .map((name) => fs.readFileSync(path.join(partsDir, name), 'utf8'))
+  .find((text) => text.includes('const ICON_SHAPES = {'));
+if (!source) throw new Error('ICON_SHAPES not found in src/parts');
 
 const block = /const ICON_SHAPES = \{([\s\S]*?)\n    \};/.exec(source);
-if (!block) throw new Error('ICON_SHAPES not found in src/parts/00-head.js');
+if (!block) throw new Error('ICON_SHAPES block not found');
 const page = /const PAGE = \[([\s\S]*?)\];/.exec(source);
 if (!page) throw new Error('PAGE constant not found');
 const colorBlock = /const ICON_COLORS = \{([\s\S]*?)\n    \};/.exec(source);
