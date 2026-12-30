@@ -177,6 +177,8 @@ function CodeFlowDoc(props) {
     applyView,
     onPress: () => {
       clearEnterTimer();
+      // A running view tween would keep writing the viewport while the drag pans it.
+      tween.stop();
     },
     onDragStart: hideHoverNow,
     onTapNode: actions.pinNode,

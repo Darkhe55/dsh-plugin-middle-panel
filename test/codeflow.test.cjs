@@ -917,6 +917,10 @@ check(
 );
 check(viewSource.includes('readPicked') && viewSource.includes('setPicked') && viewSource.includes('is-picked'), '固定卡片快照代码区选中的行范围并高亮');
 check(
+  !viewSource.includes('viewRef.current = view;') && viewSource.includes('drag.x = viewRef.current.x;'),
+  '视口引用不被过期状态回滚，拖动在越过阈值时重新取基准',
+);
+check(
   viewSource.includes('onNoteFocus') && !viewSource.includes("(pinned ? ':pin' : ':hover')"),
   '悬停卡片带标注区并在聚焦时固定，同一节点不重挂卡片',
 );

@@ -12,7 +12,7 @@ if (!source.includes(exportAnchor)) {
 }
 source = source.replace(
   exportAnchor,
-  'return {\nCodeFlowDoc, FlowToolbar, FlowCard, FlowCodePreview, flowShapeElement, flowNodeSubtitle, flowInitialView, flowFitView, useFlowMinimap, FlowMinimapDock, flowWorldChildren, useFlowHover, useFlowNodeActions, flowSoftBufferVerdict, flowCardRectDistance,\ninject:',
+  'return {\nCodeFlowDoc, FlowToolbar, FlowCard, FlowCodePreview, flowShapeElement, flowNodeSubtitle, flowInitialView, flowFitView, useFlowMinimap, FlowMinimapDock, flowWorldChildren, useFlowHover, useFlowNodeActions, useFlowStageDrag, flowSoftBufferVerdict, flowCardRectDistance,\ninject:',
 );
 
 const noop = () => {};
@@ -440,6 +440,40 @@ global.document.querySelector = realQuery;
 windowStub.addEventListener = realAdd;
 windowStub.removeEventListener = realRemove;
 check(hoverDelay === 800, '悬停等待 0.8 秒', String(hoverDelay));
+
+// —— 拖动：越过阈值那一刻按当前视图重新取基准，按下期间视图被别处改过也不会瞬移回旧位置 ——
+const dragView = { current: { zoom: 1, x: 0, y: 0 } };
+const dragApplied = [];
+const stageDrag = exported.useFlowStageDrag({
+  viewRef: dragView,
+  applyView: (next) => { dragView.current = next; dragApplied.push(next); },
+  onPress: noop,
+  onDragStart: noop,
+  onTapNode: noop,
+  onTapBlank: noop,
+});
+const stageEvent = (x, y) => ({
+  pointerId: 1,
+  button: 0,
+  clientX: x,
+  clientY: y,
+  target: { closest: () => null },
+  currentTarget: { getBoundingClientRect: () => ({ left: 0, top: 0 }), setPointerCapture: noop, releasePointerCapture: noop },
+  preventDefault: noop,
+});
+stageDrag.handlers.onPointerDown(stageEvent(100, 100));
+// 按下期间视图被别处移动了 30px（滚轮 / 补间 / 跟随标记）。
+dragView.current = { zoom: 1, x: 30, y: 0 };
+stageDrag.handlers.onPointerMove(stageEvent(110, 100));
+const firstFrame = dragApplied.length ? dragApplied[dragApplied.length - 1] : null;
+stageDrag.handlers.onPointerMove(stageEvent(120, 100));
+const secondFrame = dragApplied.length ? dragApplied[dragApplied.length - 1] : null;
+stageDrag.handlers.onPointerUp(stageEvent(120, 100));
+check(
+  Boolean(firstFrame) && firstFrame.x === 40 && Boolean(secondFrame) && secondFrame.x === 50,
+  '拖动开始时按当前视图重新取基准：位移照算，但不会瞬移回按下时的位置',
+  JSON.stringify({ firstFrame, secondFrame }),
+);
 check(armed, '离开节点后卡片不立即收起，软缓冲区接管');
 check(keptWhileApproaching, '指针朝卡片移动时卡片保持打开');
 check(closedWhenLeaving, '指针远离卡片并超出缓冲距离后卡片收起');

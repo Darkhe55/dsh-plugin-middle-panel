@@ -15689,14 +15689,16 @@ return;
 }
 const drag = dragRef.current;
 if (!drag || drag.pointerId !== event.pointerId) return;
-const dx = event.clientX - drag.startX;
-const dy = event.clientY - drag.startY;
-if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 4) {
+if (!drag.moved) {
+if (Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) <= 4) return;
 drag.moved = true;
+drag.x = viewRef.current.x;
+drag.y = viewRef.current.y;
 if (apiRef.current.onDragStart) apiRef.current.onDragStart();
 if (typeof document !== 'undefined' && document.body) document.body.style.userSelect = 'none';
 }
-if (!drag.moved) return;
+const dx = event.clientX - drag.startX;
+const dy = event.clientY - drag.startY;
 applyView({ zoom: viewRef.current.zoom, x: drag.x + dx, y: drag.y + dy }, false);
 },
 onPointerUp: (event) => {
@@ -16134,7 +16136,6 @@ const onWriteRef = React.useRef(settings.onWrite);
 onWriteRef.current = settings.onWrite;
 const [view, setView] = React.useState({ zoom: 1, x: 0, y: 0 });
 const viewRef = React.useRef(view);
-viewRef.current = view;
 const frameRef = React.useRef(0);
 const pendingViewRef = React.useRef(null);
 const movingRef = React.useRef(0);
@@ -17648,6 +17649,7 @@ viewRef,
 applyView,
 onPress: () => {
 clearEnterTimer();
+tween.stop();
 },
 onDragStart: hideHoverNow,
 onTapNode: actions.pinNode,

@@ -293,8 +293,9 @@ function useFlowViewport(stageRef, domRefs, commitRef, options) {
   const onWriteRef = React.useRef(settings.onWrite);
   onWriteRef.current = settings.onWrite;
   const [view, setView] = React.useState({ zoom: 1, x: 0, y: 0 });
+  // applyView is the only writer of this ref: panning writes it without touching React state,
+  // so re-assigning the state here on every render would roll the live view back to a stale one.
   const viewRef = React.useRef(view);
-  viewRef.current = view;
   const frameRef = React.useRef(0);
   const pendingViewRef = React.useRef(null);
   const movingRef = React.useRef(0);

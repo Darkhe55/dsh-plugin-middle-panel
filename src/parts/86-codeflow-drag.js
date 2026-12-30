@@ -79,14 +79,19 @@ function useFlowStageDrag(options) {
         }
         const drag = dragRef.current;
         if (!drag || drag.pointerId !== event.pointerId) return;
-        const dx = event.clientX - drag.startX;
-        const dy = event.clientY - drag.startY;
-        if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 4) {
+        if (!drag.moved) {
+          if (Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) <= 4) return;
           drag.moved = true;
+          // The drag starts here, so the view baseline is taken now: anything that moved the
+          // view while the button was down (a wheel, a tween, a follow) must not be undone by
+          // the first drag frame. The pointer baseline stays at the press, so no travel is lost.
+          drag.x = viewRef.current.x;
+          drag.y = viewRef.current.y;
           if (apiRef.current.onDragStart) apiRef.current.onDragStart();
           if (typeof document !== 'undefined' && document.body) document.body.style.userSelect = 'none';
         }
-        if (!drag.moved) return;
+        const dx = event.clientX - drag.startX;
+        const dy = event.clientY - drag.startY;
         applyView({ zoom: viewRef.current.zoom, x: drag.x + dx, y: drag.y + dy }, false);
       },
       onPointerUp: (event) => {
