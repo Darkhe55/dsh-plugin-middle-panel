@@ -221,29 +221,20 @@ function flowCardLink(placement, node, view) {
   if (!placement || !node || !view) return null;
   const nodeX = view.x + (node.x + node.w / 2) * view.zoom;
   const nodeY = view.y + (node.y + node.h / 2) * view.zoom;
-  const fromX = placement.side === 'left' ? placement.left + placement.width : placement.left;
-  const fromY = Math.min(Math.max(nodeY, placement.top + 12), placement.top + 40);
+  const side = placement.side;
+  const fromX =
+    side === 'left'
+      ? placement.left + placement.width
+      : side === 'right'
+        ? placement.left
+        : Math.min(Math.max(nodeX, placement.left + 16), placement.left + placement.width - 16);
+  const fromY =
+    side === 'top'
+      ? placement.top + (placement.height || 0)
+      : side === 'bottom'
+        ? placement.top
+        : Math.min(Math.max(nodeY, placement.top + 12), placement.top + 40);
   return { x1: fromX, y1: fromY, x2: nodeX, y2: nodeY };
-}
-
-function flowCardPlacement(node, stage, view) {
-  if (!node || !stage.w || !stage.h) return null;
-  const screenX = view.x + node.x * view.zoom;
-  const screenY = view.y + node.y * view.zoom;
-  const nodeW = node.w * view.zoom;
-  const cardWidth = Math.round(Math.max(260, Math.min(460, stage.w - 28)));
-  const gap = 18;
-  const canRight = screenX + nodeW + gap + cardWidth <= stage.w - 12;
-  const left = canRight ? screenX + nodeW + gap : Math.max(12, screenX - cardWidth - gap);
-  const top = Math.min(Math.max(12, screenY - 8), Math.max(12, stage.h - 230));
-  return {
-    side: canRight ? 'right' : 'left',
-    left: Math.max(8, Math.min(stage.w - cardWidth - 8, left)),
-    top,
-    width: cardWidth,
-    maxHeight: Math.max(160, stage.h - top - 14),
-    maxCodeHeight: Math.max(120, Math.min(420, stage.h - top - 150)),
-  };
 }
 
 // World rectangle the viewport shows, without any margin.

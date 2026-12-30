@@ -1,5 +1,32 @@
 // Pinned/hover code card: node header, marks summary, source preview and annotation editor.
 
+// The soft buffer between a node and its hover card: the pointer may leave the node on its way
+// to the card, so the card stays while the pointer approaches it.
+const FLOW_SOFT_BUFFER = 28; // px around the card that still counts as on the way to it
+const FLOW_SOFT_IDLE_MS = 320; // a pointer that stops moving ends the travel
+
+const flowCardRectDistance = (rect, x, y) => {
+  const dx = Math.max(rect.left - x, 0, x - rect.right);
+  const dy = Math.max(rect.top - y, 0, y - rect.bottom);
+  return Math.sqrt(dx * dx + dy * dy);
+};
+
+// 'keep' inside the buffer and while the distance shrinks; 'close' once the pointer moves away
+// from the card beyond the buffer distance.
+const flowSoftBufferVerdict = (distance, lastDistance) => {
+  if (distance <= FLOW_SOFT_BUFFER) return 'keep';
+  if (lastDistance === null || distance < lastDistance) return 'keep';
+  return 'close';
+};
+
+// The hover card element the pointer may be travelling to; a pinned card is never the target.
+const flowHoverCardRect = () => {
+  if (typeof document === 'undefined' || !document.querySelector) return null;
+  const element = document.querySelector('.dshcv-flowcard:not(.is-pinned)');
+  if (!element || typeof element.getBoundingClientRect !== 'function') return null;
+  return element.getBoundingClientRect();
+};
+
 function FlowCard(props) {
   const node = props.node;
   const pinned = Boolean(props.pinned);
@@ -9,7 +36,23 @@ function FlowCard(props) {
   const marks = store.marks;
   const nodePath = flowNodePath(node, currentPath);
   const nodeMarks = marks.filter((mark) => flowMarkHitsNode(node, mark, currentPath));
-  const exactMark = flowNodeExactMark(node, marks, currentPath);
+  // A note may point at a fragment the reader selected in the code. The browser drops a text
+  // selection the moment the textarea takes the focus, so the range is snapshotted here and the
+  // annotation keeps pointing at that fragment instead of the whole node.
+  const [picked, setPicked] = React.useState(null);
+  const codeWrapRef = React.useRef(null);
+  const target = picked ? { from: picked.from, to: picked.to } : flowNodeLineRange(node);
+  const exactMark = picked
+    ?
+      (marks || []).find(
+        (mark) =>
+          mark.kind === 'text' &&
+          Array.isArray(mark.lines) &&
+          sameFile(mark.path, nodePath) &&
+          mark.lines[0] === target.from &&
+          mark.lines[1] === target.to,
+      ) || null
+    : flowNodeExactMark(node, marks, currentPath);
   const [note, setNote] = React.useState(exactMark ? exactMark.note || '' : '');
   const [message, setMessage] = React.useState('');
   const exactIdRef = React.useRef(exactMark ? exactMark.id : '');
@@ -21,6 +64,23 @@ function FlowCard(props) {
       setNote(exactMark ? exactMark.note || '' : '');
     }
   }, [exactMark && exactMark.id]);
+  const readPicked = () => {
+    const wrap = codeWrapRef.current;
+    const selection = typeof window !== 'undefined' && window.getSelection ? window.getSelection() : null;
+    if (!wrap || !selection || !selection.rangeCount || selection.isCollapsed) return;
+    const range = selection.getRangeAt(0);
+    if (!wrap.contains(range.commonAncestorContainer)) return;
+    const lineOf = (node) => {
+      const element = node && node.nodeType === 1 ? node : node && node.parentElement;
+      const row = element && element.closest ? element.closest('[data-flow-line]') : null;
+      return row ? Number(row.getAttribute('data-flow-line')) || 0 : 0;
+    };
+    const start = lineOf(range.startContainer);
+    const end = lineOf(range.endContainer);
+    const quote = String(selection.toString() || '').trim().slice(0, 1200);
+    if (!start || !end || !quote) return;
+    setPicked({ from: Math.min(start, end), to: Math.max(start, end), quote });
+  };
   // Highlight with the language the flow view actually parsed: the active file's detection
   // result, otherwise a detection over the node's own code, with the extension as last resort.
   const nodeLang =
@@ -42,14 +102,14 @@ function FlowCard(props) {
       }
       const context = flowContextAround(
         sameFile(nodePath, currentPath) && sourceLines.length ? sourceLines : String(node.code || '').split('\n'),
-        node.startLine,
-        node.endLine,
+        target.from,
+        target.to,
       );
       const number = addMark({
         kind: 'text',
         path: nodePath,
-        lines: [node.startLine, node.endLine],
-        quote: node.kind === 'module' ? '' : String(node.code || '').slice(0, 1200),
+        lines: [target.from, target.to],
+        quote: picked ? picked.quote : node.kind === 'module' ? '' : String(node.code || '').slice(0, 1200),
         note: note || '',
         flowLevel: props.granularity || 'function',
         flowLabel: node.label || '',
@@ -123,10 +183,30 @@ function FlowCard(props) {
         )
       : null,
   );
-  const editor = pinned
-    ? h(
-        'div',
-        { className: 'dshcv-flowannot' },
+  // The hover card carries the same annotation area as the pinned one; focusing it pins the node
+  // so a note is never lost when the pointer leaves.
+  const editor = h(
+    'div',
+    { className: 'dshcv-flowannot', onPointerDown: pinned ? undefined : props.onNoteFocus },
+        picked
+          ? h(
+              'div',
+              { className: 'dshcv-flowpicked' },
+              h('span', null, t('已选第 {from}–{to} 行', { from: picked.from, to: picked.to })),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'dshcv-btn',
+                  'data-kind': 'quiet',
+                  title: t('关闭'),
+                  'aria-label': t('关闭'),
+                  onClick: () => setPicked(null),
+                },
+                '×',
+              ),
+            )
+          : null,
         h('textarea', {
           ref: noteRef,
           className: 'dshcv-flowcardnote',
@@ -134,6 +214,7 @@ function FlowCard(props) {
           placeholder: t('写下对这段代码的修改意见'),
           spellCheck: false,
           onChange: (event) => setNote(event.target.value),
+          onFocus: pinned ? undefined : props.onNoteFocus,
         }),
         h(
           'div',
@@ -157,12 +238,7 @@ function FlowCard(props) {
             : null,
           message ? h('span', { className: 'dshcv-msg' }, message) : null,
         ),
-      )
-    : h(
-        'button',
-        { type: 'button', className: 'dshcv-btn dshcv-flowcardpin', onClick: props.onPinFromCard },
-        t('固定并标注'),
-      );
+  );
   const style = {
     left: props.left + 'px',
     top: props.top + 'px',
@@ -189,8 +265,20 @@ function FlowCard(props) {
     meta,
     h(
       'div',
-      { className: 'dshcv-flowcodewrap', style: { maxHeight: codeHeight + 'px' } },
-      h(FlowCodePreview, { code: previewCode, lang: nodeLang, startLine: previewStart }),
+      {
+        className: 'dshcv-flowcodewrap',
+        style: { maxHeight: codeHeight + 'px' },
+        ref: codeWrapRef,
+        onMouseUp: readPicked,
+        onKeyUp: readPicked,
+      },
+      h(FlowCodePreview, {
+        code: previewCode,
+        lang: nodeLang,
+        startLine: previewStart,
+        pickedFrom: picked ? picked.from : 0,
+        pickedTo: picked ? picked.to : 0,
+      }),
     ),
     editor,
   );

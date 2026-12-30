@@ -5732,11 +5732,11 @@ Object.assign(CANVAS_DICTS.en, {
 "选择流程图样式": "Choose a flowchart style",
 "样式": "Style",
 "{nodes} 个节点 · {edges} 条连线": "{nodes} nodes · {edges} edges",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Drag to pan · Ctrl+wheel to zoom · hover 0.8 s to show code · click a node to pin it and annotate",
+"拖动平移 · Ctrl+滚轮缩放": "Drag to pan · Ctrl+wheel to zoom",
+"已选第 {from}–{to} 行": "Lines {from}–{to} selected",
 "已读取 {lines} 行": "{lines} lines read",
 "添加并发送": "Add & send",
 "更新并发送": "Update & send",
-"固定并标注": "Pin & annotate",
 "折叠类 {name}": "Collapse class {name}",
 "展开类 {name}": "Expand class {name}",
 "自动识别": "Auto-detect",
@@ -6277,11 +6277,11 @@ Object.assign(CANVAS_DICTS.ja, {
 "选择流程图样式": "フローチャートのスタイルを選択",
 "样式": "スタイル",
 "{nodes} 个节点 · {edges} 条连线": "{nodes} 個のノード · {edges} 本の線",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "ドラッグで移動 · Ctrl+ホイールでズーム · 0.8 秒ホバーでコードを表示 · ノードをクリックで固定して注釈",
+"拖动平移 · Ctrl+滚轮缩放": "ドラッグで移動 · Ctrl+ホイールでズーム",
+"已选第 {from}–{to} 行": "選択中：{from}–{to} 行目",
 "已读取 {lines} 行": "{lines} 行を読み込み済み",
 "添加并发送": "追加して送信",
 "更新并发送": "更新して送信",
-"固定并标注": "固定して注釈",
 "折叠类 {name}": "クラス {name} を折りたたむ",
 "展开类 {name}": "クラス {name} を展開",
 "自动识别": "自動判定",
@@ -6822,11 +6822,11 @@ Object.assign(CANVAS_DICTS.es, {
 "选择流程图样式": "Elegir el estilo del diagrama",
 "样式": "Estilo",
 "{nodes} 个节点 · {edges} 条连线": "{nodes} nodos · {edges} conexiones",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Arrastra para desplazar · Ctrl+rueda para zoom · pasa el cursor 0,8 s para ver el código · haz clic en un nodo para fijarlo y anotarlo",
+"拖动平移 · Ctrl+滚轮缩放": "Arrastra para desplazar · Ctrl+rueda para zoom",
+"已选第 {from}–{to} 行": "Líneas {from}–{to} seleccionadas",
 "已读取 {lines} 行": "{lines} líneas leídas",
 "添加并发送": "Añadir y enviar",
 "更新并发送": "Actualizar y enviar",
-"固定并标注": "Fijar y anotar",
 "折叠类 {name}": "Contraer clase {name}",
 "展开类 {name}": "Expandir clase {name}",
 "自动识别": "Detección automática",
@@ -7367,11 +7367,11 @@ Object.assign(CANVAS_DICTS.fr, {
 "选择流程图样式": "Choisir le style de l'organigramme",
 "样式": "Style",
 "{nodes} 个节点 · {edges} 条连线": "{nodes} nœuds · {edges} liaisons",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Faites glisser pour déplacer · Ctrl+molette pour zoomer · survolez 0,8 s pour voir le code · cliquez sur un nœud pour l'épingler et l'annoter",
+"拖动平移 · Ctrl+滚轮缩放": "Faites glisser pour déplacer · Ctrl+molette pour zoomer",
+"已选第 {from}–{to} 行": "Lignes {from}–{to} sélectionnées",
 "已读取 {lines} 行": "{lines} lignes lues",
 "添加并发送": "Ajouter et envoyer",
 "更新并发送": "Mettre à jour et envoyer",
-"固定并标注": "Épingler et annoter",
 "折叠类 {name}": "Réduire la classe {name}",
 "展开类 {name}": "Développer la classe {name}",
 "自动识别": "Détection automatique",
@@ -7912,11 +7912,11 @@ Object.assign(CANVAS_DICTS.de, {
 "选择流程图样式": "Stil des Flussdiagramms wählen",
 "样式": "Stil",
 "{nodes} 个节点 · {edges} 条连线": "{nodes} Knoten · {edges} Verbindungen",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Ziehen zum Verschieben · Strg+Mausrad zum Zoomen · 0,8 s verweilen für Code · Knoten anklicken zum Fixieren und Anmerken",
+"拖动平移 · Ctrl+滚轮缩放": "Ziehen zum Verschieben · Strg+Mausrad zum Zoomen",
+"已选第 {from}–{to} 行": "Zeilen {from}–{to} ausgewählt",
 "已读取 {lines} 行": "{lines} Zeilen gelesen",
 "添加并发送": "Hinzufügen und senden",
 "更新并发送": "Aktualisieren und senden",
-"固定并标注": "Anheften & anmerken",
 "折叠类 {name}": "Klasse {name} einklappen",
 "展开类 {name}": "Klasse {name} ausklappen",
 "自动识别": "Automatisch erkennen",
@@ -8457,11 +8457,11 @@ Object.assign(CANVAS_DICTS.ru, {
 "选择流程图样式": "Выберите стиль блок-схемы",
 "样式": "Стиль",
 "{nodes} 个节点 · {edges} 条连线": "Узлов: {nodes} · связей: {edges}",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Перетаскивайте для перемещения · Ctrl+колесо для масштаба · наведите на 0,8 с, чтобы увидеть код · нажмите на узел, чтобы закрепить и добавить аннотацию",
+"拖动平移 · Ctrl+滚轮缩放": "Перетаскивайте для перемещения · Ctrl+колесо для масштаба",
+"已选第 {from}–{to} 行": "Выбраны строки {from}–{to}",
 "已读取 {lines} 行": "Прочитано строк: {lines}",
 "添加并发送": "Добавить и отправить",
 "更新并发送": "Обновить и отправить",
-"固定并标注": "Закрепить и отметить",
 "折叠类 {name}": "Свернуть класс {name}",
 "展开类 {name}": "Развернуть класс {name}",
 "自动识别": "Определять автоматически",
@@ -9002,11 +9002,11 @@ Object.assign(CANVAS_DICTS.pt, {
 "选择流程图样式": "Escolher o estilo do fluxograma",
 "样式": "Estilo",
 "{nodes} 个节点 · {edges} 条连线": "{nodes} nós · {edges} ligações",
-"拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注": "Arraste para mover · Ctrl+roda para zoom · passe o mouse por 0,8 s para ver o código · clique em um nó para fixar e anotar",
+"拖动平移 · Ctrl+滚轮缩放": "Arraste para mover · Ctrl+roda para zoom",
+"已选第 {from}–{to} 行": "Linhas {from}–{to} selecionadas",
 "已读取 {lines} 行": "{lines} linhas lidas",
 "添加并发送": "Adicionar e enviar",
 "更新并发送": "Atualizar e enviar",
-"固定并标注": "Fixar e anotar",
 "折叠类 {name}": "Recolher classe {name}",
 "展开类 {name}": "Expandir classe {name}",
 "自动识别": "Detecção automática",
@@ -9911,14 +9911,15 @@ const FLOW_CSS = [
 '.dshcv-flowcodewrap::-webkit-scrollbar-corner{background:transparent}',
 '.dshcv-flowcode{padding:6px 0;font:11px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dsw-alias-label-primary)}',
 '.dshcv-flowline{display:flex;gap:10px;padding:0 10px;white-space:pre}',
+'.dshcv-flowline.is-picked{background:color-mix(in srgb,var(--flow-accent) 16%,transparent)}',
 '.dshcv-flownumcol{flex:0 0 auto;min-width:34px;text-align:right;opacity:.65;color:var(--dsw-alias-label-secondary);user-select:none}',
 '.dshcv-flowtextcol{white-space:pre}',
 '.dshcv-flowcodeplain{margin:0;padding:10px;min-height:0;overflow:visible;white-space:pre;font:11px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dsw-alias-label-primary)}',
 '.dshcv-flowannot{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}',
+'.dshcv-flowpicked{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:1.4}',
 '.dshcv-flowcardnote{width:100%;box-sizing:border-box;min-height:52px;max-height:150px;resize:vertical;padding:6px 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:1.45}',
 '.dshcv-flowcardnote:focus{outline:none;border-color:var(--dsw-alias-brand-primary)}',
 '.dshcv-flowcardactions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
-'.dshcv-flowcardpin{width:100%;justify-content:center;height:26px;border-style:dashed;color:var(--dsw-alias-label-secondary);font-size:11.5px}',
 '.dshcv-flowstate{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:color-mix(in srgb,var(--flow-canvas) 78%,transparent);color:var(--flow-ink);font-size:12px;line-height:1.6}',
 '.dshcv-flowstate.is-error{color:var(--flow-ink)}',
 '.dshcv-flowspinner{width:20px;height:20px;border:2px solid color-mix(in srgb,var(--flow-accent) 24%,transparent);border-top-color:var(--flow-accent);border-radius:50%;animation:dshcv-flowspin .9s linear infinite}',
@@ -14271,6 +14272,8 @@ function FlowCodePreview(props) {
 const code = String(props.code || '');
 const startLine = Number(props.startLine) || 1;
 const lang = props.lang || '';
+const pickedFrom = Number(props.pickedFrom) || 0;
+const pickedTo = Number(props.pickedTo) || 0;
 const manageable = code.length <= 240000 && code.split('\n').length <= 4000;
 const rows = React.useMemo(() => {
 if (!manageable) return null;
@@ -14279,7 +14282,11 @@ const tokens = buildCodeLines(code, lang);
 return lines.map((line, index) =>
 h(
 'div',
-{ key: 'line' + index, className: 'dshcv-flowline', 'data-flow-line': startLine + index },
+{
+key: 'line' + index,
+className: 'dshcv-flowline' + (pickedFrom && startLine + index >= pickedFrom && startLine + index <= pickedTo ? ' is-picked' : ''),
+'data-flow-line': startLine + index,
+},
 h('span', { className: 'dshcv-flownumcol' }, String(startLine + index)),
 h(
 'span',
@@ -14292,12 +14299,71 @@ h('span', { key: tokenIndex, className: cls ? 'dshcv-tok dshcv-tok-' + cls : und
 ),
 ),
 );
-}, [code, lang, startLine, manageable]);
+}, [code, lang, startLine, manageable, pickedFrom, pickedTo]);
 if (!manageable) {
 return h('pre', { className: 'dshcv-flowcodeplain' }, code);
 }
 return h('div', { className: 'dshcv-flowcode' }, rows);
 }
+function flowCardPlacement(node, stage, view) {
+if (!node || !stage.w || !stage.h) return null;
+const screenX = view.x + node.x * view.zoom;
+const screenY = view.y + node.y * view.zoom;
+const nodeW = node.w * view.zoom;
+const nodeH = node.h * view.zoom;
+const edge = 8;
+const gap = 18;
+const width = Math.round(Math.max(260, Math.min(460, stage.w - 28)));
+const height = Math.min(340, Math.max(180, Math.round(stage.h * 0.46)));
+const fitX = (left) => Math.max(edge, Math.min(stage.w - width - edge, left));
+const fitY = (top) => Math.max(edge, Math.min(stage.h - height - edge, top));
+const wanted = [
+{ side: 'right', left: screenX + nodeW + gap, top: screenY - 8 },
+{ side: 'left', left: screenX - width - gap, top: screenY - 8 },
+{ side: 'bottom', left: screenX + nodeW / 2 - width / 2, top: screenY + nodeH + gap },
+{ side: 'top', left: screenX + nodeW / 2 - width / 2, top: screenY - height - gap },
+];
+let best = null;
+wanted.forEach((candidate, order) => {
+const left = fitX(candidate.left);
+const top = fitY(candidate.top);
+const pushed = Math.abs(left - candidate.left) + Math.abs(top - candidate.top);
+const overlapX = Math.max(0, Math.min(left + width, screenX + nodeW) - Math.max(left, screenX));
+const overlapY = Math.max(0, Math.min(top + height, screenY + nodeH) - Math.max(top, screenY));
+const covers = overlapX * overlapY;
+const offX = Math.max(left - (screenX + nodeW), screenX - (left + width), 0);
+const offY = Math.max(top - (screenY + nodeH), screenY - (top + height), 0);
+const score = (covers > 0 ? 1e6 + covers : 0) + pushed * 10 + Math.hypot(offX, offY) + order * 4;
+if (!best || score < best.score) best = { side: candidate.side, left, top, score };
+});
+return {
+side: best.side,
+left: best.left,
+top: best.top,
+width,
+height,
+maxHeight: Math.max(160, stage.h - best.top - 14),
+maxCodeHeight: Math.max(120, Math.min(420, stage.h - best.top - 150)),
+};
+}
+const FLOW_SOFT_BUFFER = 28; // px around the card that still counts as on the way to it
+const FLOW_SOFT_IDLE_MS = 320; // a pointer that stops moving ends the travel
+const flowCardRectDistance = (rect, x, y) => {
+const dx = Math.max(rect.left - x, 0, x - rect.right);
+const dy = Math.max(rect.top - y, 0, y - rect.bottom);
+return Math.sqrt(dx * dx + dy * dy);
+};
+const flowSoftBufferVerdict = (distance, lastDistance) => {
+if (distance <= FLOW_SOFT_BUFFER) return 'keep';
+if (lastDistance === null || distance < lastDistance) return 'keep';
+return 'close';
+};
+const flowHoverCardRect = () => {
+if (typeof document === 'undefined' || !document.querySelector) return null;
+const element = document.querySelector('.dshcv-flowcard:not(.is-pinned)');
+if (!element || typeof element.getBoundingClientRect !== 'function') return null;
+return element.getBoundingClientRect();
+};
 function FlowCard(props) {
 const node = props.node;
 const pinned = Boolean(props.pinned);
@@ -14307,7 +14373,20 @@ useVersion();
 const marks = store.marks;
 const nodePath = flowNodePath(node, currentPath);
 const nodeMarks = marks.filter((mark) => flowMarkHitsNode(node, mark, currentPath));
-const exactMark = flowNodeExactMark(node, marks, currentPath);
+const [picked, setPicked] = React.useState(null);
+const codeWrapRef = React.useRef(null);
+const target = picked ? { from: picked.from, to: picked.to } : flowNodeLineRange(node);
+const exactMark = picked
+?
+(marks || []).find(
+(mark) =>
+mark.kind === 'text' &&
+Array.isArray(mark.lines) &&
+sameFile(mark.path, nodePath) &&
+mark.lines[0] === target.from &&
+mark.lines[1] === target.to,
+) || null
+: flowNodeExactMark(node, marks, currentPath);
 const [note, setNote] = React.useState(exactMark ? exactMark.note || '' : '');
 const [message, setMessage] = React.useState('');
 const exactIdRef = React.useRef(exactMark ? exactMark.id : '');
@@ -14319,6 +14398,23 @@ exactIdRef.current = currentId;
 setNote(exactMark ? exactMark.note || '' : '');
 }
 }, [exactMark && exactMark.id]);
+const readPicked = () => {
+const wrap = codeWrapRef.current;
+const selection = typeof window !== 'undefined' && window.getSelection ? window.getSelection() : null;
+if (!wrap || !selection || !selection.rangeCount || selection.isCollapsed) return;
+const range = selection.getRangeAt(0);
+if (!wrap.contains(range.commonAncestorContainer)) return;
+const lineOf = (node) => {
+const element = node && node.nodeType === 1 ? node : node && node.parentElement;
+const row = element && element.closest ? element.closest('[data-flow-line]') : null;
+return row ? Number(row.getAttribute('data-flow-line')) || 0 : 0;
+};
+const start = lineOf(range.startContainer);
+const end = lineOf(range.endContainer);
+const quote = String(selection.toString() || '').trim().slice(0, 1200);
+if (!start || !end || !quote) return;
+setPicked({ from: Math.min(start, end), to: Math.max(start, end), quote });
+};
 const nodeLang =
 (sameFile(nodePath, currentPath) && props.lang) ||
 flowDetectLang(String(node.code || '').split('\n'), nodePath, flowReadLangOverride(nodePath)).lang ||
@@ -14336,14 +14432,14 @@ return store.marks.find((mark) => mark.id === exactMark.id) || Object.assign({},
 }
 const context = flowContextAround(
 sameFile(nodePath, currentPath) && sourceLines.length ? sourceLines : String(node.code || '').split('\n'),
-node.startLine,
-node.endLine,
+target.from,
+target.to,
 );
 const number = addMark({
 kind: 'text',
 path: nodePath,
-lines: [node.startLine, node.endLine],
-quote: node.kind === 'module' ? '' : String(node.code || '').slice(0, 1200),
+lines: [target.from, target.to],
+quote: picked ? picked.quote : node.kind === 'module' ? '' : String(node.code || '').slice(0, 1200),
 note: note || '',
 flowLevel: props.granularity || 'function',
 flowLabel: node.label || '',
@@ -14417,10 +14513,28 @@ nodeMarks.length > 6 ? h('span', { className: 'dshcv-flowtag' }, '+' + (nodeMark
 )
 : null,
 );
-const editor = pinned
+const editor = h(
+'div',
+{ className: 'dshcv-flowannot', onPointerDown: pinned ? undefined : props.onNoteFocus },
+picked
 ? h(
 'div',
-{ className: 'dshcv-flowannot' },
+{ className: 'dshcv-flowpicked' },
+h('span', null, t('已选第 {from}–{to} 行', { from: picked.from, to: picked.to })),
+h(
+'button',
+{
+type: 'button',
+className: 'dshcv-btn',
+'data-kind': 'quiet',
+title: t('关闭'),
+'aria-label': t('关闭'),
+onClick: () => setPicked(null),
+},
+'×',
+),
+)
+: null,
 h('textarea', {
 ref: noteRef,
 className: 'dshcv-flowcardnote',
@@ -14428,6 +14542,7 @@ value: note,
 placeholder: t('写下对这段代码的修改意见'),
 spellCheck: false,
 onChange: (event) => setNote(event.target.value),
+onFocus: pinned ? undefined : props.onNoteFocus,
 }),
 h(
 'div',
@@ -14451,11 +14566,6 @@ t('在源代码中打开第 {line} 行', { line: codeStart }),
 : null,
 message ? h('span', { className: 'dshcv-msg' }, message) : null,
 ),
-)
-: h(
-'button',
-{ type: 'button', className: 'dshcv-btn dshcv-flowcardpin', onClick: props.onPinFromCard },
-t('固定并标注'),
 );
 const style = {
 left: props.left + 'px',
@@ -14483,8 +14593,20 @@ header,
 meta,
 h(
 'div',
-{ className: 'dshcv-flowcodewrap', style: { maxHeight: codeHeight + 'px' } },
-h(FlowCodePreview, { code: previewCode, lang: nodeLang, startLine: previewStart }),
+{
+className: 'dshcv-flowcodewrap',
+style: { maxHeight: codeHeight + 'px' },
+ref: codeWrapRef,
+onMouseUp: readPicked,
+onKeyUp: readPicked,
+},
+h(FlowCodePreview, {
+code: previewCode,
+lang: nodeLang,
+startLine: previewStart,
+pickedFrom: picked ? picked.from : 0,
+pickedTo: picked ? picked.to : 0,
+}),
 ),
 editor,
 );
@@ -14726,28 +14848,20 @@ function flowCardLink(placement, node, view) {
 if (!placement || !node || !view) return null;
 const nodeX = view.x + (node.x + node.w / 2) * view.zoom;
 const nodeY = view.y + (node.y + node.h / 2) * view.zoom;
-const fromX = placement.side === 'left' ? placement.left + placement.width : placement.left;
-const fromY = Math.min(Math.max(nodeY, placement.top + 12), placement.top + 40);
+const side = placement.side;
+const fromX =
+side === 'left'
+? placement.left + placement.width
+: side === 'right'
+? placement.left
+: Math.min(Math.max(nodeX, placement.left + 16), placement.left + placement.width - 16);
+const fromY =
+side === 'top'
+? placement.top + (placement.height || 0)
+: side === 'bottom'
+? placement.top
+: Math.min(Math.max(nodeY, placement.top + 12), placement.top + 40);
 return { x1: fromX, y1: fromY, x2: nodeX, y2: nodeY };
-}
-function flowCardPlacement(node, stage, view) {
-if (!node || !stage.w || !stage.h) return null;
-const screenX = view.x + node.x * view.zoom;
-const screenY = view.y + node.y * view.zoom;
-const nodeW = node.w * view.zoom;
-const cardWidth = Math.round(Math.max(260, Math.min(460, stage.w - 28)));
-const gap = 18;
-const canRight = screenX + nodeW + gap + cardWidth <= stage.w - 12;
-const left = canRight ? screenX + nodeW + gap : Math.max(12, screenX - cardWidth - gap);
-const top = Math.min(Math.max(12, screenY - 8), Math.max(12, stage.h - 230));
-return {
-side: canRight ? 'right' : 'left',
-left: Math.max(8, Math.min(stage.w - cardWidth - 8, left)),
-top,
-width: cardWidth,
-maxHeight: Math.max(160, stage.h - top - 14),
-maxCodeHeight: Math.max(120, Math.min(420, stage.h - top - 150)),
-};
 }
 function flowViewportRect(view, stage) {
 return { x: -view.x / view.zoom, y: -view.y / view.zoom, w: stage.w / view.zoom, h: stage.h / view.zoom };
@@ -15420,10 +15534,7 @@ const current = latestRef.current;
 const layout = current.layout;
 const node = layout ? layout.nodes.find((item) => item.id === nodeId) : null;
 const hoverApi = current.hover;
-if (hoverApi) {
-hoverApi.clearEnterTimer();
-hoverApi.clearCloseTimer();
-}
+if (hoverApi) hoverApi.clearEnterTimer();
 const keyPinRef = current.keyPinRef;
 if (!node || node.interactive === false || node.synthetic) {
 if (keyPinRef) keyPinRef.current = false;
@@ -15760,7 +15871,7 @@ stateRef.current.raf = 0;
 );
 return mark;
 }
-const flowEmptyHover = () => ({ id: '', closing: false });
+const flowEmptyHover = () => ({ id: '' });
 function useFlowSource(sessionId, docPath, reloadKey) {
 const [textState, setTextState] = React.useState({ status: 'loading', lines: [], revision: 0, error: '', count: 0 });
 const [progress, setProgress] = React.useState({ lines: 0, pages: 0 });
@@ -15932,7 +16043,7 @@ const [hover, setHover] = React.useState(flowEmptyHover);
 const hoverRef = React.useRef(hover);
 hoverRef.current = hover;
 const enterTimer = React.useRef(0);
-const closeTimer = React.useRef(0);
+const softRef = React.useRef(null);
 const commitHover = (next) => {
 hoverRef.current = next;
 setHover(next);
@@ -15943,65 +16054,78 @@ clearTimeout(enterTimer.current);
 enterTimer.current = 0;
 }
 };
-const clearCloseTimer = () => {
-if (closeTimer.current) {
-clearTimeout(closeTimer.current);
-closeTimer.current = 0;
+const disarmSoft = () => {
+const soft = softRef.current;
+if (!soft) return;
+softRef.current = null;
+if (soft.timer) clearTimeout(soft.timer);
+if (typeof window !== 'undefined' && window.removeEventListener) window.removeEventListener('pointermove', soft.onMove);
+};
+const armSoft = (nodeId) => {
+disarmSoft();
+const soft = { timer: 0, last: null, onMove: null };
+const close = () => {
+disarmSoft();
+if (hoverRef.current.id === nodeId) commitHover(flowEmptyHover());
+};
+const again = () => {
+if (soft.timer) clearTimeout(soft.timer);
+soft.timer = setTimeout(close, FLOW_SOFT_IDLE_MS);
+};
+soft.onMove = (event) => {
+const rect = flowHoverCardRect();
+if (!rect) {
+close();
+return;
 }
+const distance = flowCardRectDistance(rect, event.clientX, event.clientY);
+const verdict = flowSoftBufferVerdict(distance, soft.last);
+soft.last = distance;
+if (verdict === 'close') close();
+else again();
+};
+softRef.current = soft;
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('pointermove', soft.onMove);
+again();
 };
 const hideHoverNow = () => {
 clearEnterTimer();
-clearCloseTimer();
+disarmSoft();
 commitHover(flowEmptyHover());
 };
 const openHoverNode = (nodeId) => {
 if (pinnedRef.current === nodeId) return;
-commitHover({ id: nodeId, closing: false });
-};
-const closeHoverAfterDelay = (nodeId) => {
-clearCloseTimer();
-commitHover({ id: nodeId, closing: true });
-closeTimer.current = setTimeout(() => {
-closeTimer.current = 0;
-if (hoverRef.current.id === nodeId && hoverRef.current.closing) commitHover(flowEmptyHover());
-}, 180);
+disarmSoft();
+commitHover({ id: nodeId });
 };
 const maybeOpenHover = (nodeId) => {
 if (pinnedRef.current === nodeId) return;
 clearEnterTimer();
-clearCloseTimer();
-if (hoverRef.current.id === nodeId) {
-if (hoverRef.current.closing) openHoverNode(nodeId);
-return;
-}
-if (hoverRef.current.id) closeHoverAfterDelay(hoverRef.current.id);
+disarmSoft();
+if (hoverRef.current.id === nodeId) return;
 enterTimer.current = setTimeout(() => {
 enterTimer.current = 0;
 if (pinnedRef.current === nodeId || hoverRef.current.id === nodeId) return;
 openHoverNode(nodeId);
 }, 800);
 };
-const leaveHoverNode = (nodeId) => {
+const leaveHoverNode = () => {
 clearEnterTimer();
-clearCloseTimer();
-if (hoverRef.current.id !== nodeId) return;
-commitHover(flowEmptyHover());
+const openId = hoverRef.current.id;
+if (openId) armSoft(openId);
 };
-const holdHoverOpen = (nodeId) => {
-if (pinnedRef.current === nodeId) return;
+const holdHoverOpen = () => {
 clearEnterTimer();
-clearCloseTimer();
-if (hoverRef.current.id !== nodeId) return;
-if (hoverRef.current.closing) commitHover({ id: nodeId, closing: false });
+disarmSoft();
 };
 React.useEffect(
 () => () => {
 clearEnterTimer();
-clearCloseTimer();
+disarmSoft();
 },
 [],
 );
-return { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen };
+return { hover, clearEnterTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen };
 }
 function useFlowViewport(stageRef, domRefs, commitRef, options) {
 const settings = options || {};
@@ -16772,7 +16896,7 @@ function FlowFoot(props) {
 return h(
 'div',
 { className: 'dshcv-flowfoot' },
-h('span', null, t('拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注')),
+h('span', null, t('拖动平移 · Ctrl+滚轮缩放')),
 h(
 'span',
 { className: 'dshcv-flowfootright' },
@@ -17186,7 +17310,7 @@ return h(
 FlowCard,
 Object.assign(
 {
-key: node.id + (pinned ? ':pin' : ':hover'),
+key: node.id,
 node,
 pinned,
 leaving,
@@ -17197,7 +17321,7 @@ granularity,
 onClose: props.onClose,
 onHoverEnter: props.onHoverEnter,
 onHoverLeave: props.onHoverLeave,
-onPinFromCard: props.onPinFromCard,
+onNoteFocus: props.onNoteFocus,
 onOpenSource: props.onOpenSource,
 },
 placement,
@@ -17463,7 +17587,7 @@ frameWatch();
 });
 const tween = useFlowViewTween(applyView, viewRef);
 const hoverApi = useFlowHover(pinnedRef);
-const { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen } = hoverApi;
+const { hover, clearEnterTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen } = hoverApi;
 useFlowWheel(stageRef, viewRef, applyView);
 const layout = model.layout;
 const textReady = useFlowFirstPaint(layout);
@@ -17524,7 +17648,6 @@ viewRef,
 applyView,
 onPress: () => {
 clearEnterTimer();
-clearCloseTimer();
 },
 onDragStart: hideHoverNow,
 onTapNode: actions.pinNode,
@@ -17605,13 +17728,15 @@ setPinnedId(null);
 },
 onHoverEnter: () => holdHoverOpen(node.id),
 onHoverLeave: () => leaveHoverNode(node.id),
-onPinFromCard: () => actions.pinNode(node.id),
+onNoteFocus: () => {
+if (pinnedRef.current !== node.id) actions.pinNode(node.id);
+},
 onOpenSource: props.onOpenSource,
 }),
 );
 };
 addCard(pinnedNode, true, false);
-if (hoverNode && hoverNode !== pinnedNode) addCard(hoverNode, false, Boolean(hover.closing));
+if (hoverNode && hoverNode !== pinnedNode) addCard(hoverNode, false, false);
 const adjacency = React.useMemo(() => (layout ? flowAdjacency(layout) : null), [layout]);
 const chainFocusId = hover.id || pinnedId;
 const chain = React.useMemo(

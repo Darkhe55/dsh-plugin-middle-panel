@@ -11,10 +11,7 @@ function useFlowNodeActions(options) {
     const layout = current.layout;
     const node = layout ? layout.nodes.find((item) => item.id === nodeId) : null;
     const hoverApi = current.hover;
-    if (hoverApi) {
-      hoverApi.clearEnterTimer();
-      hoverApi.clearCloseTimer();
-    }
+    if (hoverApi) hoverApi.clearEnterTimer();
     const keyPinRef = current.keyPinRef;
     if (!node || node.interactive === false || node.synthetic) {
       if (keyPinRef) keyPinRef.current = false;

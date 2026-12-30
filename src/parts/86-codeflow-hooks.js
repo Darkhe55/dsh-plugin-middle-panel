@@ -1,7 +1,7 @@
 // React hooks that own code-flow data loading, viewport state, hover timing and wheel
 // interaction. Pure calculations live in the data module; components stay presentational.
 
-const flowEmptyHover = () => ({ id: '', closing: false });
+const flowEmptyHover = () => ({ id: '' });
 
 function useFlowSource(sessionId, docPath, reloadKey) {
   const [textState, setTextState] = React.useState({ status: 'loading', lines: [], revision: 0, error: '', count: 0 });
@@ -192,7 +192,7 @@ function useFlowHover(pinnedRef) {
   const hoverRef = React.useRef(hover);
   hoverRef.current = hover;
   const enterTimer = React.useRef(0);
-  const closeTimer = React.useRef(0);
+  const softRef = React.useRef(null);
 
   const commitHover = (next) => {
     hoverRef.current = next;
@@ -204,71 +204,87 @@ function useFlowHover(pinnedRef) {
       enterTimer.current = 0;
     }
   };
-  const clearCloseTimer = () => {
-    if (closeTimer.current) {
-      clearTimeout(closeTimer.current);
-      closeTimer.current = 0;
-    }
+  // The soft buffer: once the pointer has left the node it may still be on its way to the card,
+  // so the card survives while the pointer approaches it and closes when it moves away.
+  const disarmSoft = () => {
+    const soft = softRef.current;
+    if (!soft) return;
+    softRef.current = null;
+    if (soft.timer) clearTimeout(soft.timer);
+    if (typeof window !== 'undefined' && window.removeEventListener) window.removeEventListener('pointermove', soft.onMove);
+  };
+  const armSoft = (nodeId) => {
+    disarmSoft();
+    const soft = { timer: 0, last: null, onMove: null };
+    const close = () => {
+      disarmSoft();
+      if (hoverRef.current.id === nodeId) commitHover(flowEmptyHover());
+    };
+    const again = () => {
+      if (soft.timer) clearTimeout(soft.timer);
+      soft.timer = setTimeout(close, FLOW_SOFT_IDLE_MS);
+    };
+    soft.onMove = (event) => {
+      const rect = flowHoverCardRect();
+      if (!rect) {
+        close();
+        return;
+      }
+      const distance = flowCardRectDistance(rect, event.clientX, event.clientY);
+      const verdict = flowSoftBufferVerdict(distance, soft.last);
+      soft.last = distance;
+      if (verdict === 'close') close();
+      else again();
+    };
+    softRef.current = soft;
+    if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('pointermove', soft.onMove);
+    again();
   };
   const hideHoverNow = () => {
     clearEnterTimer();
-    clearCloseTimer();
+    disarmSoft();
     commitHover(flowEmptyHover());
   };
   const openHoverNode = (nodeId) => {
     if (pinnedRef.current === nodeId) return;
-    commitHover({ id: nodeId, closing: false });
-  };
-  const closeHoverAfterDelay = (nodeId) => {
-    clearCloseTimer();
-    commitHover({ id: nodeId, closing: true });
-    closeTimer.current = setTimeout(() => {
-      closeTimer.current = 0;
-      if (hoverRef.current.id === nodeId && hoverRef.current.closing) commitHover(flowEmptyHover());
-    }, 180);
+    disarmSoft();
+    commitHover({ id: nodeId });
   };
   const maybeOpenHover = (nodeId) => {
     if (pinnedRef.current === nodeId) return;
     clearEnterTimer();
-    clearCloseTimer();
-    if (hoverRef.current.id === nodeId) {
-      if (hoverRef.current.closing) openHoverNode(nodeId);
-      return;
-    }
-    if (hoverRef.current.id) closeHoverAfterDelay(hoverRef.current.id);
+    // An open card stays: the pointer may be crossing this node on its way to that card, and
+    // only a full wait on a node replaces it.
+    disarmSoft();
+    if (hoverRef.current.id === nodeId) return;
     enterTimer.current = setTimeout(() => {
       enterTimer.current = 0;
       if (pinnedRef.current === nodeId || hoverRef.current.id === nodeId) return;
       openHoverNode(nodeId);
     }, 800);
   };
-  // Leaving the node closes the card at once: the hover card is a preview, not a place to work in.
-  const leaveHoverNode = (nodeId) => {
+  // Leaving the node hands the card to the soft buffer instead of closing it at once.
+  const leaveHoverNode = () => {
     clearEnterTimer();
-    clearCloseTimer();
-    if (hoverRef.current.id !== nodeId) return;
-    commitHover(flowEmptyHover());
+    const openId = hoverRef.current.id;
+    if (openId) armSoft(openId);
   };
-  // The hover card is interactive: once the pointer reaches it, cancel the leave animation
-  // and keep it open so its scrollbar and code area can be used.
-  const holdHoverOpen = (nodeId) => {
-    if (pinnedRef.current === nodeId) return;
+  // Once the pointer reaches the card the buffer is off: the card stays for as long as it is used.
+  const holdHoverOpen = () => {
     clearEnterTimer();
-    clearCloseTimer();
-    if (hoverRef.current.id !== nodeId) return;
-    if (hoverRef.current.closing) commitHover({ id: nodeId, closing: false });
+    disarmSoft();
   };
 
   React.useEffect(
     () => () => {
       clearEnterTimer();
-      clearCloseTimer();
+      disarmSoft();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 
-  return { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen };
+  return { hover, clearEnterTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen };
 }
 
 function useFlowViewport(stageRef, domRefs, commitRef, options) {

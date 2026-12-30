@@ -12,7 +12,7 @@ if (!source.includes(exportAnchor)) {
 }
 source = source.replace(
   exportAnchor,
-  'return {\nCodeFlowDoc, FlowToolbar, FlowCard, FlowCodePreview, flowShapeElement, flowNodeSubtitle, flowInitialView, flowFitView, useFlowMinimap, FlowMinimapDock, flowWorldChildren, useFlowHover, useFlowNodeActions,\ninject:',
+  'return {\nCodeFlowDoc, FlowToolbar, FlowCard, FlowCodePreview, flowShapeElement, flowNodeSubtitle, flowInitialView, flowFitView, useFlowMinimap, FlowMinimapDock, flowWorldChildren, useFlowHover, useFlowNodeActions, flowSoftBufferVerdict, flowCardRectDistance,\ninject:',
 );
 
 const noop = () => {};
@@ -206,6 +206,24 @@ const collectCode = (element, depth) => {
 };
 collectCode(card, 0);
 check(previewCode.includes('return x + 1;'), '固定卡片显示节点完整代码', previewCode);
+
+// —— 固定卡片：代码区在选区结束时快照行范围，点击输入框写意见不会把标注退回整个节点 ——
+let codeWrap = null;
+const findCodeWrap = (element, depth) => {
+  if (codeWrap || !element || typeof element !== 'object' || depth > 30) return;
+  if (element.props && typeof element.props.className === 'string' && element.props.className.includes('dshcv-flowcodewrap')) {
+    codeWrap = element;
+    return;
+  }
+  const children = element.props ? element.props.children : null;
+  if (Array.isArray(children)) children.forEach((child) => findCodeWrap(child, depth + 1));
+  else if (children && typeof children === 'object') findCodeWrap(children, depth + 1);
+};
+findCodeWrap(card, 0);
+check(
+  Boolean(codeWrap) && typeof codeWrap.props.onMouseUp === 'function' && typeof codeWrap.props.onKeyUp === 'function',
+  '固定卡片的代码区在选区结束时快照行范围',
+);
 const hoverCard = exported.FlowCard({
   node,
   pinned: false,
@@ -221,12 +239,26 @@ const hoverCard = exported.FlowCard({
   side: 'right',
   onHoverEnter: noop,
   onHoverLeave: noop,
-  onPinFromCard: noop,
+  onNoteFocus: noop,
 });
 check(Boolean(hoverCard && typeof hoverCard.props.onPointerEnter === 'function' && typeof hoverCard.props.onPointerLeave === 'function'), '悬停卡片可接收指针以支持内部滚动');
 cardText = '';
 collectText(hoverCard, 0);
-check(cardText.includes('固定并标注'), '悬停卡片提供固定并标注按钮', cardText.slice(0, 160));
+check(!cardText.includes('固定并标注'), '悬停卡片不再提供固定并标注按钮', cardText.slice(0, 160));
+check(cardText.includes('添加并发送') && cardText.includes('添加标注'), '悬停卡片直接带标注区', cardText.slice(0, 160));
+let hoverNote = null;
+const findNote = (element, depth) => {
+  if (hoverNote || !element || typeof element !== 'object' || depth > 30) return;
+  if (element.props && element.props.className === 'dshcv-flowcardnote') {
+    hoverNote = element;
+    return;
+  }
+  const children = element.props ? element.props.children : null;
+  if (Array.isArray(children)) children.forEach((child) => findNote(child, depth + 1));
+  else if (children && typeof children === 'object') findNote(children, depth + 1);
+};
+findNote(hoverCard, 0);
+check(Boolean(hoverNote) && typeof hoverNote.props.onFocus === 'function', '悬停卡片的意见输入框在聚焦时固定该节点');
 
 // —— 小地图：按下视窗框内不跳动，拖动按指针位移平移，按下框外才把中心移过去 ——
 const minimapStage = { w: 400, h: 300 };
@@ -333,7 +365,7 @@ check(Boolean(fullDiv && Array.isArray(fullDiv.props.children) && fullDiv.props.
 // —— 节点动作拿到的是悬停接口对象：传成悬停状态会让进入、离开与点击固定全部抛错，卡片永远不会出现 ——
 const hoverApiForActions = exported.useFlowHover({ current: null });
 check(
-  ['maybeOpenHover', 'leaveHoverNode', 'holdHoverOpen', 'hideHoverNow', 'clearEnterTimer', 'clearCloseTimer'].every(
+  ['maybeOpenHover', 'leaveHoverNode', 'holdHoverOpen', 'hideHoverNow', 'clearEnterTimer'].every(
     (name) => typeof hoverApiForActions[name] === 'function',
   ),
   '悬停接口对象提供节点动作需要的全部方法',
@@ -356,25 +388,63 @@ try {
 } catch (error) {
   actionError = error && error.message ? error.message : String(error);
 }
-hoverApiForActions.clearEnterTimer();
-hoverApiForActions.clearCloseTimer();
+hoverApiForActions.hideHoverNow();
 check(actionError === '', '节点动作的悬停回调与点击固定不抛错', actionError);
 
-// —— 悬停时序：等待 0.8 秒，离开节点立即收起 ——
+// —— 悬停时序：等待 0.8 秒；离开节点后由软缓冲区决定卡片去留 ——
+check(
+  exported.flowSoftBufferVerdict(10, null) === 'keep' && exported.flowSoftBufferVerdict(120, 200) === 'keep',
+  '指针在缓冲区内或朝卡片移动时卡片保持',
+);
+check(exported.flowSoftBufferVerdict(200, 120) === 'close', '指针远离卡片并超出缓冲距离时卡片收起');
+check(
+  exported.flowCardRectDistance({ left: 400, top: 100, right: 760, bottom: 400 }, 300, 300) === 100,
+  '卡片距离按矩形外沿计算',
+);
 const realSetTimeout = global.setTimeout;
+const realQuery = global.document.querySelector;
+const realAdd = windowStub.addEventListener;
+const realRemove = windowStub.removeEventListener;
 let scheduled = null;
+const moves = [];
 global.setTimeout = (fn, ms) => { scheduled = { fn, ms }; return 0; };
+global.document.querySelector = (selector) =>
+  String(selector).includes('flowcard') ? { getBoundingClientRect: () => ({ left: 400, top: 100, right: 760, bottom: 400 }) } : null;
+windowStub.addEventListener = (type, fn) => { if (type === 'pointermove') moves.push(fn); };
+windowStub.removeEventListener = (type, fn) => {
+  const index = moves.indexOf(fn);
+  if (type === 'pointermove' && index >= 0) moves.splice(index, 1);
+};
 const hoverTiming = exported.useFlowHover({ current: null });
 hoverTiming.maybeOpenHover('fn:1:f');
 const hoverDelay = scheduled ? scheduled.ms : 0;
 if (scheduled) scheduled.fn();
 hoverTiming.leaveHoverNode('fn:1:f');
+const armed = moves.length === 1;
+moves[0]({ clientX: 300, clientY: 300 });
+moves[0]({ clientX: 380, clientY: 300 });
+const keptWhileApproaching = moves.length === 1;
+moves[0]({ clientX: 200, clientY: 300 });
+const closedWhenLeaving = moves.length === 0;
+hoverTiming.maybeOpenHover('fn:1:f');
+if (scheduled) scheduled.fn();
+hoverTiming.leaveHoverNode('fn:1:f');
+const rearmed = moves.length === 1;
+hoverTiming.holdHoverOpen('fn:1:f');
+const held = moves.length === 0;
 scheduled = null;
 hoverTiming.maybeOpenHover('fn:1:f');
-const reopened = scheduled !== null;
+const noRetimer = scheduled === null;
 global.setTimeout = realSetTimeout;
+global.document.querySelector = realQuery;
+windowStub.addEventListener = realAdd;
+windowStub.removeEventListener = realRemove;
 check(hoverDelay === 800, '悬停等待 0.8 秒', String(hoverDelay));
-check(reopened, '离开节点后卡片立即收起，再次进入要重新等待');
+check(armed, '离开节点后卡片不立即收起，软缓冲区接管');
+check(keptWhileApproaching, '指针朝卡片移动时卡片保持打开');
+check(closedWhenLeaving, '指针远离卡片并超出缓冲距离后卡片收起');
+check(rearmed && held, '指针到达卡片后缓冲区关闭，卡片保持');
+check(noRetimer, '卡片已打开时再次进入同一节点不重新计时');
 
 if (failures) {
   console.log('失败 ' + failures + ' 项');

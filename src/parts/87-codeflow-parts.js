@@ -232,7 +232,7 @@ function FlowDocCard(props) {
     FlowCard,
     Object.assign(
       {
-        key: node.id + (pinned ? ':pin' : ':hover'),
+        key: node.id,
         node,
         pinned,
         leaving,
@@ -243,7 +243,7 @@ function FlowDocCard(props) {
         onClose: props.onClose,
         onHoverEnter: props.onHoverEnter,
         onHoverLeave: props.onHoverLeave,
-        onPinFromCard: props.onPinFromCard,
+        onNoteFocus: props.onNoteFocus,
         onOpenSource: props.onOpenSource,
       },
       placement,

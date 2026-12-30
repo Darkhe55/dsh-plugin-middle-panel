@@ -265,6 +265,8 @@ function FlowCodePreview(props) {
   const code = String(props.code || '');
   const startLine = Number(props.startLine) || 1;
   const lang = props.lang || '';
+  const pickedFrom = Number(props.pickedFrom) || 0;
+  const pickedTo = Number(props.pickedTo) || 0;
   const manageable = code.length <= 240000 && code.split('\n').length <= 4000;
   const rows = React.useMemo(() => {
     if (!manageable) return null;
@@ -273,7 +275,11 @@ function FlowCodePreview(props) {
     return lines.map((line, index) =>
       h(
         'div',
-        { key: 'line' + index, className: 'dshcv-flowline', 'data-flow-line': startLine + index },
+        {
+          key: 'line' + index,
+          className: 'dshcv-flowline' + (pickedFrom && startLine + index >= pickedFrom && startLine + index <= pickedTo ? ' is-picked' : ''),
+          'data-flow-line': startLine + index,
+        },
         h('span', { className: 'dshcv-flownumcol' }, String(startLine + index)),
         h(
           'span',
@@ -286,9 +292,56 @@ function FlowCodePreview(props) {
         ),
       ),
     );
-  }, [code, lang, startLine, manageable]);
+  }, [code, lang, startLine, manageable, pickedFrom, pickedTo]);
   if (!manageable) {
     return h('pre', { className: 'dshcv-flowcodeplain' }, code);
   }
   return h('div', { className: 'dshcv-flowcode' }, rows);
+}
+
+// Card placement. The card may sit on four sides of its node; every candidate is scored by how
+// far it had to be pushed to stay on the stage, how much of the node it would cover and how far
+// it ends up from the node, so a node near a stage edge no longer gets a card on top of it or
+// a card that drifted away from it.
+function flowCardPlacement(node, stage, view) {
+  if (!node || !stage.w || !stage.h) return null;
+  const screenX = view.x + node.x * view.zoom;
+  const screenY = view.y + node.y * view.zoom;
+  const nodeW = node.w * view.zoom;
+  const nodeH = node.h * view.zoom;
+  const edge = 8;
+  const gap = 18;
+  const width = Math.round(Math.max(260, Math.min(460, stage.w - 28)));
+  // The real height is only known once the card renders; this is what the placement aims for.
+  const height = Math.min(340, Math.max(180, Math.round(stage.h * 0.46)));
+  const fitX = (left) => Math.max(edge, Math.min(stage.w - width - edge, left));
+  const fitY = (top) => Math.max(edge, Math.min(stage.h - height - edge, top));
+  const wanted = [
+    { side: 'right', left: screenX + nodeW + gap, top: screenY - 8 },
+    { side: 'left', left: screenX - width - gap, top: screenY - 8 },
+    { side: 'bottom', left: screenX + nodeW / 2 - width / 2, top: screenY + nodeH + gap },
+    { side: 'top', left: screenX + nodeW / 2 - width / 2, top: screenY - height - gap },
+  ];
+  let best = null;
+  wanted.forEach((candidate, order) => {
+    const left = fitX(candidate.left);
+    const top = fitY(candidate.top);
+    const pushed = Math.abs(left - candidate.left) + Math.abs(top - candidate.top);
+    const overlapX = Math.max(0, Math.min(left + width, screenX + nodeW) - Math.max(left, screenX));
+    const overlapY = Math.max(0, Math.min(top + height, screenY + nodeH) - Math.max(top, screenY));
+    const covers = overlapX * overlapY;
+    const offX = Math.max(left - (screenX + nodeW), screenX - (left + width), 0);
+    const offY = Math.max(top - (screenY + nodeH), screenY - (top + height), 0);
+    const score = (covers > 0 ? 1e6 + covers : 0) + pushed * 10 + Math.hypot(offX, offY) + order * 4;
+    if (!best || score < best.score) best = { side: candidate.side, left, top, score };
+  });
+  return {
+    side: best.side,
+    left: best.left,
+    top: best.top,
+    width,
+    height,
+    maxHeight: Math.max(160, stage.h - best.top - 14),
+    maxCodeHeight: Math.max(120, Math.min(420, stage.h - best.top - 150)),
+  };
 }

@@ -693,6 +693,32 @@ check(
   JSON.stringify(cardLeft),
 );
 check(api.flowCardPlacement({ x: 0, y: 0, w: 100, h: 40 }, { w: 0, h: 0 }, { zoom: 1, x: 0, y: 0 }) === null, '舞台未测量时不放置卡片');
+// 两侧都放不下时改放上下：卡片不压在节点上，也不远离节点。
+const narrowStage = { w: 620, h: 700 };
+const narrowNode = { x: 120, y: 100, w: 160, h: 60 };
+const narrowCard = api.flowCardPlacement(narrowNode, narrowStage, { zoom: 1, x: 0, y: 0 });
+const coversNode = (card, node) =>
+  Boolean(card) &&
+  card.left < node.x + node.w &&
+  card.left + card.width > node.x &&
+  card.top < node.y + node.h &&
+  card.top + card.height > node.y;
+const gapToNode = (card, node) =>
+  Math.max(card.left - (node.x + node.w), node.x - (card.left + card.width), card.top - (node.y + node.h), node.y - (card.top + card.height), 0);
+check(
+  narrowCard && (narrowCard.side === 'bottom' || narrowCard.side === 'top') && !coversNode(narrowCard, narrowNode),
+  '左右都放不下时卡片改放上下，不再压在节点上',
+  JSON.stringify(narrowCard),
+);
+check(
+  narrowCard &&
+    narrowCard.left >= 8 &&
+    narrowCard.left + narrowCard.width <= narrowStage.w - 8 &&
+    narrowCard.top >= 8 &&
+    gapToNode(narrowCard, narrowNode) <= 24,
+  '改放后的卡片仍在舞台内并贴着节点',
+  JSON.stringify(narrowCard),
+);
 const culled = api.flowVisibleGraph(
   {
     nodes: [
@@ -880,9 +906,21 @@ check(src.includes('flowLangByExt') && src.includes('sniffedLang') && src.includ
 
 // —— integration contracts: flow view, hover timing, annotation bridge and 0.4 APIs ——
 check(viewSource.includes('function CodeFlowDoc') && built.includes('function CodeFlowDoc'), '构建产物包含 CodeFlowDoc');
-check(viewSource.includes('}, 800);') && viewSource.includes('悬停 0.8 秒显示代码'), '悬停等待 0.8 秒，底部提示同步');
+check(
+  viewSource.includes('}, 800);') && viewSource.includes('拖动平移 · Ctrl+滚轮缩放') && !viewSource.includes('悬停 0.8 秒显示代码'),
+  '悬停等待 0.8 秒，底部不再提示卡片显示',
+);
 check(viewSource.includes('onPointerEnter') && viewSource.includes('onPointerLeave') && viewSource.includes('maybeOpenHover') && viewSource.includes('leaveHoverNode'), '节点绑定悬停进入/离开');
-check(viewSource.includes('onHoverEnter') && viewSource.includes('holdHoverOpen') && viewSource.includes('onPinFromCard'), '悬停代码卡可进入、保持并可固定');
+check(
+  viewSource.includes('onHoverEnter') && viewSource.includes('holdHoverOpen') && !viewSource.includes('onPinFromCard') && !viewSource.includes('固定并标注'),
+  '悬停代码卡可进入并保持，不再带固定并标注按钮',
+);
+check(viewSource.includes('readPicked') && viewSource.includes('setPicked') && viewSource.includes('is-picked'), '固定卡片快照代码区选中的行范围并高亮');
+check(
+  viewSource.includes('onNoteFocus') && !viewSource.includes("(pinned ? ':pin' : ':hover')"),
+  '悬停卡片带标注区并在聚焦时固定，同一节点不重挂卡片',
+);
+check(viewSource.includes('flowSoftBufferVerdict') && viewSource.includes('FLOW_SOFT_BUFFER') && viewSource.includes('armSoft'), '离开节点后由软缓冲区决定悬停卡片去留');
 check(viewSource.includes("addMark({") && viewSource.includes("flowLevel: props.granularity") && viewSource.includes('setMarkNote'), '流程节点复用原有标注存储');
 check(viewSource.includes('sendOneMark(saved)') && viewSource.includes("t('添加并发送')") && viewSource.includes("t('更新并发送')"), '代码卡支持添加并发送的一步标注操作');
 check(src.includes('scrollbar-gutter:stable') && src.includes('::-webkit-scrollbar-thumb') && src.includes('pointer-events:auto'), '代码卡可交互且滚动条加宽常驻');

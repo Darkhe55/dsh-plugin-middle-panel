@@ -373,7 +373,7 @@ function FlowFoot(props) {
   return h(
     'div',
     { className: 'dshcv-flowfoot' },
-    h('span', null, t('拖动平移 · Ctrl+滚轮缩放 · 悬停 0.8 秒显示代码 · 点击节点固定并标注')),
+    h('span', null, t('拖动平移 · Ctrl+滚轮缩放')),
     h(
       'span',
       { className: 'dshcv-flowfootright' },

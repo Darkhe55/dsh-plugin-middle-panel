@@ -106,7 +106,7 @@ function CodeFlowDoc(props) {
   // The node actions need the hook's interface object, not the hover state: passing `hover` here
   // made every enter, leave and pin throw, so no card ever opened.
   const hoverApi = useFlowHover(pinnedRef);
-  const { hover, clearEnterTimer, clearCloseTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen } = hoverApi;
+  const { hover, clearEnterTimer, hideHoverNow, maybeOpenHover, leaveHoverNode, holdHoverOpen } = hoverApi;
   useFlowWheel(stageRef, viewRef, applyView);
   const layout = model.layout;
   // A large layout paints its frames and shapes first; the labels arrive on the next frame.
@@ -177,7 +177,6 @@ function CodeFlowDoc(props) {
     applyView,
     onPress: () => {
       clearEnterTimer();
-      clearCloseTimer();
     },
     onDragStart: hideHoverNow,
     onTapNode: actions.pinNode,
@@ -273,13 +272,15 @@ function CodeFlowDoc(props) {
         },
         onHoverEnter: () => holdHoverOpen(node.id),
         onHoverLeave: () => leaveHoverNode(node.id),
-        onPinFromCard: () => actions.pinNode(node.id),
+        onNoteFocus: () => {
+          if (pinnedRef.current !== node.id) actions.pinNode(node.id);
+        },
         onOpenSource: props.onOpenSource,
       }),
     );
   };
   addCard(pinnedNode, true, false);
-  if (hoverNode && hoverNode !== pinnedNode) addCard(hoverNode, false, Boolean(hover.closing));
+  if (hoverNode && hoverNode !== pinnedNode) addCard(hoverNode, false, false);
 
   // The control-flow chain from the focused node: what the code can reach from here.
   const adjacency = React.useMemo(() => (layout ? flowAdjacency(layout) : null), [layout]);
