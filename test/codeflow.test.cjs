@@ -1065,7 +1065,7 @@ const anchorLayout = {
 check(api.flowAnchorNode(anchorLayout, { name: 'render', line: 0 }).id === 'b', '锚点先按名称匹配');
 check(api.flowAnchorNode(anchorLayout, { name: '', line: 45 }).id === 'b', '名称找不到时按覆盖的行匹配');
 check(api.flowAnchorNode(anchorLayout, { name: 'missing', line: 99 }) === null, '名称与行都找不到时不锚定');
-check(pkg.engines.dsh === '^0.4.0-rc.1', '声明运行中的 DSH 0.4 兼容范围');
+check(pkg.engines.dsh === '^0.4.0-rc.2', '声明运行中的 DSH 0.4.0-rc.2 兼容范围');
 check(src.includes("inject: ['slots', 'remote', 'remote:workspaceFiles', 'locale']"), '客户端注入 remote:workspaceFiles（0.4 服务键）');
 check(src.includes("ctx.get('remote:workspaceFiles')") && src.includes('workspaceLocation('), 'workspaceFiles 使用绝对 WorkspaceLocation');
 check(fs.readFileSync(path.join(root, 'index.js'), 'utf8').includes("path: '/dsh-canvas/root'"), '宿主提供会话工作区根路径路由');
