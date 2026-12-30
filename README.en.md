@@ -119,7 +119,7 @@ The **Settings** page inside `?`:
 | Switch | Default | Effect |
 |---|---|---|
 | Open new deliverables automatically | on | when the model produces a new file, switch to the canvas and focus it |
-| Remember last folder | off | the file picker reopens where you left it |
+| Remember last folder | off | the file picker reopens where you left it; closing all tabs returns to that folder instead of the intro page |
 | Clear after sending | off | empty the list once annotations are sent |
 | Hover highlight | on | hovering an annotation highlights its target in the canvas |
 | Inject annotation script | on | whether the HTML preview runs the element-picking script |

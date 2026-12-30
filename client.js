@@ -22294,6 +22294,16 @@ const [convBox, setConvBox] = React.useState(null);
 const active = store.docs.find((doc) => doc.id === store.activeId) || store.docs[0];
 const [paneBox, setPaneBox] = React.useState({ width: 0, height: 0 });
 const [menuOpen, setMenuOpen] = React.useState(false);
+const sawDocsRef = React.useRef(store.docs.length > 0);
+React.useEffect(() => {
+const hadDocs = sawDocsRef.current;
+sawDocsRef.current = store.docs.length > 0;
+if (hadDocs && !store.docs.length && pickerRemember()) {
+setMenuOpen(false);
+setHelpOpen(false);
+setPickerOpen(true);
+}
+}, [store.docs.length]);
 React.useEffect(() => {
 const node = paneRef.current;
 if (!node || typeof ResizeObserver === 'undefined') return undefined;

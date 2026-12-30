@@ -39,6 +39,15 @@ check(/className: 'dshcv-toggle'/.test(src), '沿用红绿开关样式');
 check(/t\('记住路径'\),/.test(src), '标签固定，状态由颜色表达');
 check(/\.dshcv-tools>\.dshcv-toggle\{flex:0 0 auto;margin-left:auto\}/.test(src), '开关固定在工具栏右侧');
 
+// 记住路径开启时，关闭最后一个标签后回到选择器（它会读取该会话记住的目录），而不是导引页
+check(/const sawDocsRef = React\.useRef\(store\.docs\.length > 0\)/.test(src), '记录此前是否打开过标签');
+check(
+  /if \(hadDocs && !store\.docs\.length && pickerRemember\(\)\) \{\s*\n\s*setMenuOpen\(false\);\s*\n\s*setHelpOpen\(false\);\s*\n\s*setPickerOpen\(true\);\s*\n\s*\}/.test(src),
+  '全部标签关闭且记住路径开启时自动打开选择器，并收起菜单与帮助',
+);
+check(/React\.useEffect\(\(\) => \{[\s\S]*?sawDocsRef\.current = store\.docs\.length > 0;[\s\S]*?\}, \[store\.docs\.length\]\);/.test(src), '仅随标签数量变化检查关闭最后一个标签的转换');
+check(!/if \(!store\.docs\.length && pickerRemember\(\)\)/.test(src), '首次空画布／手动返回导引页不会被自动弹回选择器');
+
 if (failures) {
   console.log('失败 ' + failures + ' 项');
   process.exit(1);
