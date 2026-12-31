@@ -22,6 +22,7 @@ const factory = new Function(
   'mutate',
   'notify',
   'flash',
+  'clearFocusMark',
   src.slice(start, end) + '\nreturn { splitState, secondDoc, setSplit, focusDoc, toggleSplit };',
 );
 
@@ -43,6 +44,7 @@ const make = (docs, activeId, split, focus) => {
     (text) => {
       state.store.flash = String(text || '');
     },
+    () => {},
   );
   return { state, api };
 };
@@ -171,4 +173,3 @@ if (failures) {
   console.log('失败 ' + failures + ' 项');
   process.exit(1);
 }
-

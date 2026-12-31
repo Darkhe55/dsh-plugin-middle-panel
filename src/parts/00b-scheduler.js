@@ -206,10 +206,27 @@
       return () => hoverListeners.delete(listener);
     };
     const useHoverVersion = () => React.useSyncExternalStore(subscribeHover, () => hoverVersion);
+    // A click-to-focus highlight is temporary: keep it for a few seconds after the
+    // viewer received it, then hand the canvas back to its normal appearance.
+    const FOCUS_HIGHLIGHT_MS = 3000;
+    let focusTimer = 0;
+    const clearFocusTimer = () => {
+      if (focusTimer) clearTimeout(focusTimer);
+      focusTimer = 0;
+    };
+    const clearFocusMark = () => {
+      clearFocusTimer();
+      if (!store.focusMark) return;
+      store.focusMark = null;
+      notifyHover();
+    };
     const setHoverMark = (id) => {
-      const hadFocus = Boolean(store.focusMark);
-      if (id) store.focusMark = null;
-      if (store.hoverId === id && !hadFocus) return;
+      const clearedFocus = Boolean(id) && Boolean(store.focusMark);
+      if (clearedFocus) {
+        clearFocusTimer();
+        store.focusMark = null;
+      }
+      if (store.hoverId === id && !clearedFocus) return;
       store.hoverId = id;
       notifyHover();
     };
@@ -224,9 +241,18 @@
     // A quote clicked in the conversation asks the active viewer to reveal its
     // location. The target is transient: it never enters the mark rail or storage.
     const focusCanvasMark = (mark) => {
+      clearFocusTimer();
       store.hoverId = undefined;
       store.focusMark = mark || null;
       store.focusTick = (Number(store.focusTick) || 0) + 1;
+      if (mark) {
+        focusTimer = setTimeout(() => {
+          focusTimer = 0;
+          if (!store.focusMark) return;
+          store.focusMark = null;
+          notifyHover();
+        }, FOCUS_HIGHLIGHT_MS);
+      }
       notifyHover();
       notify();
     };

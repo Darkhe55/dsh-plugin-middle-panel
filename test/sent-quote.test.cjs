@@ -99,6 +99,31 @@ check(
   scheduler.includes('const focusCanvasMark = (mark) =>') && scheduler.includes('store.focusMark = mark || null') && scheduler.includes('store.focusTick = (Number(store.focusTick) || 0) + 1'),
   '聚焦目标是临时状态，不进入标注列表或持久化',
 );
+check(
+  scheduler.includes('const FOCUS_HIGHLIGHT_MS = 3000') &&
+    scheduler.includes('const clearFocusMark = () =>') &&
+    scheduler.includes('clearFocusTimer()') &&
+    scheduler.includes('setTimeout(() =>') &&
+    scheduler.includes('store.focusMark = null'),
+  '点击聚焦高亮在 3 秒后自动清除，重复聚焦会重置定时器',
+);
+const marks = fs.readFileSync(path.join(partsDir, '00d-marks.js'), 'utf8');
+check(
+  ['openDoc', 'focusDoc', 'toggleSplit', 'closeDoc', 'activateDoc'].every((name) => {
+    const start = marks.indexOf('const ' + name + ' = (');
+    return start >= 0 && marks.slice(start, start + 700).includes('clearFocusMark();');
+  }) && marks.includes('clearFocusMark();\n      store.focusTick = 0;'),
+  '打开/切换/关闭文件以及分屏或会话切换会清除聚焦高亮',
+);
+const panel = fs.readFileSync(path.join(partsDir, '89l-canvas-panel.js'), 'utf8');
+check(
+  panel.includes("node.addEventListener('pointerdown', dismiss, true)") &&
+    panel.includes("node.addEventListener('wheel', dismiss, { capture: true, passive: true })") &&
+    panel.includes("node.addEventListener('keydown', dismiss, true)") &&
+    panel.includes("window.addEventListener('keydown', onKey, true)") &&
+    panel.includes("if (event.key === 'Escape') dismiss();"),
+  '画布内指针、滚轮、键盘交互及 Esc 会立即清除聚焦高亮',
+);
 
 if (failures) {
   console.log('失败 ' + failures + ' 项');

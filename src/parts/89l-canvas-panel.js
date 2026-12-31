@@ -132,6 +132,28 @@ function CanvasPanel(props) {      useVersion();
       setMenuOpen(false);
       setHelpOpen(false);
     }, [store.focusTick]);
+    // A click-to-focus highlight lives for a short moment. Any real interaction
+    // in the panel or Escape hands the canvas back immediately.
+    React.useEffect(() => {
+      const node = panelRef.current;
+      if (!node) return undefined;
+      const dismiss = () => {
+        if (store.focusMark) clearFocusMark();
+      };
+      const onKey = (event) => {
+        if (event.key === 'Escape') dismiss();
+      };
+      node.addEventListener('pointerdown', dismiss, true);
+      node.addEventListener('wheel', dismiss, { capture: true, passive: true });
+      node.addEventListener('keydown', dismiss, true);
+      window.addEventListener('keydown', onKey, true);
+      return () => {
+        node.removeEventListener('pointerdown', dismiss, true);
+        node.removeEventListener('wheel', dismiss, true);
+        node.removeEventListener('keydown', dismiss, true);
+        window.removeEventListener('keydown', onKey, true);
+      };
+    }, []);
     React.useEffect(() => {
       const node = paneRef.current;
       if (!node || typeof ResizeObserver === 'undefined') return undefined;

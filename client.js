@@ -351,10 +351,25 @@ hoverListeners.add(listener);
 return () => hoverListeners.delete(listener);
 };
 const useHoverVersion = () => React.useSyncExternalStore(subscribeHover, () => hoverVersion);
+const FOCUS_HIGHLIGHT_MS = 3000;
+let focusTimer = 0;
+const clearFocusTimer = () => {
+if (focusTimer) clearTimeout(focusTimer);
+focusTimer = 0;
+};
+const clearFocusMark = () => {
+clearFocusTimer();
+if (!store.focusMark) return;
+store.focusMark = null;
+notifyHover();
+};
 const setHoverMark = (id) => {
-const hadFocus = Boolean(store.focusMark);
-if (id) store.focusMark = null;
-if (store.hoverId === id && !hadFocus) return;
+const clearedFocus = Boolean(id) && Boolean(store.focusMark);
+if (clearedFocus) {
+clearFocusTimer();
+store.focusMark = null;
+}
+if (store.hoverId === id && !clearedFocus) return;
 store.hoverId = id;
 notifyHover();
 };
@@ -367,9 +382,18 @@ const focused = store.focusMark;
 return focused && sameFile(focused.path, path) ? focused : null;
 };
 const focusCanvasMark = (mark) => {
+clearFocusTimer();
 store.hoverId = undefined;
 store.focusMark = mark || null;
 store.focusTick = (Number(store.focusTick) || 0) + 1;
+if (mark) {
+focusTimer = setTimeout(() => {
+focusTimer = 0;
+if (!store.focusMark) return;
+store.focusMark = null;
+notifyHover();
+}, FOCUS_HIGHLIGHT_MS);
+}
 notifyHover();
 notify();
 };
@@ -1181,6 +1205,7 @@ return firstPath;
 const openDoc = (input) => {
 const path = normalizePath(input && input.path);
 if (!path) return;
+clearFocusMark();
 const view = resolveView(input && input.view, path);
 if (store.pendingSession === store.sessionId) store.pendingSession = undefined;
 if (store.sessionId && !store.restored && !store.pendingSession) restore();
@@ -1239,9 +1264,8 @@ store.docs = [];
 store.activeId = undefined;
 store.marks = [];
 store.hoverId = undefined;
-store.focusMark = null;
+clearFocusMark();
 store.focusTick = 0;
-notifyHover();
 store.seq = 0;
 store.restored = false;
 meshCacheClear('session-switch');
@@ -1264,6 +1288,7 @@ return store.docs.find((doc) => doc.id === state.secondId) || null;
 const setSplit = (patch) => mutate({ split: Object.assign({}, splitState(), patch) });
 const focusDoc = (doc) => {
 if (!doc) return;
+clearFocusMark();
 const state = splitState();
 if (!state.on) {
 mutate({ activeId: doc.id });
@@ -1284,6 +1309,7 @@ mutate({ split: Object.assign({}, state, { secondId: doc.id }), splitFocus: 'b' 
 }
 };
 const toggleSplit = () => {
+clearFocusMark();
 const state = splitState();
 if (state.on) {
 mutate({ split: Object.assign({}, state, { on: false, secondId: null }), splitFocus: 'a' });
@@ -1297,6 +1323,7 @@ return;
 mutate({ split: Object.assign({}, state, { on: true, secondId: other.id }), splitFocus: 'a' });
 };
 const closeDoc = (id) => {
+clearFocusMark();
 const state = splitState();
 if (state.on && state.secondId === id) {
 const fallback = store.docs.find((doc) => doc.id !== id && doc.id !== store.activeId);
@@ -1313,6 +1340,7 @@ persist();
 };
 const activateDoc = (id) => {
 if (!id || id === store.activeId) return;
+clearFocusMark();
 mutate({ activeId: id });
 persist();
 };
@@ -22551,6 +22579,26 @@ setPickerOpen(false);
 setMenuOpen(false);
 setHelpOpen(false);
 }, [store.focusTick]);
+React.useEffect(() => {
+const node = panelRef.current;
+if (!node) return undefined;
+const dismiss = () => {
+if (store.focusMark) clearFocusMark();
+};
+const onKey = (event) => {
+if (event.key === 'Escape') dismiss();
+};
+node.addEventListener('pointerdown', dismiss, true);
+node.addEventListener('wheel', dismiss, { capture: true, passive: true });
+node.addEventListener('keydown', dismiss, true);
+window.addEventListener('keydown', onKey, true);
+return () => {
+node.removeEventListener('pointerdown', dismiss, true);
+node.removeEventListener('wheel', dismiss, true);
+node.removeEventListener('keydown', dismiss, true);
+window.removeEventListener('keydown', onKey, true);
+};
+}, []);
 React.useEffect(() => {
 const node = paneRef.current;
 if (!node || typeof ResizeObserver === 'undefined') return undefined;

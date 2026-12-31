@@ -302,6 +302,7 @@
     const openDoc = (input) => {
       const path = normalizePath(input && input.path);
       if (!path) return;
+      clearFocusMark();
       const view = resolveView(input && input.view, path);
       // A pending flag that already equals the current session is stale: clear it instead of
       // queueing forever behind a switch that never completed.
@@ -381,9 +382,8 @@
       store.activeId = undefined;
       store.marks = [];
       store.hoverId = undefined;
-      store.focusMark = null;
+      clearFocusMark();
       store.focusTick = 0;
-      notifyHover();
       store.seq = 0;
       store.restored = false;
       // Meshes are keyed by session, so a switch makes every entry dead weight.
@@ -411,6 +411,7 @@
 
     const focusDoc = (doc) => {
       if (!doc) return;
+      clearFocusMark();
       const state = splitState();
       if (!state.on) {
         mutate({ activeId: doc.id });
@@ -433,6 +434,7 @@
     };
 
     const toggleSplit = () => {
+      clearFocusMark();
       const state = splitState();
       if (state.on) {
         mutate({ split: Object.assign({}, state, { on: false, secondId: null }), splitFocus: 'a' });
@@ -447,6 +449,7 @@
     };
 
     const closeDoc = (id) => {
+      clearFocusMark();
       const state = splitState();
       if (state.on && state.secondId === id) {
         const fallback = store.docs.find((doc) => doc.id !== id && doc.id !== store.activeId);
@@ -464,6 +467,7 @@
 
     const activateDoc = (id) => {
       if (!id || id === store.activeId) return;
+      clearFocusMark();
       mutate({ activeId: id });
       persist();
     };
