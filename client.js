@@ -158,6 +158,8 @@ pendingList: undefined,
 split: { on: false, secondId: null, ratio: 0.5, dir: 'row' },
 splitFocus: 'a',
 marks: [],
+focusMark: null,
+focusTick: 0,
 seq: 0,
 restored: false,
 pendingSession: undefined,
@@ -350,14 +352,26 @@ return () => hoverListeners.delete(listener);
 };
 const useHoverVersion = () => React.useSyncExternalStore(subscribeHover, () => hoverVersion);
 const setHoverMark = (id) => {
-if (store.hoverId === id) return;
+const hadFocus = Boolean(store.focusMark);
+if (id) store.focusMark = null;
+if (store.hoverId === id && !hadFocus) return;
 store.hoverId = id;
 notifyHover();
 };
 const hoveredMarkFor = (path) => {
-if (!store.hoverId) return null;
+if (store.hoverId) {
 const mark = store.marks.find((candidate) => candidate.id === store.hoverId);
 return mark && sameFile(mark.path, path) ? mark : null;
+}
+const focused = store.focusMark;
+return focused && sameFile(focused.path, path) ? focused : null;
+};
+const focusCanvasMark = (mark) => {
+store.hoverId = undefined;
+store.focusMark = mark || null;
+store.focusTick = (Number(store.focusTick) || 0) + 1;
+notifyHover();
+notify();
 };
 const useHoverMark = (path) => {
 useHoverVersion();
@@ -1224,6 +1238,10 @@ store.pendingSession = undefined;
 store.docs = [];
 store.activeId = undefined;
 store.marks = [];
+store.hoverId = undefined;
+store.focusMark = null;
+store.focusTick = 0;
+notifyHover();
 store.seq = 0;
 store.restored = false;
 meshCacheClear('session-switch');
@@ -2121,6 +2139,12 @@ const CSS_PANEL = [
 '.dshcv-markbody{flex:1 1 auto;min-width:0}',
 '.dshcv-meta{font-size:11px;color:var(--dsw-alias-label-primary);opacity:.8;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
 '.dshcv-quote{font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dsw-alias-label-secondary);border-left:2px solid var(--dsw-alias-border-l1);padding-left:8px;margin:4px 0;max-height:56px;overflow:hidden}',
+'.dshcv-sentquote{display:inline-flex;align-items:baseline;gap:4px;box-sizing:border-box;max-width:min(80%,300px);margin:0;padding:0;border:0;background:none;vertical-align:baseline;color:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));font:inherit;font-size:var(--dsh-content-font-size,14px);line-height:inherit;text-align:left;cursor:pointer}',
+'.dshcv-sentquote:hover{text-decoration:underline;text-underline-offset:3px}',
+'.dshcv-sentquote:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));outline-offset:2px;border-radius:3px}',
+'.dshcv-sentquote.is-static{cursor:default}',
+'.dshcv-sentquote-mark{display:inline-flex;align-items:center;justify-content:center;flex:none;width:16px;height:16px;align-self:center;color:inherit;font-weight:700;line-height:1}',
+'.dshcv-sentquote-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;font:inherit;line-height:inherit}',
 '@media (prefers-reduced-motion: reduce){.dshcv-split::after{transition:none}}',
 ].join('\n');
 const Styles = (props) => {
@@ -2151,6 +2175,217 @@ devlog('bridge', [
 notify();
 }, [sessionId, actions]);
 return null;
+}
+const CANVAS_QUOTE_NODE = 'canvas-annotation-quote';
+let canvasQuoteFocusSeq = 0;
+const flowSentQuoteText = (raw) =>
+String(raw || '').replace(/\r\n?/g, '\n').replace(/^ {0,3}>[ \t]?/gmu, '');
+const flowQuoteRunAt = (text, start) => {
+const match = /^ {0,3}>[^\r\n]*(?:\r?\n {0,3}>[^\r\n]*)*/.exec(String(text).slice(start));
+if (!match) return null;
+return { start, end: start + match[0].length, text: flowSentQuoteText(match[0]) };
+};
+const flowNextQuoteRun = (text, from) => {
+const pattern = /^ {0,3}>[^\r\n]*(?:\r?\n {0,3}>[^\r\n]*)*/gm;
+pattern.lastIndex = from;
+for (;;) {
+const match = pattern.exec(text);
+if (!match) return null;
+const decoded = flowSentQuoteText(match[0]);
+if (decoded.trim()) return { start: match.index, end: match.index + match[0].length, text: decoded };
+}
+};
+const flowAnnotationHeadingBefore = (text, quoteStart) => {
+const before = String(text).slice(Math.max(0, quoteStart - 1600), quoteStart).replace(/\r\n?/g, '\n');
+const lines = before.split('\n');
+for (let index = lines.length - 1; index >= 0; index -= 1) {
+const line = lines[index];
+if (!line.trim()) continue;
+const match = /^\s*(\d+)\.\s+`([^`]+)`\s+\u2014\s+(.+?)\s*$/.exec(line);
+if (!match) return null;
+return { n: Number(match[1]), path: match[2], where: match[3].trim() };
+}
+return null;
+};
+const flowFallbackAnnotationTarget = (heading) => {
+if (!heading || !heading.path) return null;
+const where = String(heading.where || '');
+const ext = (/\.([a-z0-9]+)$/i.exec(String(heading.path).trim()) || [, ''])[1].toLowerCase();
+const target = { v: 1, p: heading.path, k: 'text' };
+const percentages = [...where.matchAll(/(\d+)\s*%/g)].map((match) => Number(match[1]) / 100);
+const pageMatch = /(?:\u7b2c\s*(\d+)\s*\u9875|\bpage\s*(\d+)\b|seite\s*(\d+)|p\u00e1gina\s*(\d+)|pagina\s*(\d+)|\u0441\u0442\u0440\.?\s*(\d+))/i.exec(where);
+const page = pageMatch ? Number(pageMatch.slice(1).find((value) => value !== undefined)) : 0;
+if (page && percentages.length >= 4) {
+target.k = 'region';
+target.pg = page;
+target.nm = true;
+target.rc = percentages.slice(0, 4);
+return target;
+}
+if (page && /(?:\u5f15\u7528\u6587\u5b57|quoted|text|texte|texto|\u0442\u0435\u043a\u0441\u0442|\u30c6\u30ad\u30b9\u30c8)/i.test(where) && !/%/.test(where)) {
+target.k = 'region';
+target.pg = page;
+target.nm = true;
+target.tx = true;
+return target;
+}
+const time = /(\d{1,2}:\d{2}(?:\.\d+)?)\s*[\u2013~-]\s*(\d{1,2}:\d{2}(?:\.\d+)?)/.exec(where);
+if (time) {
+const seconds = (text) => text.split(':').map(Number).reduce((total, part) => total * 60 + part, 0);
+target.k = 'video';
+target.st = seconds(time[1]);
+target.en = seconds(time[2]);
+return target;
+}
+const selector = /`([^`]+)`/.exec(where);
+if (selector) {
+target.k = ext === 'svg' || /\u56fe\u5c42|layer/i.test(where) ? 'layer' : 'element';
+target.sl = selector[1];
+return target;
+}
+if (/(?:\u6bb5|paragraph|paragraphe|p\u00e1rrafo|absatz|\u0430\u0431\u0437\u0430\u0446|par\u00e1grafo)/i.test(where)) {
+const paragraph = /(\d+)/.exec(where);
+if (paragraph) {
+target.k = 'paragraph';
+target.pa = Number(paragraph[1]);
+return target;
+}
+}
+const cell = /^(?:(.+?)\s*\u00b7\s*)?([A-Z]{1,3})(\d+)$/.exec(where.trim());
+if (cell && /^(?:xlsx|xls|ods|csv|tsv)$/i.test(ext)) {
+target.k = 'spot';
+target.cl = cell[2].split('').reduce((total, letter) => total * 26 + letter.charCodeAt(0) - 64, 0) - 1;
+target.rw = Math.max(0, Number(cell[3]) - 1);
+if (cell[1]) target.sh = cell[1];
+return target;
+}
+if (/(?:\u884c|line|ligne|zeile|l\u00ednea|linha|\u0441\u0442\u0440\u043e\u043a)/i.test(where)) {
+const numbers = [...where.matchAll(/\d+/g)].map((match) => Number(match[0]));
+if (numbers.length) {
+target.ln = [numbers[0], numbers.length > 1 ? numbers[1] : numbers[0]];
+return target;
+}
+}
+const face = /#\s*(\d+)/.exec(where);
+if (face && /^(?:stl|obj|ply|off|3mf|dae|glb|gltf)$/i.test(ext)) {
+target.k = 'spot';
+target.tr = Number(face[1]);
+return target;
+}
+const pixel = /\((\d+)\s*,\s*(\d+)\)/.exec(where);
+if (pixel && /\u50cf\u7d20|pixel/i.test(where)) {
+target.k = 'spot';
+target.px = [Number(pixel[1]), Number(pixel[2])];
+return target;
+}
+const rect = /\(([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\)/.exec(where);
+if (rect && /(?:\u533a\u57df|region|zone|bereich|regi\u00f3n|regi\u00e3o|\u043e\u0431\u043b\u0430\u0441\u0442\u044c|\u7bc4\u56f2|\u30a8\u30ea\u30a2|r\u00e9gion)/i.test(where)) {
+target.k = 'region';
+target.rc = [Number(rect[1]), Number(rect[2]), Number(rect[3]), Number(rect[4])];
+return target;
+}
+if (page) {
+target.k = 'spot';
+if (/^(?:ppt|pptx|odp)$/i.test(ext)) target.sd = page - 1;
+else target.pg = page;
+return target;
+}
+target.ln = [1, 1];
+return target;
+};
+const flowAnnotationQuoteMatch = (text, from) => {
+let position = Math.max(0, Number(from) || 0);
+for (let guard = 0; guard < 80; guard += 1) {
+const run = flowNextQuoteRun(text, position);
+if (!run) return null;
+const heading = flowAnnotationHeadingBefore(text, run.start);
+if (heading) {
+const target = flowFallbackAnnotationTarget(heading);
+if (target) return { id: CANVAS_QUOTE_NODE, start: run.start, end: run.end, data: { text: run.text, target } };
+}
+position = run.end + 1;
+}
+return null;
+};
+const canvasAnnotationQuoteRule = {
+id: CANVAS_QUOTE_NODE,
+order: -20,
+match(text, from) {
+return flowAnnotationQuoteMatch(String(text || ''), from) || undefined;
+},
+};
+const flowTargetMarkFromLocator = (locator, quote) => {
+if (!locator || typeof locator.p !== 'string' || !locator.p) return null;
+const finite = (value) => typeof value === 'number' && Number.isFinite(value);
+canvasQuoteFocusSeq += 1;
+const mark = {
+id: 'focus:' + Date.now().toString(36) + ':' + canvasQuoteFocusSeq,
+path: normalizePath(locator.p),
+kind: typeof locator.k === 'string' && locator.k ? locator.k : 'text',
+quote: String(quote || ''),
+focus: true,
+};
+if (Array.isArray(locator.ln) && locator.ln.length) {
+const from = Number(locator.ln[0]) || 1;
+mark.lines = [from, Number(locator.ln[1]) || from];
+}
+if (typeof locator.lv === 'string' && locator.lv) mark.flowLevel = locator.lv;
+if (finite(locator.pa)) mark.paragraph = locator.pa;
+if (Array.isArray(locator.rc) && locator.rc.length >= 4) mark.rect = locator.rc.slice(0, 4).map(Number);
+if (finite(locator.pg)) mark.page = locator.pg;
+if (locator.nm) mark.norm = true;
+if (locator.tx) mark.text = true;
+if (typeof locator.sl === 'string') mark.selector = locator.sl;
+if (finite(locator.st)) mark.start = locator.st;
+if (finite(locator.en)) mark.end = locator.en;
+if (typeof locator.sh === 'string') mark.sheet = locator.sh;
+if (finite(locator.rw)) mark.row = locator.rw;
+if (finite(locator.cl)) mark.column = locator.cl;
+if (finite(locator.sd)) mark.slide = locator.sd;
+if (Array.isArray(locator.px) && locator.px.length >= 2) mark.pixel = locator.px.slice(0, 2).map(Number);
+if (finite(locator.oi)) mark.outlineIndex = locator.oi;
+if (finite(locator.si)) mark.shapeIndex = locator.si;
+if (finite(locator.tr)) mark.triangle = locator.tr;
+return mark;
+};
+const openCanvasAnnotation = (locator, quote) => {
+const target = flowTargetMarkFromLocator(locator, quote);
+if (!target) return false;
+selectPanel(PANEL_KEY);
+openDoc({ path: target.path });
+focusCanvasMark(target);
+return true;
+};
+function CanvasAnnotationQuote(props) {
+const node = props && props.node;
+const data = (node && node.data) || {};
+const target = data.target || {};
+const text = String(data.text || '');
+const path = typeof target.p === 'string' ? target.p : '';
+const title = path ? text + '\n' + path : text;
+const interactive = props.interactive !== false;
+const content = [
+h('span', { key: 'mark', className: 'dshcv-sentquote-mark', 'aria-hidden': 'true' }, '\u201c'),
+h('span', { key: 'text', className: 'dshcv-sentquote-text' }, text),
+];
+if (!interactive) {
+return h('span', { className: 'dshcv-sentquote is-static', title: text, 'data-canvas-quote': 'static' }, content);
+}
+return h(
+'button',
+{
+type: 'button',
+className: 'dshcv-sentquote',
+title,
+'data-canvas-quote': (node && node.id) || '',
+onClick: (event) => {
+event.preventDefault();
+event.stopPropagation();
+openCanvasAnnotation(target, text);
+},
+},
+content,
+);
 }
 const deepArgs = (value, depth) => {
 if (value === undefined || value === null || depth > 4) return undefined;
@@ -3283,12 +3518,12 @@ CSS.highlights.delete('dshcv-hover');
 }, [hovered && hovered.id, rendered]);
 React.useEffect(() => {
 const host = scrollRef.current;
-if (!host || !hoverLines || !followHoverOn()) return;
+if (!host || !hoverLines || (!followHoverOn() && !(hovered && hovered.focus))) return;
 const node = host.querySelector('[data-line="' + hoverLines.from + '"]');
 if (node && typeof node.scrollIntoView === 'function') {
 node.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
-}, [hovered && hovered.id]);
+}, [hovered && hovered.id, state.status]);
 React.useEffect(() => {
 const onKey = (event) => {
 if (!ownsKeyboard(event, scrollRef.current)) return;
@@ -5003,7 +5238,7 @@ const hoverSpot = useHoverMark(doc.path);
 const officeScrollRef = React.useRef(null);
 React.useEffect(() => {
 const host = officeScrollRef.current;
-if (!host || !hoverSpot || !followHoverOn()) return;
+if (!host || !hoverSpot || (!followHoverOn() && !hoverSpot.focus)) return;
 let node = null;
 if (hoverSpot.kind === 'paragraph' && hoverSpot.paragraph) {
 node = host.querySelector('[data-para="' + hoverSpot.paragraph + '"]');
@@ -5020,7 +5255,7 @@ Number(cell.dataset.col) === hoverSpot.column &&
 ) || null;
 }
 if (node && typeof node.scrollIntoView === 'function') node.scrollIntoView({ block: 'center', behavior: 'smooth' });
-}, [hoverSpot && hoverSpot.id]);
+}, [hoverSpot && hoverSpot.id, state.status]);
 React.useEffect(() => {
 if (!sessionId) return undefined;
 const controller = new AbortController();
@@ -15810,7 +16045,7 @@ if (!mark || !layout) {
 followRef.current = '';
 return;
 }
-if (!followHoverOn() || followRef.current === mark.id) return;
+if ((!followHoverOn() && !mark.focus) || followRef.current === mark.id) return;
 const target = layout.nodes.find((node) => flowMarkHitsNode(node, mark, path));
 if (!target || !stageRef.current) return;
 followRef.current = mark.id;
@@ -17669,7 +17904,7 @@ hideHoverNow();
 tween.tweenTo(flowInitialView(layout, stage, model.granularity), 260);
 }, [model.layout, stage.w, stage.h]);
 useFlowFocusLines({ lines: props.focusLines, layout, focusNode: focus.focusNode, stop: tween.stop });
-const hoverMark = store.hoverId ? store.marks.find((mark) => mark.id === store.hoverId) : null;
+const hoverMark = hoveredMarkFor(doc.path);
 useFlowFollowMark({ mark: hoverMark, layout, path: doc.path, stageRef, viewRef, applyView });
 const flowWindow = useFlowWindow({
 layout,
@@ -21642,6 +21877,12 @@ window.setTimeout(() => verifySeek(node, target, 0), 250);
 nudgeFrame(node);
 hoverBase.current = target;
 };
+React.useEffect(() => {
+if (!hovered || hovered.kind !== 'video' || !hovered.focus) return;
+const at = Number(hovered.start);
+if (!Number.isFinite(at)) return;
+seekTo(at);
+}, [hovered && hovered.id, state.status]);
 const play = () => {
 const node = video();
 if (!node) return;
@@ -22304,6 +22545,12 @@ setHelpOpen(false);
 setPickerOpen(true);
 }
 }, [store.docs.length]);
+React.useEffect(() => {
+if (!store.focusTick) return;
+setPickerOpen(false);
+setMenuOpen(false);
+setHelpOpen(false);
+}, [store.focusTick]);
 React.useEffect(() => {
 const node = paneRef.current;
 if (!node || typeof ResizeObserver === 'undefined') return undefined;
@@ -23137,7 +23384,7 @@ const GuardedPanel = guardPanel(CanvasPanel);
 const GuardedBridge = guardPanel(Bridge);
 const GuardedToolCard = guardPanel(CanvasToolCard);
 return {
-inject: ['slots', 'remote', 'remote:workspaceFiles', 'locale'],
+inject: ['slots', 'remote', 'remote:workspaceFiles', 'locale', 'uiConversation'],
 apply(ctx) {
 ctxRef = ctx;
 try {
@@ -23150,6 +23397,22 @@ devlog('apply', [
 'files=' + typeof ctx.get('remote:workspaceFiles'),
 ]);
 ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_KEY }, GuardedPanel));
+try {
+if (ctx.uiConversation && ctx.uiConversation.userText && typeof ctx.uiConversation.userText.register === 'function') {
+ctx.effect(
+() => ctx.uiConversation.userText.register(canvasAnnotationQuoteRule),
+'canvas: clickable annotation quotes',
+);
+ctx.slots.inject('conversation.user.text.node', () =>
+ctx.slots.register(
+{ name: 'conversation.user.text.node', key: CANVAS_QUOTE_NODE, priority: 100 },
+CanvasAnnotationQuote,
+),
+);
+}
+} catch (error) {
+devlog('sent-quote-register-failed', [errText(error)]);
+}
 ctx.slots.inject('conversation.composer.dock', () =>
 ctx.slots.register({ name: 'conversation.composer.dock', id: 'canvas-bridge', order: -100 }, GuardedBridge),
 );

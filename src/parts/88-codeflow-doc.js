@@ -202,7 +202,7 @@ function CodeFlowDoc(props) {
 
   useFlowFocusLines({ lines: props.focusLines, layout, focusNode: focus.focusNode, stop: tween.stop });
 
-  const hoverMark = store.hoverId ? store.marks.find((mark) => mark.id === store.hoverId) : null;
+  const hoverMark = hoveredMarkFor(doc.path);
   useFlowFollowMark({ mark: hoverMark, layout, path: doc.path, stageRef, viewRef, applyView });
 
   // The rendered window, the visible set inside it and the detail tier the display budget

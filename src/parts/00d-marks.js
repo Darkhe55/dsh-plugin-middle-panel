@@ -380,6 +380,10 @@
       store.docs = [];
       store.activeId = undefined;
       store.marks = [];
+      store.hoverId = undefined;
+      store.focusMark = null;
+      store.focusTick = 0;
+      notifyHover();
       store.seq = 0;
       store.restored = false;
       // Meshes are keyed by session, so a switch makes every entry dead weight.

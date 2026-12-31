@@ -41,7 +41,7 @@ function useFlowFollowMark(options) {
       followRef.current = '';
       return;
     }
-    if (!followHoverOn() || followRef.current === mark.id) return;
+    if ((!followHoverOn() && !mark.focus) || followRef.current === mark.id) return;
     const target = layout.nodes.find((node) => flowMarkHitsNode(node, mark, path));
     if (!target || !stageRef.current) return;
     followRef.current = mark.id;

@@ -762,13 +762,13 @@
       // Rail hover scrolls the marked lines into view, unless following is off.
       React.useEffect(() => {
         const host = scrollRef.current;
-        if (!host || !hoverLines || !followHoverOn()) return;
+        if (!host || !hoverLines || (!followHoverOn() && !(hovered && hovered.focus))) return;
         const node = host.querySelector('[data-line="' + hoverLines.from + '"]');
         if (node && typeof node.scrollIntoView === 'function') {
           node.scrollIntoView({ block: 'center', behavior: 'smooth' });
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-      }, [hovered && hovered.id]);
+      }, [hovered && hovered.id, state.status]);
 
       React.useEffect(() => {
         const onKey = (event) => {

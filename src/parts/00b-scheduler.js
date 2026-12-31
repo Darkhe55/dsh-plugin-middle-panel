@@ -207,14 +207,28 @@
     };
     const useHoverVersion = () => React.useSyncExternalStore(subscribeHover, () => hoverVersion);
     const setHoverMark = (id) => {
-      if (store.hoverId === id) return;
+      const hadFocus = Boolean(store.focusMark);
+      if (id) store.focusMark = null;
+      if (store.hoverId === id && !hadFocus) return;
       store.hoverId = id;
       notifyHover();
     };
     const hoveredMarkFor = (path) => {
-      if (!store.hoverId) return null;
-      const mark = store.marks.find((candidate) => candidate.id === store.hoverId);
-      return mark && sameFile(mark.path, path) ? mark : null;
+      if (store.hoverId) {
+        const mark = store.marks.find((candidate) => candidate.id === store.hoverId);
+        return mark && sameFile(mark.path, path) ? mark : null;
+      }
+      const focused = store.focusMark;
+      return focused && sameFile(focused.path, path) ? focused : null;
+    };
+    // A quote clicked in the conversation asks the active viewer to reveal its
+    // location. The target is transient: it never enters the mark rail or storage.
+    const focusCanvasMark = (mark) => {
+      store.hoverId = undefined;
+      store.focusMark = mark || null;
+      store.focusTick = (Number(store.focusTick) || 0) + 1;
+      notifyHover();
+      notify();
     };
     const useHoverMark = (path) => {
       useHoverVersion();

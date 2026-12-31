@@ -414,6 +414,12 @@
       '.dshcv-markbody{flex:1 1 auto;min-width:0}',
       '.dshcv-meta{font-size:11px;color:var(--dsw-alias-label-primary);opacity:.8;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.dshcv-quote{font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dsw-alias-label-secondary);border-left:2px solid var(--dsw-alias-border-l1);padding-left:8px;margin:4px 0;max-height:56px;overflow:hidden}',
+      '.dshcv-sentquote{display:inline-flex;align-items:baseline;gap:4px;box-sizing:border-box;max-width:min(80%,300px);margin:0;padding:0;border:0;background:none;vertical-align:baseline;color:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));font:inherit;font-size:var(--dsh-content-font-size,14px);line-height:inherit;text-align:left;cursor:pointer}',
+      '.dshcv-sentquote:hover{text-decoration:underline;text-underline-offset:3px}',
+      '.dshcv-sentquote:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));outline-offset:2px;border-radius:3px}',
+      '.dshcv-sentquote.is-static{cursor:default}',
+      '.dshcv-sentquote-mark{display:inline-flex;align-items:center;justify-content:center;flex:none;width:16px;height:16px;align-self:center;color:inherit;font-weight:700;line-height:1}',
+      '.dshcv-sentquote-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;font:inherit;line-height:inherit}',
       '@media (prefers-reduced-motion: reduce){.dshcv-split::after{transition:none}}',
     ].join('\n');
 

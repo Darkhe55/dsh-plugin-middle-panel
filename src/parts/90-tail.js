@@ -5,7 +5,7 @@
     const GuardedToolCard = guardPanel(CanvasToolCard);
 
     return {
-      inject: ['slots', 'remote', 'remote:workspaceFiles', 'locale'],
+      inject: ['slots', 'remote', 'remote:workspaceFiles', 'locale', 'uiConversation'],
       apply(ctx) {
         ctxRef = ctx;
         // Register the panel dictionaries before anything renders, so the first paint is already
@@ -21,6 +21,26 @@
         ]);
 
         ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_KEY }, GuardedPanel));
+
+        // Make annotation quotes in user messages clickable: the user-text rule
+        // recognizes the hidden locator emitted with each sent quote, and the
+        // keyed slot renders it as the same blue quote text used by DSH.
+        try {
+          if (ctx.uiConversation && ctx.uiConversation.userText && typeof ctx.uiConversation.userText.register === 'function') {
+            ctx.effect(
+              () => ctx.uiConversation.userText.register(canvasAnnotationQuoteRule),
+              'canvas: clickable annotation quotes',
+            );
+            ctx.slots.inject('conversation.user.text.node', () =>
+              ctx.slots.register(
+                { name: 'conversation.user.text.node', key: CANVAS_QUOTE_NODE, priority: 100 },
+                CanvasAnnotationQuote,
+              ),
+            );
+          }
+        } catch (error) {
+          devlog('sent-quote-register-failed', [errText(error)]);
+        }
 
         ctx.slots.inject('conversation.composer.dock', () =>
           ctx.slots.register({ name: 'conversation.composer.dock', id: 'canvas-bridge', order: -100 }, GuardedBridge),
@@ -71,4 +91,3 @@
     };
   },
 });
-

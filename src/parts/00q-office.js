@@ -214,7 +214,7 @@
       // so it follows the persisted toggle.
       React.useEffect(() => {
         const host = officeScrollRef.current;
-        if (!host || !hoverSpot || !followHoverOn()) return;
+        if (!host || !hoverSpot || (!followHoverOn() && !hoverSpot.focus)) return;
         let node = null;
         if (hoverSpot.kind === 'paragraph' && hoverSpot.paragraph) {
           node = host.querySelector('[data-para="' + hoverSpot.paragraph + '"]');
@@ -232,7 +232,7 @@
         }
         if (node && typeof node.scrollIntoView === 'function') node.scrollIntoView({ block: 'center', behavior: 'smooth' });
         // eslint-disable-next-line react-hooks/exhaustive-deps
-      }, [hoverSpot && hoverSpot.id]);
+      }, [hoverSpot && hoverSpot.id, state.status]);
 
       React.useEffect(() => {
         if (!sessionId) return undefined;

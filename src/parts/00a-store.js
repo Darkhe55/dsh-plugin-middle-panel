@@ -126,6 +126,9 @@
       // Which slot the annotation rail and the toolbar follow.
       splitFocus: 'a',
       marks: [],
+      // Transient focus target for a quote clicked in the conversation; never persisted.
+      focusMark: null,
+      focusTick: 0,
       seq: 0,
       restored: false,
       // Set while a session switch is being adopted, so opens queue instead of leaking

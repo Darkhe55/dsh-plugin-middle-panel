@@ -299,6 +299,16 @@
         hoverBase.current = target;
       };
 
+      // A quote clicked in the conversation should land on its annotated moment
+      // even when the mark rail no longer holds the mark.
+      React.useEffect(() => {
+        if (!hovered || hovered.kind !== 'video' || !hovered.focus) return;
+        const at = Number(hovered.start);
+        if (!Number.isFinite(at)) return;
+        seekTo(at);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [hovered && hovered.id, state.status]);
+
       const play = () => {
         const node = video();
         if (!node) return;

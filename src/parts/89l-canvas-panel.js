@@ -124,6 +124,14 @@ function CanvasPanel(props) {      useVersion();
         setPickerOpen(true);
       }
     }, [store.docs.length]);
+    // A quote clicked in the conversation brings the canvas back: close any
+    // picker/menu/help overlay so the requested document and focus are visible.
+    React.useEffect(() => {
+      if (!store.focusTick) return;
+      setPickerOpen(false);
+      setMenuOpen(false);
+      setHelpOpen(false);
+    }, [store.focusTick]);
     React.useEffect(() => {
       const node = paneRef.current;
       if (!node || typeof ResizeObserver === 'undefined') return undefined;
